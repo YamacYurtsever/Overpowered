@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace Overpowered
 {
     /// <summary>
-    /// Secondary (right click or E): every card on the ground flies back into the bag,
+    /// Secondary (right click): every card on the ground flies back into the bag,
     /// damaging and stunning each enemy it passes through. (The walk-over pickup lives on GroundCard.)
     /// </summary>
     [RequireComponent(typeof(Bag))]
@@ -42,9 +42,7 @@ namespace Overpowered
 
         private void Update()
         {
-            bool pressed = (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
-                        || (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
-            if (pressed) TryRecall();
+            if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) TryRecall();
         }
 
         public bool TryRecall()

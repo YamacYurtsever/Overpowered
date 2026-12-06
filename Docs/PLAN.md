@@ -64,7 +64,7 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 
 ### Secondary
 - **Passive:** walking over a card puts it back in the bag.
-- **Active (right click or E):** every card on the ground flies back to him, damaging and stunning any enemy in its path. Only cards already on the ground are recalled, not cards in flight.
+- **Active (right click):** every card on the ground flies back to him, damaging and stunning any enemy in its path. Only cards already on the ground are recalled, not cards in flight.
 
 ### Special (space)
 - Throws the whole bag. It explodes on contact with the floor, scattering money.
