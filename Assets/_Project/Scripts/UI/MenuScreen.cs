@@ -33,10 +33,10 @@ namespace Overpowered
             var rt = (RectTransform)root.transform;
             rt.SetParent(transform, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(1000f, 760f);
+            rt.sizeDelta = new Vector2(1000f, 880f);
             Box("Backdrop", rt, Vector2.zero, new Vector2(4000f, 2400f), new Color(0.03f, 0.04f, 0.06f, 0.9f));
             Box("Panel", rt, Vector2.zero, rt.sizeDelta, Panel);
-            Box("Frame", rt, new Vector2(0f, 370f), new Vector2(1000f, 6f), Gold);
+            Box("Frame", rt, new Vector2(0f, 437f), new Vector2(1000f, 6f), Gold);
 
             Text("Title", rt, "OVERPOWERED", 12f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 255f), Gold);
             Text("Sub", rt, "LAST BAG STANDING", 4f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 175f), Color.white);
@@ -49,13 +49,14 @@ namespace Overpowered
             addressBox = Box("AddressBox", rt, new Vector2(0f, -150f), new Vector2(760f, 80f), Field);
             addressText = Text("AddressText", addressBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -13f), Color.white, true);
 
-            outlineText = Text("Outlines", rt, "", 4f, PixelText.Anchor.TopRight, new Vector2(200f, -100f), new Color(0.7f, 0.74f, 0.82f));
-            outlineText.GetComponent<RectTransform>().sizeDelta = new Vector2(360f, 44f);
-            outlineToggle = outlineText.GetComponent<RectTransform>();
+            // Outline on/off: a button of its own under Host and Join
+            outlineToggle = Box("OutlineToggle", rt, new Vector2(0f, -375f), new Vector2(560f, 72f), new Color(0.74f, 0.76f, 0.80f));
+            var toggleInner = Box("Inner", outlineToggle, Vector2.zero, new Vector2(552f, 64f), new Color(0.1f, 0.11f, 0.15f));
+            outlineText = Text("Label", toggleInner, "", 4f, PixelText.Anchor.MiddleCenter, Vector2.zero, Color.white);
             hostButton = Button("Host", rt, "HOST", new Vector2(-195f, -270f));
             joinButton = Button("Join", rt, "JOIN", new Vector2(195f, -270f));
 
-            hint = Text("Hint", rt, "ENTER STARTS THE MATCH  -  ESC LEAVES", 3f, PixelText.Anchor.MiddleCenter, new Vector2(0f, -340f), new Color(0.7f, 0.74f, 0.82f));
+            hint = Text("Hint", rt, "ENTER STARTS THE MATCH  -  ESC LEAVES", 3f, PixelText.Anchor.MiddleCenter, new Vector2(0f, -432f), new Color(0.7f, 0.74f, 0.82f));
             connecting = Text("Connecting", transform, "", 8f, PixelText.Anchor.MiddleCenter, Vector2.zero, Gold);
 
             if (Keyboard.current != null) Keyboard.current.onTextInput += OnText;
@@ -88,6 +89,7 @@ namespace Overpowered
             nameText.Text = nameValue + (focus == 0 && caret ? "_" : "");
             addressText.Text = addressValue + (focus == 1 && caret ? "_" : "");
             outlineText.Text = "COLOR OUTLINES: " + (OutlineSettings.Enabled ? "ON" : "OFF");
+            outlineText.color = OutlineSettings.Enabled ? new Color(0.55f, 0.9f, 0.45f) : new Color(0.7f, 0.7f, 0.75f);
             nameBox.GetComponent<Image>().color = focus == 0 ? new Color(0.2f, 0.23f, 0.31f) : Field;
             addressBox.GetComponent<Image>().color = focus == 1 ? new Color(0.2f, 0.23f, 0.31f) : Field;
 
