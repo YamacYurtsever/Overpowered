@@ -28,7 +28,7 @@ namespace Overpowered
 
         private void OnTriggerStay2D(Collider2D other)
         {
-            if (owner == null || Time.time < availableAt) return;
+            if (owner == null || !owner.IsServer || Time.time < availableAt) return; // the server decides pickups
             if (other.GetComponentInParent<BagSpecial>() == owner) owner.ReturnBag();
         }
     }

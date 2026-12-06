@@ -1,3 +1,4 @@
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -10,7 +11,7 @@ namespace Overpowered
     /// The bagless time is the Special's cooldown, so it cannot be chained.
     /// </summary>
     [RequireComponent(typeof(Bag), typeof(PlayerAim))]
-    public class BagSpecial : MonoBehaviour, ISkillCooldown
+    public class BagSpecial : NetworkBehaviour, ISkillCooldown
     {
         [Header("Throw")]
         [SerializeField] private float minRange = 1.5f;
@@ -40,14 +41,16 @@ namespace Overpowered
         private Health health;
         private DroppedBag dropped;
         private int[] carried = new int[0]; // what the bag held when it was thrown
-        private bool inFlight;
-        private float returnAt;
+        private bool inFlight;     // server: the bag is in the air
+        private float returnAt;    // server: when the bag comes back by itself
+        private bool localInFlight; // every machine: for the skill bar
+        private float localReturnAt;
 
         public Bag Bag { get; private set; }
 
         // The bagless time is this skill's cooldown.
         public float CooldownDuration => returnTime;
-        public float CooldownRemaining => Bag.HasBag ? 0f : inFlight ? returnTime : Mathf.Max(0f, returnAt - Time.time);
+        public float CooldownRemaining => Bag.HasBag ? 0f : localInFlight ? returnTime : Mathf.Max(0f, localReturnAt - Time.time);
 
         public float RadiusFor(int money) => radiusScale * Mathf.Sqrt(money);
         public float DamageFor(int money) => damageScale * Mathf.Sqrt(money);
@@ -60,34 +63,52 @@ namespace Overpowered
             health = GetComponent<Health>();
         }
 
-        private void Update()
-        {
-            if (!Bag.HasBag && !inFlight && Time.time >= returnAt) ReturnBag();
+        public override void OnNetworkSpawn() => Bag.Changed += OnBagChanged;
+        public override void OnNetworkDespawn() => Bag.Changed -= OnBagChanged;
 
-            if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) TryThrow();
+        // The bag is drawn in his hands only while he has it (on every machine)
+        private void OnBagChanged()
+        {
+            if (aim.WeaponRenderer != null && !health.IsDead) aim.WeaponRenderer.enabled = Bag.HasBag;
         }
 
-        public bool TryThrow()
+        private void Update()
         {
-            if (!Bag.HasBag || inFlight || Bag.Money <= 0) return false;
-            if (status != null && status.IsStunned) return false;
-            if (Camera.main == null || Mouse.current == null) return false;
+            if (IsServer && !Bag.HasBag && !inFlight && Time.time >= returnAt) ReturnBag();
 
-            Vector2 from = aim.WeaponPosition;
-            Vector2 mouse = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            if (IsOwner && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
+                && Bag.HasBag && !localInFlight && Bag.Money > 0 && (status == null || !status.IsStunned)
+                && Camera.main != null && Mouse.current != null)
+            {
+                Vector2 mouse = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+                ThrowRpc(mouse, aim.WeaponPosition);
+            }
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ThrowRpc(Vector2 mouse, Vector2 from)
+        {
+            if (health.IsDead || !Bag.HasBag || inFlight || Bag.Money <= 0) return;
+            if (status != null && status.IsStunned) return;
+
+            from = Vector2.ClampMagnitude(from - (Vector2)transform.position, 2f) + (Vector2)transform.position;
             Vector2 to = from + Vector2.ClampMagnitude(mouse - from, maxRange);
-            if ((to - from).magnitude < minRange) to = from + aim.AimDirection * minRange;
+            if ((to - from).magnitude < minRange) to = from + (to - from).normalized * minRange;
             to = FindReachable(to); // it may fly over walls, but it never lands where it cannot be picked up again
 
             int money = Bag.Money;
             float visualScale = aim.WeaponScale;
             carried = Bag.TakeAll();
-            if (aim.WeaponRenderer != null) aim.WeaponRenderer.enabled = false;
+            inFlight = true;
+            ThrownRpc(from, to, money, visualScale);
+        }
 
+        [Rpc(SendTo.Everyone)]
+        private void ThrownRpc(Vector2 from, Vector2 to, int money, float visualScale)
+        {
+            localInFlight = true;
             var bag = Instantiate(thrownBagPrefab, from, Quaternion.identity, SceneContainers.Projectiles);
             bag.Launch(this, money, from, to, throwSpeed, visualScale);
-            inFlight = true;
-            return true;
         }
 
         /// <summary>
@@ -130,23 +151,15 @@ namespace Overpowered
             return new Vector2(p.x, b.max.y + radius + 0.01f);
         }
 
-        /// <summary>Called by the thrown bag when it touches the floor.</summary>
+        /// <summary>Server: called by the thrown bag when it touches the floor.</summary>
         public void BagLanded(Vector2 position, int money)
         {
             inFlight = false;
+            if (Bag.HasBag) return; // he died and got a fresh bag while it was in the air
             returnAt = Time.time + returnTime;
 
-            Detonate(position, money);
-
-            dropped = Instantiate(droppedBagPrefab, position, Quaternion.identity, SceneContainers.GroundCards);
-            dropped.Init(this, returnTime);
-        }
-
-        private void Detonate(Vector2 position, int money)
-        {
             float radius = RadiusFor(money);
             float damage = DamageFor(money);
-
             var hit = new System.Collections.Generic.HashSet<Health>();
             foreach (var col in Physics2D.OverlapCircleAll(position, radius))
             {
@@ -159,6 +172,17 @@ namespace Overpowered
                 target.TakeDamage(damage * falloff, dist > 0.01f ? away / dist : Vector2.up);
             }
 
+            ExplodedRpc(position, money);
+        }
+
+        /// <summary>Everyone: the blast, the flying bills and the bag lying on the floor.</summary>
+        [Rpc(SendTo.Everyone)]
+        private void ExplodedRpc(Vector2 position, int money)
+        {
+            localInFlight = false;
+            localReturnAt = Time.time + returnTime;
+
+            float radius = RadiusFor(money);
             ExplosionFx.Spawn(position, radius, circle, ring);
 
             int bills = Mathf.Clamp(money / 8, 12, 80);
@@ -170,15 +194,25 @@ namespace Overpowered
                 FlyingBill.Spawn(cardSet.Get(value), position + dir * 0.2f, dir * speed, Random.Range(0.6f, 1.0f));
             }
 
-            if (CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
+            if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
+
+            if (dropped != null) Destroy(dropped.gameObject);
+            dropped = Instantiate(droppedBagPrefab, position, Quaternion.identity, SceneContainers.GroundCards);
+            dropped.Init(this, returnTime);
         }
 
-        /// <summary>The bag comes back with exactly the cards it had when it was thrown.</summary>
+        /// <summary>Server: the bag comes back with exactly the cards it had when it was thrown.</summary>
         public void ReturnBag()
         {
-            if (Bag.HasBag) return;
+            if (!IsServer || Bag.HasBag) return;
             Bag.GiveBack(carried);
-            if (aim.WeaponRenderer != null) aim.WeaponRenderer.enabled = true;
+            ReturnedRpc();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ReturnedRpc()
+        {
+            localReturnAt = 0f;
             if (dropped != null) Destroy(dropped.gameObject);
             dropped = null;
         }

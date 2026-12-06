@@ -1,17 +1,22 @@
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Overpowered
 {
-    /// <summary>A card lying on the floor. Walking over it puts it back in the bag (after a short delay).</summary>
+    /// <summary>
+    /// A card lying on the floor, drawn on every machine. Only the server decides pickups and recall hits;
+    /// the others just animate. Walking over a card puts it back in the bag (after a short delay).
+    /// </summary>
     public class GroundCard : MonoBehaviour
     {
-        /// <summary>Every card on the ground right now. Recall (2.3) and the debug counter read this.</summary>
+        /// <summary>Every card on the ground on this machine.</summary>
         public static readonly List<GroundCard> All = new List<GroundCard>();
 
         [SerializeField] private SpriteRenderer sprite;
         [SerializeField] private float pickupDelay = 0.5f;
 
+        public uint Id { get; private set; }
         public int Value { get; private set; }
 
         private BagRecall recall;
@@ -20,21 +25,23 @@ namespace Overpowered
         private float availableAt;
         private float popTimer;
         private Vector3 baseScale;
+        private bool Authority => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        public void Init(int value, CardSet cardSet)
+        public void Init(uint id, int value, CardSet cardSet, bool pop)
         {
+            Id = id;
             Value = value;
             sprite.sprite = cardSet.Get(value);
             transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
             availableAt = Time.time + pickupDelay;
             baseScale = transform.localScale;
-            popTimer = 0.15f;
+            popTimer = pop ? 0.15f : 0f;
         }
 
-        /// <summary>Sends this card flying back to the owner's bag. It hurts and stuns enemies on the way.</summary>
+        /// <summary>Sends this card flying back to the owner's bag. It hurts and stuns enemies on the way (server decides).</summary>
         public void BeginRecall(BagRecall owner)
         {
             recall = owner;
@@ -52,8 +59,17 @@ namespace Overpowered
             Vector2 to = recall.Target - pos;
             if (to.magnitude < 0.45f)
             {
-                recall.Bag.Add(Value);
-                Destroy(gameObject);
+                if (Authority)
+                {
+                    recall.Bag.Add(Value);
+                    CardWorld.Instance.Remove(Id); // everyone's copy goes with the list entry
+                }
+                else
+                {
+                    sprite.enabled = false; // arrived on this screen; the server removes the card for real
+                    recall = null;
+                    enabled = false;
+                }
                 return;
             }
 
@@ -65,7 +81,7 @@ namespace Overpowered
 
         private void HitOnTheWay(Collider2D other)
         {
-            if (other.transform.IsChildOf(recall.transform)) return;
+            if (!Authority || other.transform.IsChildOf(recall.transform)) return;
             var health = other.GetComponentInParent<Health>();
             if (health == null || health.IsDead || !alreadyHit.Add(health)) return;
 
@@ -87,6 +103,7 @@ namespace Overpowered
 
         private void OnTriggerStay2D(Collider2D other)
         {
+            if (!Authority) return;
             if (recall != null) { HitOnTheWay(other); return; }
             if (Time.time < availableAt) return;
             var bag = other.GetComponentInParent<Bag>();
@@ -96,7 +113,8 @@ namespace Overpowered
             if (!bag.HasBag) return;
 
             bag.Add(Value);
-            Destroy(gameObject);
+            CardWorld.Instance.Remove(Id);
+            enabled = false; // do not pick it up twice before the list change arrives
         }
     }
 }

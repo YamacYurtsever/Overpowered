@@ -1,44 +1,58 @@
+using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Overpowered
 {
     /// <summary>
-    /// A card in flight. It lands when it hits an enemy, hits a wall, or runs out of range.
-    /// A hit on an enemy also drops extra cards of the same value (one by default, so a hit doubles the card).
+    /// A card in flight, drawn on every machine. Only the server decides what it hits: on an enemy it deals damage and
+    /// lands, doubling the card (one extra by default). Other machines remove their copy when told it landed,
+    /// or when it hits a wall or runs out of range.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class ThrownCard : MonoBehaviour
     {
+        private static readonly Dictionary<uint, ThrownCard> InFlight = new Dictionary<uint, ThrownCard>();
+
         [SerializeField] private SpriteRenderer sprite;
         [SerializeField, Min(0)] private int extraCardsOnHit = 1;
         [SerializeField] private float duplicateScatter = 0.8f;
 
+        private uint id;
         private int value;
         private Transform owner;
         private float damagePerDollar;
         private float maxRange;
-        private GroundCard groundPrefab;
-        private CardSet cardSet;
         private Vector2 start;
         private bool landed;
+        private bool Authority => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
-        public void Launch(int cardValue, Transform shooter, GroundCard ground, CardSet cards, Vector2 velocity, float range, float dmgPerDollar)
+        public void Launch(uint throwId, int cardValue, Transform shooter, CardSet cards, Vector2 velocity, float range, float dmgPerDollar)
         {
+            id = throwId;
             value = cardValue;
             owner = shooter;
-            groundPrefab = ground;
-            cardSet = cards;
             maxRange = range;
             damagePerDollar = dmgPerDollar;
             start = transform.position;
-            sprite.sprite = cardSet.Get(cardValue);
+            sprite.sprite = cards.Get(cardValue);
             GetComponent<Rigidbody2D>().linearVelocity = velocity;
+            InFlight[id] = this;
         }
+
+        /// <summary>Server told everyone this card has landed.</summary>
+        public static void Remove(uint throwId)
+        {
+            if (InFlight.TryGetValue(throwId, out var c) && c != null) Destroy(c.gameObject);
+            InFlight.Remove(throwId);
+        }
+
+        private void OnDestroy() => InFlight.Remove(id);
 
         private void Update()
         {
-            if (!landed && Vector2.Distance(start, transform.position) >= maxRange)
-                Land(null);
+            if (landed || Vector2.Distance(start, transform.position) < maxRange) return;
+            Land(null);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -49,7 +63,7 @@ namespace Overpowered
             var health = other.GetComponentInParent<Health>();
             if (health != null)
             {
-                if (health.IsDead) return;
+                if (!Authority || health.IsDead) return; // only the server resolves hits
                 Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
                 health.TakeDamage(value * damagePerDollar, dir);
                 Land(other.transform);
@@ -63,21 +77,16 @@ namespace Overpowered
         private void Land(Transform enemy)
         {
             landed = true;
-            Vector2 pos = transform.position;
-            Spawn(pos);
-
-            if (enemy != null)
+            if (Authority)
             {
-                for (int i = 0; i < extraCardsOnHit; i++)
-                    Spawn((Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter));
+                var world = CardWorld.Instance;
+                world.Add(value, transform.position);
+                if (enemy != null)
+                    for (int i = 0; i < extraCardsOnHit; i++)
+                        world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter));
+                BagThrower.AnnounceLanded(id); // tell everyone else's copy to go away
             }
             Destroy(gameObject);
-        }
-
-        private void Spawn(Vector2 pos)
-        {
-            var card = Instantiate(groundPrefab, pos, Quaternion.identity, SceneContainers.GroundCards);
-            card.Init(value, cardSet);
         }
     }
 }

@@ -80,6 +80,13 @@ namespace Overpowered.EditorTools
             nm.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = utp, PlayerPrefab = player };
             nmGo.AddComponent<NetBootstrap>();
 
+            // The cards on the floor (server-owned list, drawn by everyone)
+            var worldGo = new GameObject("Card World");
+            worldGo.AddComponent<Unity.Netcode.NetworkObject>();
+            var cw = worldGo.AddComponent<CardWorld>();
+            Set(cw, "groundPrefab", AssetDatabase.LoadAssetAtPath<GroundCard>(Prefabs + "Ground Card.prefab")); // reload: the scene swap unloaded the old reference
+            Set(cw, "cardSet", cardSet);
+
             // Skill bar (bottom of the screen)
             var hud = new GameObject("HUD");
             var canvas = hud.AddComponent<Canvas>();
@@ -399,7 +406,6 @@ namespace Overpowered.EditorTools
             Set(bagSpecial, "circle", special.Circle);
             Set(bagSpecial, "ring", special.Ring);
             Set(thrower, "thrownPrefab", thrown);
-            Set(thrower, "groundPrefab", ground);
             Set(thrower, "cardSet", cardSet);
             Set(flash, "target", bodySr);
 

@@ -34,7 +34,7 @@ namespace Overpowered
 
             if (t >= 1f)
             {
-                owner.BagLanded(target, money);
+                if (owner.IsServer) owner.BagLanded(target, money); // only the server decides the blast
                 Destroy(gameObject);
             }
         }

@@ -34,7 +34,10 @@ namespace Overpowered
             if (nm == null || !nm.IsListening) return;
             var sb = new System.Text.StringBuilder("NETLOG");
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
-                sb.Append($" | {h.name} owner={h.OwnerClientId} hp={h.Current:0} dead={h.IsDead} pos={h.transform.position:0.0}");
+                sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
+            foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
+                sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
+            sb.Append($" || groundCards={GroundCard.All.Count}");
             Debug.Log(sb.ToString());
         }
 

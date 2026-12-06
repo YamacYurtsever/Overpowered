@@ -59,7 +59,7 @@ namespace Overpowered
             }
             else
             {
-                rb.simulated = false; // the owner's physics decides where this player is
+                rb.bodyType = RigidbodyType2D.Kinematic; // the owner's physics decides where this player is; the collider stays for hits and pickups
             }
             lastPos = transform.position;
         }

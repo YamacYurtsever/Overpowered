@@ -1,3 +1,4 @@
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,7 +9,7 @@ namespace Overpowered
     /// damaging and stunning each enemy it passes through. (The walk-over pickup lives on GroundCard.)
     /// </summary>
     [RequireComponent(typeof(Bag))]
-    public class BagRecall : MonoBehaviour, ISkillCooldown
+    public class BagRecall : NetworkBehaviour, ISkillCooldown
     {
         [SerializeField] private float cooldown = 3f;
         [SerializeField] private float damagePerDollar = 0.5f;
@@ -19,6 +20,7 @@ namespace Overpowered
         [SerializeField] private float shake = 0.2f;
 
         private float readyAt;
+        private float serverReadyAt;
         private StatusEffects status;
         private Health health;
 
@@ -42,19 +44,37 @@ namespace Overpowered
 
         private void Update()
         {
-            if (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) TryRecall();
+            if (IsOwner && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && CanTry())
+            {
+                readyAt = Time.time + cooldown; // the owner's skill bar starts at once; the server decides for real
+                RecallRpc();
+            }
         }
 
-        public bool TryRecall()
+        private bool CanTry()
         {
             if (Time.time < readyAt) return false;
             if (status != null && status.IsStunned) return false;
-            if (!Bag.HasBag || GroundCard.All.Count == 0) return false;
+            return Bag.HasBag && GroundCard.All.Count > 0;
+        }
 
-            readyAt = Time.time + cooldown;
+        [Rpc(SendTo.Server)]
+        private void RecallRpc()
+        {
+            if (health.IsDead || Time.time < serverReadyAt - 0.08f) return;
+            if (status != null && status.IsStunned) return;
+            if (!Bag.HasBag || GroundCard.All.Count == 0) return;
+
+            serverReadyAt = Time.time + cooldown;
+            StartedRpc();
+        }
+
+        /// <summary>Every machine sends its own copies of the cards flying back. The server's copies are the ones that count.</summary>
+        [Rpc(SendTo.Everyone)]
+        private void StartedRpc()
+        {
             foreach (var card in GroundCard.All.ToArray()) card.BeginRecall(this);
-            if (CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
-            return true;
+            if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
         }
     }
 }

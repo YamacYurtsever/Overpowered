@@ -177,6 +177,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8949347d9202444ac95853bbf4435989, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Bag
+  ShowTopMostFoldoutHeaderGroup: 1
   startPerValue: 2
 --- !u!114 &7820867536661070550
 MonoBehaviour:
@@ -190,13 +191,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ee320799151b8468a81afa96bc4e01c1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BagThrower
+  ShowTopMostFoldoutHeaderGroup: 1
   thrownPrefab: {fileID: 4855033560582934564, guid: 06e432238c8f64f6aaa2564f3df6ce3a, type: 3}
-  groundPrefab: {fileID: 8419890534463973120, guid: 7629b00c4bbde42c29aac185383cb013, type: 3}
   cardSet: {fileID: 11400000, guid: a846b44691be54998b825be118a4f05e, type: 2}
   cooldown: 0.3
   throwSpeed: 12
   range: 9
   damagePerDollar: 2
+  cooldownTolerance: 0.08
 --- !u!114 &312467348605611167
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -229,6 +231,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eae3a77346d654ba09e8d2a8262e0850, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BagRecall
+  ShowTopMostFoldoutHeaderGroup: 1
   cooldown: 3
   damagePerDollar: 0.5
   stunDuration: 1
@@ -248,6 +251,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e84f5d5b3ff241e1a6c6b4d817da9ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BagSpecial
+  ShowTopMostFoldoutHeaderGroup: 1
   minRange: 1.5
   maxRange: 9
   throwSpeed: 14
@@ -414,7 +418,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 158992561
+  GlobalObjectIdHash: 1780980078
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
