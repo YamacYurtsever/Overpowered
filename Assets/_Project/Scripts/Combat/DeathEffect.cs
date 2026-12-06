@@ -5,7 +5,7 @@ namespace Overpowered
 {
     /// <summary>On death: shake, disable control and collision, shrink-and-fade the visuals. Reverses on revive.</summary>
     [RequireComponent(typeof(Health))]
-    public class DeathEffect : MonoBehaviour
+    public class DeathEffect : Unity.Netcode.NetworkBehaviour
     {
         [SerializeField] private Behaviour[] disableOnDeath;
         [SerializeField] private Collider2D[] collidersToDisable;
@@ -18,6 +18,7 @@ namespace Overpowered
         private Rigidbody2D rb;
         private Vector3 baseScale = Vector3.one;
         private Coroutine routine;
+        private readonly System.Collections.Generic.List<Behaviour> disabledByUs = new System.Collections.Generic.List<Behaviour>();
 
         private void Awake()
         {
@@ -31,10 +32,12 @@ namespace Overpowered
 
         private void OnDied()
         {
-            foreach (var b in disableOnDeath) if (b != null) b.enabled = false;
+            disabledByUs.Clear();
+            foreach (var b in disableOnDeath)
+                if (b != null && b.enabled) { b.enabled = false; disabledByUs.Add(b); }
             foreach (var c in collidersToDisable) if (c != null) c.enabled = false;
             if (rb != null) rb.linearVelocity = Vector2.zero;
-            if (CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
+            if (CameraRig.Instance != null && NetworkObject != null && NetworkObject.IsOwner) CameraRig.Instance.Shake(shake);
             if (routine != null) StopCoroutine(routine);
             routine = StartCoroutine(Fade());
         }
@@ -58,7 +61,8 @@ namespace Overpowered
             if (visualRoot != null) visualRoot.localScale = baseScale;
             foreach (var v in visuals)
                 if (v != null) { v.enabled = true; var c = v.color; c.a = 1f; v.color = c; }
-            foreach (var b in disableOnDeath) if (b != null) b.enabled = true;
+            foreach (var b in disabledByUs) if (b != null) b.enabled = true;
+            disabledByUs.Clear();
             foreach (var c in collidersToDisable) if (c != null) c.enabled = true;
         }
     }

@@ -25,6 +25,21 @@ namespace Overpowered
             Vector2.right, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         private PlayerAim playerAim;
+
+        private Vector2 SpawnPoint => SpawnPoints[(int)(OwnerClientId % (ulong)SpawnPoints.Length)];
+
+        /// <summary>Server: tell the owner to move home, since the owner's client controls the position.</summary>
+        public void RespawnAtSpawnPoint() => TeleportRpc(SpawnPoint);
+
+        [Rpc(SendTo.Owner)]
+        private void TeleportRpc(Vector2 position)
+        {
+            var rb = GetComponent<Rigidbody2D>();
+            rb.linearVelocity = Vector2.zero;
+            transform.position = position;
+            rb.position = position;
+            GetComponent<Unity.Netcode.Components.NetworkTransform>().Teleport(position, Quaternion.identity, transform.localScale);
+        }
         private Vector3 lastPos;
 
         public override void OnNetworkSpawn()
@@ -37,8 +52,7 @@ namespace Overpowered
             if (IsOwner)
             {
                 Local = this;
-                int slot = (int)(OwnerClientId % (ulong)SpawnPoints.Length);
-                transform.position = SpawnPoints[slot];
+                transform.position = SpawnPoint;
                 if (CameraRig.Instance != null) CameraRig.Instance.SetTarget(transform);
                 var bar = FindAnyObjectByType<SkillBar>();
                 if (bar != null) bar.Bind(GetComponent<BagThrower>(), GetComponent<BagRecall>(), GetComponent<BagSpecial>());

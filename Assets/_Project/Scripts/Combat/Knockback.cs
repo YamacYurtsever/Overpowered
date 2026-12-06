@@ -4,7 +4,7 @@ namespace Overpowered
 {
     /// <summary>Pushes a Rigidbody2D away from the hit. Strength scales with damage.</summary>
     [RequireComponent(typeof(Health), typeof(Rigidbody2D))]
-    public class Knockback : MonoBehaviour
+    public class Knockback : Unity.Netcode.NetworkBehaviour
     {
         [SerializeField] private float strengthPerDamage = 0.5f;
         [SerializeField] private float maxStrength = 12f;
@@ -23,6 +23,7 @@ namespace Overpowered
 
         private void OnDamaged(float damage, Vector2 dir)
         {
+            if (!IsOwner) return; // the owner simulates the body, so the owner applies the push
             float strength = Mathf.Min(damage * strengthPerDamage, maxStrength);
             rb.AddForce(dir * strength, ForceMode2D.Impulse);
         }

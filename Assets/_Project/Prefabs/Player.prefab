@@ -130,6 +130,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 083a5255b3adb4081bae9f0d8d3f19a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Health
+  ShowTopMostFoldoutHeaderGroup: 1
   maxHealth: 100
 --- !u!114 &748441995840356426
 MonoBehaviour:
@@ -287,6 +288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7f274e755b424e8da666711ffccba08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.StatusEffects
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &5721668416976925696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340,6 +342,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ad679f7e22248298701db5f77ded15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.ShakeOnHit
+  ShowTopMostFoldoutHeaderGroup: 1
   shakeScale: 0.06
   maxShakePerHit: 0.25
 --- !u!114 &2254531924565929636
@@ -371,6 +374,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fdc4de62737e84525b6474d343d48d92, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.DeathEffect
+  ShowTopMostFoldoutHeaderGroup: 1
   disableOnDeath:
   - {fileID: 748441995840356426}
   - {fileID: 243343258034236587}
@@ -410,7 +414,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1028094909
+  GlobalObjectIdHash: 158992561
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -490,7 +494,6 @@ MonoBehaviour:
   - {fileID: 9186845694480501041}
   - {fileID: 6871126173999372581}
   - {fileID: 5904740868789980388}
-  - {fileID: 3571152762079163039}
   animator: {fileID: 1951525325593547129}
 --- !u!1 &5550186302619845094
 GameObject:

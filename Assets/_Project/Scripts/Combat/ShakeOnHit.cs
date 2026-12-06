@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Overpowered
 {
     [RequireComponent(typeof(Health))]
-    public class ShakeOnHit : MonoBehaviour
+    public class ShakeOnHit : Unity.Netcode.NetworkBehaviour
     {
         [Tooltip("Shake = shakeScale * sqrt(damage), so big hits shake a bit more but not proportionally more.")]
         [SerializeField] private float shakeScale = 0.06f;
@@ -16,6 +16,7 @@ namespace Overpowered
 
         private void OnDamaged(float damage, Vector2 dir)
         {
+            if (!IsOwner) return; // only the player who was hit feels it
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(Mathf.Min(maxShakePerHit, shakeScale * Mathf.Sqrt(damage)));
         }
     }

@@ -1,34 +1,35 @@
 using System.Collections;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Overpowered
 {
-    /// <summary>Test-only: brings an entity back at its start position after dying. M4 replaces this for players.</summary>
+    /// <summary>Test-only: the server brings an entity back after dying. M4 replaces this for players.</summary>
     [RequireComponent(typeof(Health))]
     public class Respawner : MonoBehaviour
     {
         [SerializeField] private float delay = 1.5f;
 
         private Health health;
-        private Rigidbody2D rb;
         private Vector3 home;
 
-        private void Awake()
-        {
-            health = GetComponent<Health>();
-            rb = GetComponent<Rigidbody2D>();
-            home = transform.position;
-        }
+        private void Awake() => health = GetComponent<Health>();
+        private void Start() => home = transform.position;
 
         private void OnEnable() => health.Died += OnDied;
         private void OnDisable() => health.Died -= OnDied;
-        private void OnDied() => StartCoroutine(Respawn());
+
+        private void OnDied()
+        {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer) StartCoroutine(Respawn());
+        }
 
         private IEnumerator Respawn()
         {
             yield return new WaitForSeconds(delay);
-            if (rb != null) rb.linearVelocity = Vector2.zero;
-            transform.position = home;
+            var player = GetComponent<NetPlayer>();
+            if (player != null) player.RespawnAtSpawnPoint(); // the owner moves its own player
+            else transform.position = home;                   // server-owned things move directly
             health.ResetHealth();
         }
     }

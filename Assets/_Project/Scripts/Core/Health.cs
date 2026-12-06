@@ -1,42 +1,75 @@
 using System;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace Overpowered
 {
-    /// <summary>Hit points plus a damage event. Server-authoritative once networking lands (M3).</summary>
+    /// <summary>
+    /// Hit points, server-authoritative. Only the server changes health; every client gets the new value,
+    /// and hit / death / revive events fire on all machines so each one can play its own feedback.
+    /// </summary>
     [DefaultExecutionOrder(-100)] // initialize before anything that reads Current in OnEnable
-    public class Health : MonoBehaviour
+    public class Health : NetworkBehaviour
     {
         [SerializeField] private float maxHealth = 100f;
 
-        public float Max => maxHealth;
-        public float Current { get; private set; }
-        public bool IsDead { get; private set; }
+        private readonly NetworkVariable<float> current = new NetworkVariable<float>(100f);
+        private readonly NetworkVariable<bool> dead = new NetworkVariable<bool>(false);
 
-        /// <summary>damage, hit direction (normalized, points away from the attacker).</summary>
+        public float Max => maxHealth;
+        public float Current => IsSpawned ? current.Value : maxHealth;
+        public bool IsDead => IsSpawned && dead.Value;
+
+        /// <summary>damage, hit direction (normalized, points away from the attacker). Fires on every machine.</summary>
         public event Action<float, Vector2> Damaged;
+        /// <summary>The health value changed (damage or reset), on every machine.</summary>
+        public event Action Changed;
         public event Action Died;
         public event Action Revived;
 
-        private void Awake() => Current = maxHealth;
-
-        public void TakeDamage(float damage, Vector2 hitDirection)
+        public override void OnNetworkSpawn()
         {
-            if (IsDead || damage <= 0f) return;
-            Current = Mathf.Max(0f, Current - damage);
-            Damaged?.Invoke(damage, hitDirection);
-            if (Current <= 0f)
-            {
-                IsDead = true;
-                Died?.Invoke();
-            }
+            current.OnValueChanged += OnCurrentChanged;
+            dead.OnValueChanged += OnDeadChanged;
+            if (IsServer) current.Value = maxHealth;
+            else if (dead.Value) Died?.Invoke(); // joined late to someone already dead
         }
 
+        public override void OnNetworkDespawn()
+        {
+            current.OnValueChanged -= OnCurrentChanged;
+            dead.OnValueChanged -= OnDeadChanged;
+        }
+
+        private void OnCurrentChanged(float _, float __) => Changed?.Invoke();
+
+        private void OnDeadChanged(bool was, bool now)
+        {
+            if (now) Died?.Invoke();
+            else Revived?.Invoke();
+        }
+
+        /// <summary>Server only: clients that call this are ignored.</summary>
+        public void TakeDamage(float damage, Vector2 hitDirection)
+        {
+            if (!IsServer || !IsSpawned || dead.Value || damage <= 0f) return;
+            current.Value = Mathf.Max(0f, current.Value - damage);
+            DamagedRpc(damage, hitDirection);
+            if (current.Value <= 0f) dead.Value = true;
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void DamagedRpc(float damage, Vector2 hitDirection)
+        {
+            Damaged?.Invoke(damage, hitDirection);
+        }
+
+        /// <summary>Server only.</summary>
         public void ResetHealth()
         {
-            Current = maxHealth;
-            IsDead = false;
-            Revived?.Invoke();
+            if (!IsServer) return;
+            current.Value = maxHealth;
+            dead.Value = false;
         }
     }
 }

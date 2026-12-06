@@ -23,6 +23,21 @@ namespace Overpowered
             }
         }
 
+        private float nextReport;
+
+        /// <summary>With -netlog, prints what this machine sees every 2 seconds. For automated tests.</summary>
+        private void Update()
+        {
+            if (Time.unscaledTime < nextReport || !System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-netlog")) return;
+            nextReport = Time.unscaledTime + 2f;
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.IsListening) return;
+            var sb = new System.Text.StringBuilder("NETLOG");
+            foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
+                sb.Append($" | {h.name} owner={h.OwnerClientId} hp={h.Current:0} dead={h.IsDead} pos={h.transform.position:0.0}");
+            Debug.Log(sb.ToString());
+        }
+
         private void StartHost()
         {
             Configure("0.0.0.0");

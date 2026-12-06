@@ -49,6 +49,7 @@ namespace Overpowered
         private void OnEnable()
         {
             health.Damaged += OnChanged;
+            health.Changed += Refresh;
             health.Revived += Refresh;
             health.Died += Hide;
             Refresh();
@@ -57,6 +58,7 @@ namespace Overpowered
         private void OnDisable()
         {
             health.Damaged -= OnChanged;
+            health.Changed -= Refresh;
             health.Revived -= Refresh;
             health.Died -= Hide;
         }

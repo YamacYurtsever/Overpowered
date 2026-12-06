@@ -422,7 +422,7 @@ namespace Overpowered.EditorTools
             nt.SyncPositionZ = false;
             nt.Interpolate = true;
             var net = root.AddComponent<NetPlayer>();
-            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial, debugHud, rs);
+            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial, debugHud);
             Set(net, "animator", anim);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Player.prefab");
@@ -462,6 +462,13 @@ namespace Overpowered.EditorTools
             SetArray(death, "visuals", sr);
             Set(death, "visualRoot", body.transform);
             root.AddComponent<Respawner>();
+
+            // Server-owned: the host simulates it and everyone else sees it move
+            root.AddComponent<Unity.Netcode.NetworkObject>();
+            var dnt = root.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+            dnt.SyncScaleX = dnt.SyncScaleY = dnt.SyncScaleZ = false;
+            dnt.SyncRotAngleX = dnt.SyncRotAngleY = dnt.SyncRotAngleZ = false;
+            dnt.SyncPositionZ = false;
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Training Dummy.prefab");
             Object.DestroyImmediate(root);
