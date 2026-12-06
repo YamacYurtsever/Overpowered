@@ -232,6 +232,11 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 | Special | 15 s cooldown, tracks warn for 0.6 s, fields burn at once |
 | Track explosion | 35 damage to enemies within 1 cell of any track, once per enemy |
 | Burning fields | 5 s, 6 damage every 0.5 s (60 over the whole burn) and a slow to 60% speed, to anyone in them except Marx |
+| Breaking terrain | the hammer breaks inner wall blocks and Memo's mountains, 3 hammer hits each; these hits give no momentum |
+
+**Breakable walls.** The inner walls are built from 1 by 1 blocks on the tile grid; the border walls never break. A block shows cracks after one and two hammer hits and breaks on the third. A broken block is plain floor: anyone walks and shoots through it, and Marx can build on it. Broken blocks stay broken until the next match starts. The server keeps the list of damaged blocks (BreakableWalls) and every machine applies it, so late joiners see the same holes. Track explosions do not break walls.
+
+**Breaking a mountain.** Three hammer hits on a standing mountain make it crumble at once on every machine (the server counts the hits, then names the mountain by its id). Verified: three hammers on a mountain with 6.5 s left broke it, and a late-joining client saw 3 broken wall blocks.
 
 ---
 

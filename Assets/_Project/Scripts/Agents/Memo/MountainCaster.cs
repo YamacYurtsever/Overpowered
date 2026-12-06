@@ -23,6 +23,8 @@ namespace Overpowered
         [SerializeField] private float blastRadius = 2.5f;
         [SerializeField] private float blastDamage = 40f;
         [Range(0f, 1f)] [SerializeField] private float edgeDamage = 0.5f;
+        [Tooltip("Marx's hammer breaks a standing mountain after this many hits.")]
+        [SerializeField] private int hitsToBreak = 3;
 
         private Health health;
         private StatusEffects status;
@@ -31,6 +33,9 @@ namespace Overpowered
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
         private readonly HashSet<Health> hitOnce = new HashSet<Health>();
         private readonly List<Mountain> mine = new List<Mountain>();
+        private uint nextId;
+
+        public int HitsToBreak => hitsToBreak;
 
         public float CooldownDuration => cooldown;
         public float CooldownRemaining => Mathf.Max(0f, readyAt - Time.time);
@@ -65,14 +70,14 @@ namespace Overpowered
             Vector2 at = from + Vector2.ClampMagnitude(target - from, range);
             if (Arena.Instance != null) at = Arena.Instance.Clamp(at, solidRadius + 0.3f);
             if (vanish != null) vanish.Break();
-            CastedRpc(at, NetworkManager.ServerTime.Time + fallTime);
+            CastedRpc(at, NetworkManager.ServerTime.Time + fallTime, ++nextId);
         }
 
         [Rpc(SendTo.Everyone)]
-        private void CastedRpc(Vector2 at, double landAt)
+        private void CastedRpc(Vector2 at, double landAt, uint id)
         {
             mine.RemoveAll(m => m == null);
-            mine.Add(Mountain.Create(this, at, landAt, life, solidRadius, mountainSprite, circle));
+            mine.Add(Mountain.Create(this, id, at, landAt, life, solidRadius, mountainSprite, circle));
             AudioManager.Play("special_throw", transform.position, 0.6f, 0.7f);
         }
 
@@ -93,6 +98,15 @@ namespace Overpowered
                 target.TakeDamage(blastDamage * falloff, dist > 0.01f ? away / dist : Vector2.down, OwnerClientId);
                 if (target.GetComponent<NetPlayer>() == null) m.PushOut(target.GetComponent<Rigidbody2D>(), target.transform);
             }
+        }
+
+        /// <summary>Server: Marx's hammer broke one of these mountains.</summary>
+        public void ServerBreak(uint id) => BrokenRpc(id);
+
+        [Rpc(SendTo.Everyone)]
+        private void BrokenRpc(uint id)
+        {
+            foreach (var m in mine) if (m != null && m.Id == id) m.Crumble();
         }
 
         public override void OnNetworkDespawn()

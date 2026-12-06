@@ -131,6 +131,7 @@ namespace Overpowered
                     }
                 sb.Append($" || tiles={TileWorld.Instance.Count} fields={fields} tracks={tracks} warned={warned} burning={burning} exploding={exploding}");
             }
+            if (BreakableWalls.Instance != null) sb.Append($" || brokenWalls={BreakableWalls.Instance.BrokenCount}/{WallBlock.All.Count}");
             foreach (var p in NetPlayer.All)
             {
                 var c = p.GetComponent<Concealment>();

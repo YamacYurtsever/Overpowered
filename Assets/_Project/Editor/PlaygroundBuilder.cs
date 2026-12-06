@@ -78,8 +78,9 @@ namespace Overpowered.EditorTools
             MakeWall(walls.transform, pixel, wallTile, new Vector2(0, -10.5f), new Vector2(32f, 1f));
             MakeWall(walls.transform, pixel, wallTile, new Vector2(-15.5f, 0), new Vector2(1f, 22f));
             MakeWall(walls.transform, pixel, wallTile, new Vector2(15.5f, 0), new Vector2(1f, 22f));
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(4f, 2f), new Vector2(1.5f, 4f));
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(-6f, -3f), new Vector2(4f, 1.5f));
+            // Inner walls: 1 by 1 blocks on the tile grid, which Marx's hammer can break (the border cannot be broken)
+            MakeBlockWall(walls.transform, pixel, wallTile, new RectInt(3, 0, 2, 4));
+            MakeBlockWall(walls.transform, pixel, wallTile, new RectInt(-8, -4, 4, 2));
 
             // Networking: the player is spawned by the NetworkManager when someone hosts or joins
             var nmGo = new GameObject("Network Manager");
@@ -100,6 +101,13 @@ namespace Overpowered.EditorTools
             var cw = worldGo.AddComponent<CardWorld>();
             Set(cw, "groundPrefab", AssetDatabase.LoadAssetAtPath<GroundCard>(Prefabs + "Ground Card.prefab")); // reload: the scene swap unloaded the old reference
             Set(cw, "cardSet", cardSet);
+
+            // Which inner wall blocks are cracked or broken (server-owned list, applied by everyone)
+            var wallsGo = new GameObject("Breakable Walls");
+            wallsGo.AddComponent<Unity.Netcode.NetworkObject>();
+            var breakable = wallsGo.AddComponent<BreakableWalls>();
+            SetArray(breakable, "cracks", LoadPixelSprite("Assets/_Project/Art/Environment/Cracks-1.png", 16f), LoadPixelSprite("Assets/_Project/Art/Environment/Cracks-2.png", 16f));
+            Set(breakable, "ring", LoadFx("Ring.png"));
 
             // Marx's fields and tracks (server-owned list, drawn by everyone)
             var tilesGo = new GameObject("Tile World");
@@ -181,7 +189,22 @@ namespace Overpowered.EditorTools
             imp.SaveAndReimport();
         }
 
-        private static void MakeWall(Transform parent, Sprite pixel, Sprite brick, Vector2 pos, Vector2 size)
+        // A wall made of 1 by 1 blocks, one per grid cell. Each block draws its own edge and shadow under its neighbours'
+        // bricks, so a whole wall looks like one piece and a broken block leaves a clean hole.
+        private static void MakeBlockWall(Transform parent, Sprite pixel, Sprite brick, RectInt cells)
+        {
+            var group = new GameObject("Block Wall").transform;
+            group.SetParent(parent);
+            for (int x = cells.xMin; x < cells.xMax; x++)
+                for (int y = cells.yMin; y < cells.yMax; y++)
+                {
+                    var block = MakeWall(group, pixel, brick, new Vector2(x + 0.5f, y + 0.5f), Vector2.one);
+                    block.name = $"Block {x},{y}";
+                    block.AddComponent<WallBlock>();
+                }
+        }
+
+        private static GameObject MakeWall(Transform parent, Sprite pixel, Sprite brick, Vector2 pos, Vector2 size)
         {
             var w = new GameObject("Wall");
             w.transform.SetParent(parent);
@@ -209,6 +232,7 @@ namespace Overpowered.EditorTools
             shadow.transform.localScale = new Vector3(size.x + 0.125f, size.y + 0.125f, 1f);
             var shr = shadow.GetComponent<SpriteRenderer>();
             shr.sprite = pixel; shr.color = new Color(0f, 0f, 0f, 0.35f); shr.sortingOrder = -7;
+            return w;
         }
 
         // The outline shader lives in a material under Resources so builds include it

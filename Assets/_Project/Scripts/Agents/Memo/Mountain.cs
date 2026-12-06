@@ -14,6 +14,10 @@ namespace Overpowered
         public static readonly List<Mountain> All = new List<Mountain>();
 
         public ulong Owner { get; private set; }
+        /// <summary>Which of its caster's mountains this is (the server numbers them), so a break can name it.</summary>
+        public uint Id { get; private set; }
+        /// <summary>Server: hammer hits taken so far (Marx).</summary>
+        private int serverHits;
         public Vector2 Center => transform.position;
         public float Radius { get; private set; }
         public bool Standing { get; private set; }
@@ -27,11 +31,12 @@ namespace Overpowered
         private Vector3 shadowSize;
         private const float FallHeight = 7f;
 
-        public static Mountain Create(MountainCaster caster, Vector2 at, double landAt, float life, float radius, Sprite mountainSprite, Sprite circle)
+        public static Mountain Create(MountainCaster caster, uint id, Vector2 at, double landAt, float life, float radius, Sprite mountainSprite, Sprite circle)
         {
             var go = new GameObject("Mountain");
             go.transform.position = at;
             var m = go.AddComponent<Mountain>();
+            m.Id = id;
             m.caster = caster;
             m.Owner = caster.OwnerClientId;
             m.Radius = radius;
@@ -107,6 +112,22 @@ namespace Overpowered
             var local = NetPlayer.Local;
             if (local != null) PushOut(local.GetComponent<Rigidbody2D>(), local.transform);
             if (caster != null && caster.IsServer) caster.ServerLanded(this);
+        }
+
+        /// <summary>Server (its own copy): a hammer hit. Enough of them and its caster tells everyone it breaks.</summary>
+        public void ServerHit()
+        {
+            if (!Standing || caster == null || !caster.IsServer) return;
+            if (++serverHits >= caster.HitsToBreak) caster.ServerBreak(Id);
+        }
+
+        /// <summary>It crumbles now: no longer solid, and it fades out quickly.</summary>
+        public void Crumble()
+        {
+            if (!landed || ending) return;
+            endAt = Now + 0.5; // the ending below takes it from here
+            AudioManager.Play("mountain", Center, 1f, 1.5f);
+            if (CameraRig.Instance != null && Camera.main != null && Vector2.Distance(Camera.main.transform.position, Center) < 12f) CameraRig.Instance.Shake(0.25f);
         }
 
         /// <summary>Moves a body that is inside the mountain to just outside its edge.</summary>

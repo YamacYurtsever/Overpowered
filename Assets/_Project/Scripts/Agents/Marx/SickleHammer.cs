@@ -109,6 +109,7 @@ namespace Overpowered
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             bool hammer = hammerNext.Value;
             bool hit = Strike(aim.OrbitCenter, dir, hammer);
+            bool terrain = hammer && StrikeTerrain(aim.OrbitCenter, dir); // walls and mountains: no momentum for these
             hammerNext.Value = !hammer; // even a swing at nothing switches the weapon
             if (hit)
             {
@@ -116,7 +117,7 @@ namespace Overpowered
                 serverLastHit = Time.time;
                 serverNextFade = Time.time + fadeDelay;
             }
-            SwungRpc(dir, hammer, hit);
+            SwungRpc(dir, hammer, hit, terrain);
         }
 
         private void FadeMomentum()
@@ -167,6 +168,30 @@ namespace Overpowered
             return hit;
         }
 
+        private readonly HashSet<Object> terrainOnce = new HashSet<Object>();
+
+        /// <summary>Server: the hammer also hits inner wall blocks and standing mountains in its arc (enough hits break them).</summary>
+        private bool StrikeTerrain(Vector2 center, Vector2 facing)
+        {
+            bool any = false;
+            terrainOnce.Clear();
+            foreach (var col in overlaps)
+            {
+                if (col == null || !col.enabled) continue;
+                var block = col.GetComponent<WallBlock>();
+                var mountain = block == null ? col.GetComponent<Mountain>() : null;
+                if (block == null && (mountain == null || !mountain.Standing)) continue;
+                if (!terrainOnce.Add(block != null ? (Object)block : mountain)) continue;
+
+                Vector2 to = col.ClosestPoint(center) - center;
+                if (to.sqrMagnitude > hammerReach * hammerReach) continue;
+                if (to.sqrMagnitude >= 0.09f && Vector2.Angle(facing, to) > arc * 0.5f) continue;
+                if (block != null) { if (BreakableWalls.Instance != null && BreakableWalls.Instance.Hit(block.Cell)) any = true; }
+                else { mountain.ServerHit(); any = true; }
+            }
+            return any;
+        }
+
         private readonly RaycastHit2D[] wallHits = new RaycastHit2D[8];
 
         // A wall or a standing mountain between him and the target (players and dummies have bodies, walls do not)
@@ -192,7 +217,7 @@ namespace Overpowered
         // ---------- every machine: what it looks and sounds like ----------
 
         [Rpc(SendTo.Everyone)]
-        private void SwungRpc(Vector2 dir, bool hammer, bool hit)
+        private void SwungRpc(Vector2 dir, bool hammer, bool hit, bool terrain)
         {
             if (!IsOwner) aim.SetRemoteAim(dir);
             swingStart = Time.time;
@@ -200,7 +225,7 @@ namespace Overpowered
             lastWasHammer = hammer;
             if (hammer) Swoosh(dir, hammerReach); // the sickle's thrust is the weapon itself flying out and back
             AudioManager.Play(hammer ? "hammer" : "sickle", transform.position, hammer ? 0.8f : 0.7f, 1f, 0.1f);
-            if (IsOwner && hit && CameraRig.Instance != null) CameraRig.Instance.Shake(hammer ? 0.14f : 0.08f);
+            if (IsOwner && (hit || terrain) && CameraRig.Instance != null) CameraRig.Instance.Shake(hammer ? 0.14f : 0.08f);
         }
 
         private void Swoosh(Vector2 dir, float range)
