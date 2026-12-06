@@ -12,6 +12,7 @@ namespace Overpowered.EditorTools
         private const string Art = "Assets/_Project/Art/Mr. Monopoly/";
         private const string Prefabs = "Assets/_Project/Prefabs/";
         private const string ScenePath = "Assets/_Project/Scenes/Playground.unity";
+        private static Texture2D pixelFont;
         private const string PixelPath = "Assets/_Project/Art/Pixel.png";
 
         [MenuItem("Overpowered/Build M1 Playground")]
@@ -19,6 +20,9 @@ namespace Overpowered.EditorTools
         {
             AssetDatabase.Refresh();
             EnsurePixel();
+            pixelFont = LoadPixelFont();
+            var floorTile = LoadTile("Floor.png", 16f);
+            var wallTile = LoadTile("Wall.png", 16f);
 
             var idle1 = Load(Art + "Idle/Mr. Monopoly-Idle-1.png");
             var weaponSprite = Load(Art + "Mr. Monopoly Weapon.png");
@@ -39,7 +43,7 @@ namespace Overpowered.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.12f, 0.14f, 0.18f);
+            cam.backgroundColor = new Color(0.08f, 0.09f, 0.12f);
             camGo.transform.position = new Vector3(0, 0, -10f);
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<CameraRig>();
@@ -49,24 +53,24 @@ namespace Overpowered.EditorTools
             var dummies = new GameObject("Dummies").transform;
             dummies.SetParent(characters);
 
-            // Floor
+            // Floor: tiled slate flagstones
             var floor = new GameObject("Floor");
             floor.transform.SetParent(environment);
             var fr = floor.AddComponent<SpriteRenderer>();
-            fr.sprite = pixel;
-            fr.color = new Color(0.2f, 0.24f, 0.2f);
+            fr.sprite = floorTile;
+            fr.drawMode = SpriteDrawMode.Tiled;
+            fr.size = new Vector2(32f, 22f);
             fr.sortingOrder = -10;
-            floor.transform.localScale = new Vector3(30f, 20f, 1f);
 
             // Walls
             var walls = new GameObject("Walls");
             walls.transform.SetParent(environment);
-            MakeWall(walls.transform, pixel, new Vector2(0, 10.5f), new Vector2(32f, 1f));
-            MakeWall(walls.transform, pixel, new Vector2(0, -10.5f), new Vector2(32f, 1f));
-            MakeWall(walls.transform, pixel, new Vector2(-15.5f, 0), new Vector2(1f, 22f));
-            MakeWall(walls.transform, pixel, new Vector2(15.5f, 0), new Vector2(1f, 22f));
-            MakeWall(walls.transform, pixel, new Vector2(4f, 2f), new Vector2(1.5f, 4f));
-            MakeWall(walls.transform, pixel, new Vector2(-6f, -3f), new Vector2(4f, 1.5f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(0, 10.5f), new Vector2(32f, 1f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(0, -10.5f), new Vector2(32f, 1f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(-15.5f, 0), new Vector2(1f, 22f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(15.5f, 0), new Vector2(1f, 22f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(4f, 2f), new Vector2(1.5f, 4f));
+            MakeWall(walls.transform, pixel, wallTile, new Vector2(-6f, -3f), new Vector2(4f, 1.5f));
 
             // Player + dummies
             var p = (GameObject)PrefabUtility.InstantiatePrefab(player);
@@ -89,6 +93,7 @@ namespace Overpowered.EditorTools
             var bar = hud.AddComponent<SkillBar>();
             var barSo = new SerializedObject(bar);
             barSo.FindProperty("whitePixel").objectReferenceValue = pixel;
+            barSo.FindProperty("pixelFont").objectReferenceValue = pixelFont;
             var slotsProp = barSo.FindProperty("slots");
             slotsProp.arraySize = 3;
             string[] keys = { "LMB", "RMB", "SPACE" };
@@ -146,17 +151,69 @@ namespace Overpowered.EditorTools
             imp.SaveAndReimport();
         }
 
-        private static void MakeWall(Transform parent, Sprite pixel, Vector2 pos, Vector2 size)
+        private static void MakeWall(Transform parent, Sprite pixel, Sprite brick, Vector2 pos, Vector2 size)
         {
             var w = new GameObject("Wall");
             w.transform.SetParent(parent);
             w.transform.position = pos;
-            w.transform.localScale = new Vector3(size.x, size.y, 1f);
+
+            // Brick top, tiled to the wall's size (the collider follows it)
             var sr = w.AddComponent<SpriteRenderer>();
-            sr.sprite = pixel;
-            sr.color = new Color(0.35f, 0.38f, 0.45f);
+            sr.sprite = brick;
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = size;
             sr.sortingOrder = -5;
-            w.AddComponent<BoxCollider2D>(); // sprite is 1x1 unit, scale gives size
+            var col = w.AddComponent<BoxCollider2D>();
+            col.size = size;
+
+            // Dark outline and a soft drop shadow, as plain tinted pixels
+            var edge = new GameObject("Outline", typeof(SpriteRenderer));
+            edge.transform.SetParent(w.transform, false);
+            edge.transform.localScale = new Vector3(size.x + 0.125f, size.y + 0.125f, 1f);
+            var er = edge.GetComponent<SpriteRenderer>();
+            er.sprite = pixel; er.color = new Color(0.07f, 0.08f, 0.11f); er.sortingOrder = -6;
+
+            var shadow = new GameObject("Shadow", typeof(SpriteRenderer));
+            shadow.transform.SetParent(w.transform, false);
+            shadow.transform.localPosition = new Vector3(0.14f, -0.16f, 0f);
+            shadow.transform.localScale = new Vector3(size.x + 0.125f, size.y + 0.125f, 1f);
+            var shr = shadow.GetComponent<SpriteRenderer>();
+            shr.sprite = pixel; shr.color = new Color(0f, 0f, 0f, 0.35f); shr.sortingOrder = -7;
+        }
+
+        private static Sprite LoadTile(string file, float pixelsPerUnit)
+        {
+            string path = "Assets/_Project/Art/Environment/" + file;
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = pixelsPerUnit;
+            imp.filterMode = FilterMode.Point;
+            imp.wrapMode = TextureWrapMode.Repeat;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            var settings = new TextureImporterSettings();
+            imp.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect; // required for tiled drawing
+            imp.SetTextureSettings(settings);
+            imp.SaveAndReimport();
+            return Load(path);
+        }
+
+        private static Texture2D LoadPixelFont()
+        {
+            const string path = "Assets/_Project/Art/Fonts/PixelFont.png";
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Default;
+            imp.filterMode = FilterMode.Point;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.npotScale = TextureImporterNPOTScale.None;
+            imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private class SpecialAssets
@@ -331,7 +388,8 @@ namespace Overpowered.EditorTools
             root.AddComponent<BagThreshold>();
             var stun = root.AddComponent<StunVisual>();
             Set(stun, "target", bodySr);
-            root.AddComponent<DebugHud>();
+            var debugHud = root.AddComponent<DebugHud>();
+            Set(debugHud, "pixelFont", pixelFont);
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<ShakeOnHit>();
 

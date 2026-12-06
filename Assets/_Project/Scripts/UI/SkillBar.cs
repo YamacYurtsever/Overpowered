@@ -20,6 +20,7 @@ namespace Overpowered
 
         [SerializeField] private Slot[] slots;
         [SerializeField] private Sprite whitePixel;
+        [SerializeField] private Texture2D pixelFont;
         [SerializeField] private float slotSize = 112f;
         [SerializeField] private float spacing = 22f;
         [SerializeField] private float bottomMargin = 46f;
@@ -30,13 +31,12 @@ namespace Overpowered
             public Image frame;
             public Image icon;
             public Image overlay;
-            public Text time;
+            public PixelText time;
             public bool wasCooling;
             public float pulse;
         }
 
         private View[] views;
-        private Font font;
 
         private static readonly Color ReadyFrame = new Color(0.95f, 0.85f, 0.35f);
         private static readonly Color CoolingFrame = new Color(0.30f, 0.30f, 0.36f);
@@ -44,7 +44,6 @@ namespace Overpowered
         private void Awake()
         {
             if (slots == null || slots.Length == 0) return; // nothing configured yet
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             var bar = new GameObject("Skill Bar", typeof(RectTransform)).GetComponent<RectTransform>();
             bar.SetParent(transform, false);
@@ -84,19 +83,18 @@ namespace Overpowered
             v.overlay.fillOrigin = (int)Image.OriginVertical.Top;
             v.overlay.fillAmount = 0f;
 
-            v.time = NewText("Time", root, 38, TextAnchor.MiddleCenter, Color.white);
+            v.time = NewText("Time", root, 5f, PixelText.Anchor.MiddleCenter, Color.white);
             Stretch(v.time.rectTransform, 0f);
 
             // Key label sits under the slot so it never covers the icon
-            var key = NewText("Key", root, 22, TextAnchor.UpperCenter, new Color(1f, 1f, 1f, 0.95f));
-            key.text = slot.key;
+            var key = NewText("Key", root, 3f, PixelText.Anchor.TopCenter, Color.white);
+            key.Text = slot.key;
             var krt = key.rectTransform;
             krt.anchorMin = new Vector2(0f, 0f);
             krt.anchorMax = new Vector2(1f, 0f);
             krt.pivot = new Vector2(0.5f, 1f);
             krt.anchoredPosition = new Vector2(0f, -6f);
             krt.sizeDelta = new Vector2(0f, 30f);
-            key.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
 
             if (v.source == null)
             {
@@ -118,7 +116,7 @@ namespace Overpowered
                 bool cooling = remaining > 0.001f;
 
                 v.overlay.fillAmount = cooling ? Mathf.Clamp01(remaining / duration) : 0f;
-                v.time.text = remaining >= 0.1f ? (remaining >= 10f ? remaining.ToString("0") : remaining.ToString("0.0")) : "";
+                v.time.Text = remaining >= 0.1f ? (remaining >= 10f ? remaining.ToString("0") : remaining.ToString("0.0")) : "";
                 v.icon.color = cooling ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
 
                 if (v.wasCooling && !cooling) v.pulse = 1f; // flash when the skill comes back
@@ -148,15 +146,11 @@ namespace Overpowered
             return img;
         }
 
-        private Text NewText(string name, Transform parent, int size, TextAnchor anchor, Color color)
+        private PixelText NewText(string name, Transform parent, float pixelSize, PixelText.Anchor anchor, Color color)
         {
             var rt = NewRect(name, parent, Vector2.zero);
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = font;
-            t.fontSize = size;
-            t.fontStyle = FontStyle.Bold;
-            t.alignment = anchor;
-            t.color = color;
+            var t = rt.gameObject.AddComponent<PixelText>();
+            t.Configure(pixelFont, pixelSize, anchor, color, true);
             t.raycastTarget = false;
             return t;
         }

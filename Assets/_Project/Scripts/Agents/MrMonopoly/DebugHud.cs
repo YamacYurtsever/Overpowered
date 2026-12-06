@@ -2,13 +2,15 @@ using UnityEngine;
 
 namespace Overpowered
 {
-    /// <summary>Temporary on-screen counters: bag contents and cards on the ground. Replaced by the real HUD in M4.</summary>
+    /// <summary>Temporary on-screen counters (bag, ground cards, speed), drawn with the pixel font. Replaced by the real HUD in M4.</summary>
     [RequireComponent(typeof(Bag))]
     public class DebugHud : MonoBehaviour
     {
+        [SerializeField] private Texture2D pixelFont;
+
         private Bag bag;
         private PlayerController movement;
-        private GUIStyle style;
+        private PixelText label;
 
         private void Awake()
         {
@@ -16,21 +18,31 @@ namespace Overpowered
             movement = GetComponent<PlayerController>();
         }
 
-        private void OnGUI()
+        private void Start()
         {
-            style ??= new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
-            if (!bag.HasBag)
-            {
-                GUI.Label(new Rect(14, 10, 600, 30), "NO BAG", style);
-                GUI.Label(new Rect(14, 38, 600, 30), "Walk over it to get it back", style);
-            }
-            else
-            {
-                GUI.Label(new Rect(14, 10, 600, 30), $"Bag: {bag.Count} cards  (${bag.Money})", style);
-                GUI.Label(new Rect(14, 38, 600, 30), bag.Count > 0 ? $"Next card: ${bag.NextValue}" : "Next card: (bag empty)", style);
-            }
-            GUI.Label(new Rect(14, 94, 600, 30), $"Speed: {movement.SpeedMultiplier * 100f:0}%", style);
-            GUI.Label(new Rect(14, 66, 600, 30), $"Ground cards: {GroundCard.All.Count}", style);
+            var canvas = FindAnyObjectByType<Canvas>();
+            if (canvas == null) return;
+
+            var rt = new GameObject("Debug Text", typeof(RectTransform)).GetComponent<RectTransform>();
+            rt.SetParent(canvas.transform, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(28f, -24f);
+            rt.sizeDelta = new Vector2(1400f, 320f);
+            label = rt.gameObject.AddComponent<PixelText>();
+            label.Configure(pixelFont, 5f, PixelText.Anchor.TopLeft, Color.white, true);
+            label.raycastTarget = false;
+        }
+
+        private void Update()
+        {
+            if (label == null) return;
+
+            string bagLines = !bag.HasBag
+                ? "NO BAG\nWALK OVER IT TO GET IT BACK"
+                : $"BAG: {bag.Count} CARDS (${bag.Money})\n" + (bag.Count > 0 ? $"NEXT CARD: ${bag.NextValue}" : "NEXT CARD: (BAG EMPTY)");
+
+            label.Text = bagLines + $"\nGROUND CARDS: {GroundCard.All.Count}\nSPEED: {movement.SpeedMultiplier * 100f:0}%";
         }
     }
 }
