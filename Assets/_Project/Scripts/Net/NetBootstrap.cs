@@ -57,6 +57,18 @@ namespace Overpowered
         {
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
             utp.SetConnectionData(ip, port, "0.0.0.0");
+
+            // Test options: -lag <ms> and -loss <percent> make this machine's connection worse (development builds and the Editor only)
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var args = System.Environment.GetCommandLineArgs();
+            int lag = 0, loss = 0;
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "-lag") int.TryParse(args[i + 1], out lag);
+                if (args[i] == "-loss") int.TryParse(args[i + 1], out loss);
+            }
+            if (lag > 0 || loss > 0) utp.SetDebugSimulatorParameters(lag, lag / 5, loss);
+#endif
         }
 
         private void OnGUI()
