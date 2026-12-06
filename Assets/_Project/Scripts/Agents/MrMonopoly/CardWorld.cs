@@ -8,12 +8,13 @@ namespace Overpowered
     public struct GroundCardData : INetworkSerializable, IEquatable<GroundCardData>
     {
         public uint id;
+        public ulong owner;
         public int value;
         public Vector2 position;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
-            s.SerializeValue(ref id); s.SerializeValue(ref value); s.SerializeValue(ref position);
+            s.SerializeValue(ref id); s.SerializeValue(ref owner); s.SerializeValue(ref value); s.SerializeValue(ref position);
         }
 
         public bool Equals(GroundCardData o) => id == o.id;
@@ -56,10 +57,18 @@ namespace Overpowered
         }
 
         /// <summary>Server: a card lands on the floor.</summary>
-        public void Add(int value, Vector2 position)
+        public void Add(int value, Vector2 position, ulong owner)
         {
             if (!IsServer) return;
-            cards.Add(new GroundCardData { id = ++nextId, value = value, position = position });
+            cards.Add(new GroundCardData { id = ++nextId, owner = owner, value = value, position = position });
+        }
+
+        /// <summary>Server: a player left or died, so their cards go.</summary>
+        public void RemoveOwnedBy(ulong owner)
+        {
+            if (!IsServer) return;
+            for (int i = cards.Count - 1; i >= 0; i--)
+                if (cards[i].owner == owner) cards.RemoveAt(i);
         }
 
         /// <summary>Server: clears the floor (new match).</summary>
@@ -100,7 +109,7 @@ namespace Overpowered
         {
             if (visuals.ContainsKey(d.id)) return;
             var card = Instantiate(groundPrefab, d.position, Quaternion.identity, SceneContainers.GroundCards);
-            card.Init(d.id, d.value, cardSet, pop);
+            card.Init(d.id, d.owner, d.value, cardSet, pop);
             visuals[d.id] = card;
         }
 

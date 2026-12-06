@@ -47,7 +47,7 @@ namespace Overpowered
 
         private void OnEliminated(ulong victim, ulong attacker)
         {
-            string line = attacker == Health.NoAttacker ? $"{MatchManager.NameOf(victim)} DIED" : $"{MatchManager.NameOf(attacker)} ELIMINATED {MatchManager.NameOf(victim)}";
+            string line = attacker == Health.NoAttacker ? $"{MatchManager.ColoredName(victim)} DIED" : $"{MatchManager.ColoredName(attacker)} ELIMINATED {MatchManager.ColoredName(victim)}";
             feed.Add((line, Time.time + feedSeconds));
             if (feed.Count > feedLines) feed.RemoveAt(0);
         }
@@ -67,13 +67,15 @@ namespace Overpowered
             bool host = nm.IsServer;
 
             // Enter starts a match (host only)
-            if (host && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame) match.StartMatch();
+            if (host && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && match.State != MatchState.Countdown) match.StartMatch();
 
             switch (match.State)
             {
                 case MatchState.Lobby:
                     status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S");
-                    message.Text = host ? "PRESS ENTER TO START" : "WAITING FOR THE HOST";
+                    message.Text = match.PlayerCount < MatchManager.MinPlayers
+                        ? $"WAITING FOR PLAYERS ({match.PlayerCount}/{MatchManager.MinPlayers})\nPRACTICE UNTIL THEN"
+                        : host ? "PRESS ENTER TO START" : "WAITING FOR THE HOST";
                     break;
                 case MatchState.Countdown:
                     status.Text = "GET READY";
@@ -81,11 +83,11 @@ namespace Overpowered
                     break;
                 case MatchState.Playing:
                     status.Text = $"ALIVE: {match.Alive}";
-                    message.Text = amDead ? "YOU ARE OUT\nCLICK TO CHANGE WHO YOU WATCH" : "";
+                    message.Text = amDead ? (local.JoinedLate ? "MATCH IN PROGRESS\nYOU JOIN THE NEXT ROUND\nCLICK TO CHANGE WHO YOU WATCH" : "YOU ARE OUT\nCLICK TO CHANGE WHO YOU WATCH") : "";
                     break;
                 case MatchState.Ended:
                     status.Text = "MATCH OVER";
-                    string who = match.Winner == Health.NoAttacker ? "NOBODY WINS" : (local != null && match.Winner == local.OwnerClientId ? "YOU WIN!" : MatchManager.NameOf(match.Winner) + " WINS!");
+                    string who = match.Winner == Health.NoAttacker ? "NOBODY WINS" : (local != null && match.Winner == local.OwnerClientId ? "YOU WIN!" : MatchManager.ColoredName(match.Winner) + " WINS!");
                     message.Text = who + "\n" + (host ? "ENTER TO PLAY AGAIN" : "WAITING FOR THE HOST");
                     break;
             }

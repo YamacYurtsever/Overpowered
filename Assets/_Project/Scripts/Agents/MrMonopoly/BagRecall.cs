@@ -55,7 +55,7 @@ namespace Overpowered
         {
             if (Time.time < readyAt) return false;
             if (status != null && status.IsStunned) return false;
-            return Bag.HasBag && GroundCard.All.Count > 0;
+            return Bag.HasBag && GroundCard.CountOwnedBy(OwnerClientId) > 0;
         }
 
         [Rpc(SendTo.Server)]
@@ -63,7 +63,7 @@ namespace Overpowered
         {
             if (health.IsDead || MatchManager.Locked || Time.time < serverReadyAt - 0.08f) return;
             if (status != null && status.IsStunned) return;
-            if (!Bag.HasBag || GroundCard.All.Count == 0) return;
+            if (!Bag.HasBag || GroundCard.CountOwnedBy(OwnerClientId) == 0) return;
 
             serverReadyAt = Time.time + cooldown;
             StartedRpc();
@@ -73,7 +73,8 @@ namespace Overpowered
         [Rpc(SendTo.Everyone)]
         private void StartedRpc()
         {
-            foreach (var card in GroundCard.All.ToArray()) card.BeginRecall(this);
+            foreach (var card in GroundCard.All.ToArray())
+                if (card.OwnerId == OwnerClientId) card.BeginRecall(this); // your own cards only
             if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
         }
     }

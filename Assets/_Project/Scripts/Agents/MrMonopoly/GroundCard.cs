@@ -17,6 +17,7 @@ namespace Overpowered
         [SerializeField] private float pickupDelay = 0.5f;
 
         public uint Id { get; private set; }
+        public ulong OwnerId { get; private set; }
         public int Value { get; private set; }
 
         private BagRecall recall;
@@ -30,9 +31,19 @@ namespace Overpowered
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        public void Init(uint id, int value, CardSet cardSet, bool pop)
+        /// <summary>How many cards on the floor belong to this player.</summary>
+        public static int CountOwnedBy(ulong owner)
+        {
+            int n = 0;
+            foreach (var c in All) if (c.OwnerId == owner) n++;
+            return n;
+        }
+
+        public void Init(uint id, ulong owner, int value, CardSet cardSet, bool pop)
         {
             Id = id;
+            OwnerId = owner;
+            SpriteOutline.Add(sprite, NetPlayer.ColorOf(owner), false, 0.035f);
             Value = value;
             sprite.sprite = cardSet.Get(value);
             transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
@@ -107,7 +118,7 @@ namespace Overpowered
             if (recall != null) { HitOnTheWay(other); return; }
             if (Time.time < availableAt) return;
             var bag = other.GetComponentInParent<Bag>();
-            if (bag == null) return;
+            if (bag == null || bag.OwnerClientId != OwnerId) return; // only the owner can pick a card up
             var health = bag.GetComponent<Health>();
             if (health != null && health.IsDead) return;
             if (!bag.HasBag) return;

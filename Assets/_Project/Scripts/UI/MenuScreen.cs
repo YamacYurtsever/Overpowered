@@ -48,7 +48,7 @@ namespace Overpowered
             addressBox = Box("AddressBox", rt, new Vector2(0f, -150f), new Vector2(760f, 80f), Field);
             addressText = Text("AddressText", addressBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -13f), Color.white, true);
 
-            hostButton = Button("Host", rt, "HOST A GAME", new Vector2(-195f, -270f));
+            hostButton = Button("Host", rt, "HOST", new Vector2(-195f, -270f));
             joinButton = Button("Join", rt, "JOIN", new Vector2(195f, -270f));
 
             hint = Text("Hint", rt, "ENTER STARTS THE MATCH  -  ESC LEAVES", 3f, PixelText.Anchor.MiddleCenter, new Vector2(0f, -340f), new Color(0.7f, 0.74f, 0.82f));

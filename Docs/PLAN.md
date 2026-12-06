@@ -171,3 +171,8 @@ Damage constant, slowdown curve, ranges, cooldowns, juice.
 - Host/Join screen (temporary IMGUI), or the command line `-host` / `-join <ip>`. Test options: `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 - Verified with the Editor as host and a Mac build as client, including at 120 ms lag and 5% loss, a late join with 40 floor cards, and a reconnect. Remote play with real mouse input on the client is untested: run two instances and try it.
 - Known gaps for later: the owner's own throw has no local prediction (a client sees its own card after the round trip), a recalled card that lands mid-flight can differ slightly per machine, and the old `Time.time` cooldowns are per machine. Movement is owner-authoritative, so a hacked client could cheat. Remote play over the internet needs port forwarding or Relay.
+
+### Lobby and ownership rules (after M4)
+- A match needs 2 players to start. Hosting alone and not pressing Enter is solo practice (combat, dummies, respawn all work in the lobby). Names are unique (a number is added to a duplicate). Someone joining mid-round spectates ("you join the next round") and is included when the host restarts.
+- Cards belong to the player who threw them (the duplicate from a hit too). Only the owner can pick a card up or recall it. A dead or departed player's cards are removed 3 seconds later.
+- Each player has a color (8 in the palette, lowest free one assigned by the server). It shows as an outline around the character, bag, thrown bag, dropped bag and their cards, and colors their name in the kill feed and winner text.

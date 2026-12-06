@@ -15,6 +15,7 @@ namespace Overpowered
     public class MatchManager : NetworkBehaviour
     {
         public static MatchManager Instance { get; private set; }
+        public const int MinPlayers = 2;
 
         [SerializeField] private float countdownSeconds = 3f;
 
@@ -39,6 +40,9 @@ namespace Overpowered
         public static bool Locked =>
             Instance != null && Instance.IsSpawned && (Instance.State == MatchState.Countdown || Instance.State == MatchState.Ended);
 
+        /// <summary>The name in the player's own color, using the pixel font's inline color tags.</summary>
+        public static string ColoredName(ulong clientId) => "[#" + PlayerColors.Hex(NetPlayer.ColorOf(clientId)) + "]" + NameOf(clientId) + "[/]";
+
         public static string NameOf(ulong clientId)
         {
             foreach (var p in NetPlayer.All)
@@ -51,12 +55,13 @@ namespace Overpowered
         /// <summary>Server: start (or restart) a match.</summary>
         public void StartMatch()
         {
-            if (!IsServer || (State != MatchState.Lobby && State != MatchState.Ended)) return;
+            if (!IsServer || (State != MatchState.Lobby && State != MatchState.Ended) || NetPlayer.All.Count < MinPlayers) return;
 
             if (CardWorld.Instance != null) CardWorld.Instance.Clear();
             RemoveDummies();
             foreach (var p in NetPlayer.All)
             {
+                p.SetJoinedLate(false);
                 p.GetComponent<Health>().ResetHealth();
                 p.GetComponent<Bag>().ResetToStart();
                 p.RespawnAtSpawnPoint();
@@ -118,7 +123,7 @@ namespace Overpowered
             {
                 // Someone who joined mid-match watches from the sidelines
                 foreach (var p in NetPlayer.All)
-                    if (roundPlayers.Add(p)) p.GetComponent<Health>().TakeDamage(1e9f, Vector2.zero);
+                    if (roundPlayers.Add(p)) { p.SetJoinedLate(true); p.GetComponent<Health>().TakeDamage(1e9f, Vector2.zero); }
 
                 if (startedCount >= 2 && count <= 1)
                 {

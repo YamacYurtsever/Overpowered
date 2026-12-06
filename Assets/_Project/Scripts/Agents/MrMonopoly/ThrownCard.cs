@@ -21,6 +21,7 @@ namespace Overpowered
         private uint id;
         private int value;
         private Transform owner;
+        private ulong ownerId = Health.NoAttacker;
         private float damagePerDollar;
         private float maxRange;
         private Vector2 start;
@@ -32,6 +33,9 @@ namespace Overpowered
             id = throwId;
             value = cardValue;
             owner = shooter;
+            var shooterObject = shooter.GetComponent<NetworkObject>();
+            if (shooterObject != null) ownerId = shooterObject.OwnerClientId;
+            SpriteOutline.Add(sprite, NetPlayer.ColorOf(ownerId), false, 0.03f);
             maxRange = range;
             damagePerDollar = dmgPerDollar;
             start = transform.position;
@@ -86,10 +90,10 @@ namespace Overpowered
             if (Authority)
             {
                 var world = CardWorld.Instance;
-                world.Add(value, transform.position);
+                world.Add(value, transform.position, ownerId);
                 if (enemy != null)
                     for (int i = 0; i < extraCardsOnHit; i++)
-                        world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter));
+                        world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter), ownerId);
                 BagThrower.AnnounceLanded(id); // tell everyone else's copy to go away
             }
             Destroy(gameObject);

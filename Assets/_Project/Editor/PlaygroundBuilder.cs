@@ -24,6 +24,7 @@ namespace Overpowered.EditorTools
             var floorTile = LoadTile("Floor.png", 16f);
             var wallTile = LoadTile("Wall.png", 16f);
 
+            EnsureSilhouetteMaterial();
             var idle1 = Load(Art + "Idle/Mr. Monopoly-Idle-1.png");
             var weaponSprite = Load(Art + "Mr. Monopoly Weapon.png");
             var pixel = Load(PixelPath);
@@ -191,6 +192,16 @@ namespace Overpowered.EditorTools
             shadow.transform.localScale = new Vector3(size.x + 0.125f, size.y + 0.125f, 1f);
             var shr = shadow.GetComponent<SpriteRenderer>();
             shr.sprite = pixel; shr.color = new Color(0f, 0f, 0f, 0.35f); shr.sortingOrder = -7;
+        }
+
+        // The outline shader lives in a material under Resources so builds include it
+        private static void EnsureSilhouetteMaterial()
+        {
+            const string path = "Assets/_Project/Resources/Silhouette.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            var shader = Shader.Find("Overpowered/Silhouette");
+            if (shader == null) { Debug.LogError("Silhouette shader not found"); return; }
+            AssetDatabase.CreateAsset(new Material(shader), path);
         }
 
         private static Sprite LoadTile(string file, float pixelsPerUnit)

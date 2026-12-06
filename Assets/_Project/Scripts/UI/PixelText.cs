@@ -47,28 +47,59 @@ namespace Overpowered
             float top = anchor == Anchor.MiddleCenter ? r.center.y + totalH * 0.5f : r.yMax;
             Vector2 sh = new Vector2(pixelSize, -pixelSize);
 
+            var parsed = new System.Collections.Generic.List<(char ch, Color32 col)>[lines.Length];
+            for (int li = 0; li < lines.Length; li++) parsed[li] = Parse(lines[li]);
+
             for (int pass = shadow ? 0 : 1; pass < 2; pass++)
             {
-                Color32 c = pass == 0 ? new Color32(0, 0, 0, (byte)(color.a * 200f)) : (Color32)color;
                 Vector2 off = pass == 0 ? sh : Vector2.zero;
 
                 for (int li = 0; li < lines.Length; li++)
                 {
-                    string line = lines[li];
-                    float width = line.Length * CellW * pixelSize - pixelSize;
+                    var glyphs = parsed[li];
+                    float width = glyphs.Count * CellW * pixelSize - pixelSize;
                     float x = anchor == Anchor.TopLeft ? r.xMin : anchor == Anchor.TopRight ? r.xMax - width : r.center.x - width * 0.5f;
                     float yTop = top - li * lineH;
 
-                    foreach (char raw in line)
+                    foreach (var (raw, col) in glyphs)
                     {
                         char ch = char.ToUpperInvariant(raw);
                         int index = ch - 32;
+                        Color32 c = pass == 0 ? new Color32(0, 0, 0, (byte)(col.a * 200f / 255f)) : col;
                         if (ch != ' ' && index >= 0 && index < 96)
                             AddGlyph(vh, index, x + off.x, yTop + off.y, c);
                         x += CellW * pixelSize;
                     }
                 }
             }
+        }
+
+        // Text may switch color inline: "[#ff8800]orange[/] normal"
+        private System.Collections.Generic.List<(char, Color32)> Parse(string line)
+        {
+            var list = new System.Collections.Generic.List<(char, Color32)>(line.Length);
+            Color32 current = color;
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '[')
+                {
+                    int end = line.IndexOf(']', i);
+                    if (end > i)
+                    {
+                        string tag = line.Substring(i + 1, end - i - 1);
+                        if (tag == "/") { current = color; i = end; continue; }
+                        if (tag.Length == 7 && tag[0] == '#' && ColorUtility.TryParseHtmlString(tag, out var parsedColor))
+                        {
+                            parsedColor.a = color.a;
+                            current = parsedColor;
+                            i = end;
+                            continue;
+                        }
+                    }
+                }
+                list.Add((line[i], current));
+            }
+            return list;
         }
 
         private void AddGlyph(VertexHelper vh, int index, float x, float yTop, Color32 c)
