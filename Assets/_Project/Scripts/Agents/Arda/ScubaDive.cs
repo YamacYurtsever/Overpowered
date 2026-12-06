@@ -23,8 +23,10 @@ namespace Overpowered
         [SerializeField] private float cooldown = 9f;
         [SerializeField] private float biteRadius = 1.5f;
         [SerializeField] private float biteDamage = 25f;
-        [Tooltip("He swims faster than he walks.")]
-        [SerializeField] private float swimSpeed = 1.4f;
+        [Tooltip("He swims toward the cursor on his own, faster the longer he stays under: from this times his speed...")]
+        [SerializeField] private float swimSpeedStart = 1.2f;
+        [Tooltip("...to this, at the end of the longest dive.")]
+        [SerializeField] private float swimSpeedEnd = 2.2f;
 
         private static readonly Color Underwater = new Color(0.42f, 0.58f, 0.78f);
 
@@ -44,8 +46,11 @@ namespace Overpowered
 
         public bool Diving => diving.Value;
         /// <summary>His speed multiplier right now (applied by GolfSwing, which also owns the spin slowdown).</summary>
-        public float SpeedFactor => diving.Value ? swimSpeed : 1f;
-        public float SwimSpeed => swimSpeed;
+        public float SpeedFactor => diving.Value ? Mathf.Lerp(swimSpeedStart, swimSpeedEnd, Mathf.Clamp01((Time.time - localDiveStart) / maxDuration)) : 1f;
+        public float SwimSpeedStart => swimSpeedStart;
+        public float SwimSpeedEnd => swimSpeedEnd;
+        private float localDiveStart;
+        private PlayerController move;
         public float CooldownDuration => cooldown;
         public float CooldownRemaining => diving.Value ? 0f : Mathf.Max(0f, readyAt - Time.time);
         public float MaxDuration => maxDuration;
@@ -60,6 +65,7 @@ namespace Overpowered
             status = GetComponent<StatusEffects>();
             aim = GetComponent<PlayerAim>();
             bodyCollider = GetComponent<Collider2D>();
+            move = GetComponent<PlayerController>();
             rb = GetComponent<Rigidbody2D>();
         }
 
@@ -72,13 +78,14 @@ namespace Overpowered
 
         public override void OnNetworkDespawn()
         {
+            if (move != null) move.Steer = null;
             diving.OnValueChanged -= OnDiving;
             if (IsServer) health.Died -= OnDied;
         }
 
         private void OnDiving(bool was, bool now)
         {
-            if (now) localEndsAt = Time.time + maxDuration;
+            if (now) { localEndsAt = Time.time + maxDuration; localDiveStart = Time.time; }
             if (was && !now && IsOwner)
             {
                 readyAt = Time.time + cooldown; // the cooldown starts when he comes up
@@ -96,6 +103,8 @@ namespace Overpowered
                 else if (Time.time >= readyAt && CanAct) DiveRpc();
             }
             if (IsServer && diving.Value && Time.time >= serverEndsAt) Surface(true);
+            // Under water he does not walk: he keeps swimming toward the cursor until he comes up
+            if (IsOwner && move != null) move.Steer = diving.Value && !health.IsDead ? aim.AimDirection : (Vector2?)null;
             // A trigger collider passes through walls and players, on every machine (others are not pushed by him either)
             if (bodyCollider != null) bodyCollider.isTrigger = diving.Value;
         }

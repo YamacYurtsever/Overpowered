@@ -16,6 +16,8 @@ namespace Overpowered
         /// <summary>While true input is ignored and this does not touch the velocity (a skill is moving the player).</summary>
         public bool Frozen { get; set; }
         public Vector2 MoveInput { get; private set; }
+        /// <summary>When set, a skill steers instead of WASD (Arda swimming toward the cursor).</summary>
+        public Vector2? Steer { get; set; }
 
         private Rigidbody2D rb;
         private StatusEffects status;
@@ -39,7 +41,7 @@ namespace Overpowered
 
             float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
-            MoveInput = Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+            MoveInput = Steer ?? Vector2.ClampMagnitude(new Vector2(x, y), 1f);
 
             if (animator != null)
                 animator.SetFloat(SpeedParam, MoveInput.sqrMagnitude);

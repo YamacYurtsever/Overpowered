@@ -27,7 +27,8 @@ namespace Overpowered
             $"  DAMAGE {swing.Damage:0}   ARC {swing.Arc:0}   REACH {swing.Reach:0.0}   EVERY {swing.CooldownDuration:0.00} S\n" +
             "  KNOCKS PROJECTILES BACK: THEY KEEP THEIR DAMAGE AND HURT FOR YOU\n" +
             "[#f2d95a]SECONDARY[/]  SCUBA DIVE\n" +
-            $"  UNTOUCHABLE UP TO {dive.MaxDuration:0.#} S   {dive.SwimSpeed * 100f:0}% SPEED   THROUGH WALLS   CLICK AGAIN TO SURFACE\n" +
+            $"  UNTOUCHABLE UP TO {dive.MaxDuration:0.#} S   SWIMS AFTER THE CURSOR, THROUGH WALLS   CLICK AGAIN TO SURFACE\n" +
+            $"  SPEED {dive.SwimSpeedStart * 100f:0}% RISING TO {dive.SwimSpeedEnd * 100f:0}%\n" +
             $"  COOLDOWN {dive.CooldownDuration:0} S FROM WHEN YOU COME UP\n" +
             $"  THE SHARK BITES FOR {dive.BiteDamage:0} (RADIUS {dive.BiteRadius:0.#})\n" +
             "[#f2d95a]SPECIAL[/]  THE DRIVER\n" +
