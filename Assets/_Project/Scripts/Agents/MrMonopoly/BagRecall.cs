@@ -75,6 +75,7 @@ namespace Overpowered
         {
             foreach (var card in GroundCard.All.ToArray())
                 if (card.OwnerId == OwnerClientId) card.BeginRecall(this); // your own cards only
+            AudioManager.Play("recall", transform.position, 0.9f);
             if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
         }
     }

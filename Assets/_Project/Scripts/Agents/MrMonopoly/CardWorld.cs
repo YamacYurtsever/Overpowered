@@ -111,11 +111,16 @@ namespace Overpowered
             var card = Instantiate(groundPrefab, d.position, Quaternion.identity, SceneContainers.GroundCards);
             card.Init(d.id, d.owner, d.value, cardSet, pop);
             visuals[d.id] = card;
+            if (pop) AudioManager.Play("card_land", d.position, 0.5f);
         }
 
         private void DestroyVisual(uint id)
         {
-            if (visuals.TryGetValue(id, out var v) && v != null) Destroy(v.gameObject);
+            if (visuals.TryGetValue(id, out var v) && v != null)
+            {
+                AudioManager.Play("pickup", v.transform.position, 0.45f, 1f, 0.12f);
+                Destroy(v.gameObject);
+            }
             visuals.Remove(id);
         }
     }

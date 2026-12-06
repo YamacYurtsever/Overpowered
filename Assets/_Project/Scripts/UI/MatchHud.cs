@@ -18,6 +18,9 @@ namespace Overpowered
         private PixelText status, message, bagText, feedText;
         private readonly List<(string text, float until)> feed = new List<(string, float)>();
         private int spectateIndex;
+        private MatchState prevState;
+        private int prevCount = -1;
+        private bool seeded;
 
         private void Start()
         {
@@ -49,6 +52,7 @@ namespace Overpowered
         {
             string line = attacker == Health.NoAttacker ? $"{MatchManager.ColoredName(victim)} DIED" : $"{MatchManager.ColoredName(attacker)} ELIMINATED {MatchManager.ColoredName(victim)}";
             feed.Add((line, Time.time + feedSeconds));
+            AudioManager.PlayUI("elimination", 0.7f);
             if (feed.Count > feedLines) feed.RemoveAt(0);
         }
 
@@ -59,14 +63,33 @@ namespace Overpowered
             if (nm == null || !nm.IsListening || match == null || !match.IsSpawned)
             {
                 status.Text = message.Text = bagText.Text = feedText.Text = "";
+                seeded = false;
                 return;
             }
 
             if (Keyboard.current != null && Keyboard.current.oKey.wasPressedThisFrame) OutlineSettings.Toggle();
 
+            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame) GameAudioSettings.Muted = !GameAudioSettings.Muted;
+
             var local = NetPlayer.Local;
             bool amDead = local != null && local.GetComponent<Health>().IsDead;
             bool host = nm.IsServer;
+
+            // Sounds for the match flow (not on the first frame, so joining mid-match is quiet)
+            if (!seeded) { prevState = match.State; seeded = true; }
+            if (match.State != prevState)
+            {
+                if (match.State == MatchState.Playing) AudioManager.PlayUI("go");
+                else if (match.State == MatchState.Ended)
+                    AudioManager.PlayUI(local != null && match.Winner == local.OwnerClientId ? "win" : "lose");
+                prevState = match.State;
+            }
+            if (match.State == MatchState.Countdown)
+            {
+                int count = Mathf.CeilToInt(match.CountdownLeft);
+                if (count != prevCount && count > 0) AudioManager.PlayUI("tick");
+                prevCount = count;
+            }
 
             // Enter starts a match (host only)
             if (host && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && match.State != MatchState.Countdown) match.StartMatch();

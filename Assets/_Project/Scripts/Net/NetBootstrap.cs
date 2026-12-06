@@ -85,6 +85,7 @@ namespace Overpowered
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
             sb.Append($" || groundCards={GroundCard.All.Count} outlines={OutlineSettings.Enabled}");
             if (MatchManager.Instance != null) sb.Append($" || match={MatchManager.Instance.State} alive={MatchManager.Instance.Alive} winner={MatchManager.Instance.Winner}");
+            if (AudioManager.Instance != null) { sb.Append(" || sounds"); foreach (var kv in AudioManager.Instance.PlayCounts) sb.Append($" {kv.Key}={kv.Value}"); }
             Debug.Log(sb.ToString());
         }
 

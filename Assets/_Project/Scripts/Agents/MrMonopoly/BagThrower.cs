@@ -70,6 +70,7 @@ namespace Overpowered
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             var card = Instantiate(thrownPrefab, origin, Quaternion.Euler(0f, 0f, angle - 90f), SceneContainers.Projectiles); // art points up
             card.Launch(throwId, value, transform, cardSet, dir * throwSpeed, range, damagePerDollar);
+            AudioManager.Play("throw", origin, 0.7f, 0.9f + value * 0.01f);
         }
 
         [Rpc(SendTo.Everyone)]

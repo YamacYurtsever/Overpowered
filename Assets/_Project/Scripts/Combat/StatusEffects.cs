@@ -24,6 +24,7 @@ namespace Overpowered
         {
             stunUntil = Mathf.Max(stunUntil, Time.time + duration);
             Stunned?.Invoke(duration);
+            AudioManager.Play("stun", transform.position, 0.8f);
         }
     }
 }

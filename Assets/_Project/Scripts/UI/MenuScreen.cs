@@ -18,6 +18,8 @@ namespace Overpowered
         private PixelText nameText, addressText, connecting;
         private RectTransform nameBox, addressBox, hostButton, joinButton, outlineToggle;
         private PixelText outlineText;
+        private RectTransform soundRow, musicRow, soundTrack, musicTrack, soundFill, musicFill;
+        private int dragging; // 0 none, 1 sound, 2 music
         private RectTransform nameFrame, addressFrame, switchTrack, switchKnob;
         private Image outlineRowBg;
         private string nameValue, addressValue = "127.0.0.1";
@@ -35,35 +37,39 @@ namespace Overpowered
             var rt = (RectTransform)root.transform;
             rt.SetParent(transform, false);
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(920f, 760f);
+            rt.sizeDelta = new Vector2(920f, 900f);
             Box("Backdrop", rt, Vector2.zero, new Vector2(4000f, 2400f), new Color(0.03f, 0.04f, 0.06f, 0.9f));
             Box("Panel", rt, Vector2.zero, rt.sizeDelta, Panel);
-            Box("TopBar", rt, new Vector2(0f, 377f), new Vector2(920f, 6f), Gold);
-            Box("BottomBar", rt, new Vector2(0f, -377f), new Vector2(920f, 6f), new Color(0.2f, 0.22f, 0.3f));
+            Box("TopBar", rt, new Vector2(0f, 447f), new Vector2(920f, 6f), Gold);
+            Box("BottomBar", rt, new Vector2(0f, -447f), new Vector2(920f, 6f), new Color(0.2f, 0.22f, 0.3f));
 
-            Text("Title", rt, "OVERPOWERED", 12f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 270f), Gold);
+            Text("Title", rt, "OVERPOWERED", 12f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 340f), Gold);
 
-            Text("NameLabel", rt, "NAME", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, 86f), new Color(0.7f, 0.74f, 0.82f));
-            nameFrame = Box("NameFrame", rt, new Vector2(0f, 40f), new Vector2(768f, 84f), Color.clear);
-            nameBox = Box("NameBox", rt, new Vector2(0f, 40f), new Vector2(760f, 76f), Field);
+            Text("NameLabel", rt, "NAME", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, 156f), new Color(0.7f, 0.74f, 0.82f));
+            nameFrame = Box("NameFrame", rt, new Vector2(0f, 110f), new Vector2(768f, 84f), Color.clear);
+            nameBox = Box("NameBox", rt, new Vector2(0f, 110f), new Vector2(760f, 76f), Field);
             nameText = Text("NameText", nameBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -11f), Color.white, true);
 
-            Text("AddressLabel", rt, "JOIN ADDRESS", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, -64f), new Color(0.7f, 0.74f, 0.82f));
-            addressFrame = Box("AddressFrame", rt, new Vector2(0f, -110f), new Vector2(768f, 84f), Color.clear);
-            addressBox = Box("AddressBox", rt, new Vector2(0f, -110f), new Vector2(760f, 76f), Field);
+            Text("AddressLabel", rt, "JOIN ADDRESS", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, 6f), new Color(0.7f, 0.74f, 0.82f));
+            addressFrame = Box("AddressFrame", rt, new Vector2(0f, -40f), new Vector2(768f, 84f), Color.clear);
+            addressBox = Box("AddressBox", rt, new Vector2(0f, -40f), new Vector2(760f, 76f), Field);
             addressText = Text("AddressText", addressBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -11f), Color.white, true);
 
-            hostButton = Button("Host", rt, "HOST", new Vector2(-195f, -225f));
-            joinButton = Button("Join", rt, "JOIN", new Vector2(195f, -225f));
+            hostButton = Button("Host", rt, "HOST", new Vector2(-195f, -155f));
+            joinButton = Button("Join", rt, "JOIN", new Vector2(195f, -155f));
 
             // Option row: label on the left, a switch on the right. The whole row is clickable.
-            outlineToggle = Box("OutlineRow", rt, new Vector2(0f, -325f), new Vector2(760f, 64f), Color.clear);
+            outlineToggle = Box("OutlineRow", rt, new Vector2(0f, -255f), new Vector2(760f, 64f), Color.clear);
             outlineRowBg = outlineToggle.GetComponent<Image>();
             Text("OutlineLabel", outlineToggle, "COLOR OUTLINES", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, -14f), Color.white)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(-130f + 14f, -16f);
             switchTrack = Box("Track", outlineToggle, new Vector2(290f, 0f), new Vector2(128f, 48f), Color.gray);
             switchKnob = Box("Knob", switchTrack, Vector2.zero, new Vector2(36f, 36f), Color.white);
             outlineText = Text("OnOff", switchTrack, "", 3f, PixelText.Anchor.MiddleCenter, Vector2.zero, Color.white);
+
+            // Volume sliders: a label on the left, a bar on the right. Click or drag the bar.
+            soundRow = Slider("SoundRow", rt, "SOUND", new Vector2(0f, -335f), out soundTrack, out soundFill);
+            musicRow = Slider("MusicRow", rt, "MUSIC", new Vector2(0f, -405f), out musicTrack, out musicFill);
             connecting = Text("Connecting", transform, "", 8f, PixelText.Anchor.MiddleCenter, Vector2.zero, Gold);
 
             if (Keyboard.current != null) Keyboard.current.onTextInput += OnText;
@@ -80,7 +86,7 @@ namespace Overpowered
             ref string field = ref (focus == 0 ? ref nameValue : ref addressValue);
             if (c == '\b' || c == (char)127) { if (field.Length > 0) field = field.Substring(0, field.Length - 1); }
             else if (c == '\t') focus = 1 - focus;
-            else if (c >= 32 && c < 127 && field.Length < (focus == 0 ? 12 : 40)) field += c;
+            else if (c >= 32 && c < 127 && field.Length < (focus == 0 ? 12 : 40)) { field += c; AudioManager.PlayUI("type", 0.5f); }
         }
 
         private void Update()
@@ -105,14 +111,56 @@ namespace Overpowered
             nameBox.GetComponent<Image>().color = focus == 0 ? new Color(0.2f, 0.23f, 0.31f) : Field;
             addressBox.GetComponent<Image>().color = focus == 1 ? new Color(0.2f, 0.23f, 0.31f) : Field;
 
+            // Slider fills follow the saved volumes
+            soundFill.sizeDelta = new Vector2(soundTrack.rect.width * GameAudioSettings.SoundVolume, soundTrack.rect.height);
+            musicFill.sizeDelta = new Vector2(musicTrack.rect.width * GameAudioSettings.MusicVolume, musicTrack.rect.height);
+
             var mouse = Mouse.current;
-            if (mouse == null || !mouse.leftButton.wasPressedThisFrame) return;
+            if (mouse == null) return;
             Vector2 p = mouse.position.ReadValue();
-            if (Hit(nameBox, p)) focus = 0;
-            else if (Hit(addressBox, p)) focus = 1;
-            else if (Hit(outlineToggle, p)) OutlineSettings.Toggle();
-            else if (Hit(hostButton, p)) { NetBootstrap.SaveName(nameValue); net.StartHost(); }
-            else if (Hit(joinButton, p)) { NetBootstrap.SaveName(nameValue); net.StartClient(addressValue.Trim()); }
+
+            if (dragging != 0)
+            {
+                if (mouse.leftButton.isPressed)
+                {
+                    if (dragging == 1) GameAudioSettings.SoundVolume = SliderValue(soundTrack, p);
+                    else GameAudioSettings.MusicVolume = SliderValue(musicTrack, p);
+                }
+                else
+                {
+                    if (dragging == 1) AudioManager.PlayUI("pickup"); // a sample at the new volume
+                    dragging = 0;
+                }
+                return;
+            }
+
+            if (!mouse.leftButton.wasPressedThisFrame) return;
+            if (Hit(nameBox, p)) { focus = 0; AudioManager.PlayUI("ui_click", 0.6f); }
+            else if (Hit(addressBox, p)) { focus = 1; AudioManager.PlayUI("ui_click", 0.6f); }
+            else if (Hit(outlineToggle, p)) { OutlineSettings.Toggle(); AudioManager.PlayUI("ui_click"); }
+            else if (Hit(soundRow, p)) { dragging = 1; GameAudioSettings.SoundVolume = SliderValue(soundTrack, p); }
+            else if (Hit(musicRow, p)) { dragging = 2; GameAudioSettings.MusicVolume = SliderValue(musicTrack, p); }
+            else if (Hit(hostButton, p)) { AudioManager.PlayUI("ui_click"); NetBootstrap.SaveName(nameValue); net.StartHost(); }
+            else if (Hit(joinButton, p)) { AudioManager.PlayUI("ui_click"); NetBootstrap.SaveName(nameValue); net.StartClient(addressValue.Trim()); }
+        }
+
+        private RectTransform Slider(string name, Transform parent, string label, Vector2 pos, out RectTransform track, out RectTransform fill)
+        {
+            var row = Box(name, parent, pos, new Vector2(760f, 56f), Color.clear);
+            Text(name + "Label", row, label, 4f, PixelText.Anchor.TopLeft, Vector2.zero, Color.white)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-130f + 14f, -16f);
+            track = Box("Track", row, new Vector2(215f, 0f), new Vector2(330f, 20f), new Color(0.2f, 0.22f, 0.3f));
+            fill = Box("Fill", track, Vector2.zero, new Vector2(330f, 20f), new Color(0.3f, 0.65f, 0.3f));
+            fill.pivot = new Vector2(0f, 0.5f);
+            fill.anchorMin = fill.anchorMax = new Vector2(0f, 0.5f);
+            fill.anchoredPosition = Vector2.zero;
+            return row;
+        }
+
+        private static float SliderValue(RectTransform track, Vector2 screen)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(track, screen, null, out var local);
+            return Mathf.Clamp01((local.x + track.rect.width * 0.5f) / track.rect.width);
         }
 
         private static bool Hit(RectTransform r, Vector2 screen) => RectTransformUtility.RectangleContainsScreenPoint(r, screen, null);

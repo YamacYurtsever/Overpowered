@@ -25,7 +25,11 @@ namespace Overpowered
             if (sr == null) return;
 
             bool over = bag.HasBag && bag.Money >= threshold;
-            if (over && !wasOver && CameraRig.Instance != null) CameraRig.Instance.Shake(0.2f);
+            if (over && !wasOver)
+            {
+                AudioManager.Play("threshold", transform.position, 0.8f);
+                if (CameraRig.Instance != null && GetComponent<NetPlayer>() != null && GetComponent<NetPlayer>().IsOwner) CameraRig.Instance.Shake(0.2f);
+            }
             wasOver = over;
 
             sr.color = over ? Color.Lerp(Color.white, glow, 0.35f + 0.3f * Mathf.Sin(Time.time * 8f)) : Color.white;

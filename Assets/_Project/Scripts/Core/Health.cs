@@ -30,6 +30,9 @@ namespace Overpowered
         public event Action Changed;
         public event Action Died;
         public event Action Revived;
+        /// <summary>Raised on every machine for any Health (the audio uses these).</summary>
+        public static event Action<Health, float> AnyDamaged;
+        public static event Action<Health> AnyDied;
 
         public override void OnNetworkSpawn()
         {
@@ -49,7 +52,7 @@ namespace Overpowered
 
         private void OnDeadChanged(bool was, bool now)
         {
-            if (now) Died?.Invoke();
+            if (now) { Died?.Invoke(); AnyDied?.Invoke(this); }
             else Revived?.Invoke();
         }
 
@@ -67,6 +70,7 @@ namespace Overpowered
         private void DamagedRpc(float damage, Vector2 hitDirection)
         {
             Damaged?.Invoke(damage, hitDirection);
+            AnyDamaged?.Invoke(this, damage);
         }
 
         /// <summary>Server only.</summary>

@@ -107,6 +107,7 @@ namespace Overpowered
         private void ThrownRpc(Vector2 from, Vector2 to, int money, float visualScale)
         {
             localInFlight = true;
+            AudioManager.Play("special_throw", from, 0.9f);
             var bag = Instantiate(thrownBagPrefab, from, Quaternion.identity, SceneContainers.Projectiles);
             bag.Launch(this, money, from, to, throwSpeed, visualScale);
             SpriteOutline.Add(bag.transform.Find("Visual").GetComponent<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
@@ -184,6 +185,9 @@ namespace Overpowered
             localReturnAt = Time.time + returnTime;
 
             float radius = RadiusFor(money);
+            float size = Mathf.Sqrt(money);
+            AudioManager.Play("explosion", position, Mathf.Clamp(0.5f + size * 0.02f, 0.5f, 1f), Mathf.Clamp(1.3f - size * 0.02f, 0.6f, 1.2f), 0.03f);
+            AudioManager.Play("bag_land", position, 0.8f);
             ExplosionFx.Spawn(position, radius, circle, ring);
 
             int bills = Mathf.Clamp(money / 8, 12, 80);
@@ -215,6 +219,7 @@ namespace Overpowered
         private void ReturnedRpc()
         {
             localReturnAt = 0f;
+            AudioManager.Play("bag_return", transform.position, 0.8f);
             if (dropped != null) Destroy(dropped.gameObject);
             dropped = null;
         }
