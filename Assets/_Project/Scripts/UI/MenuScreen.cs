@@ -42,7 +42,6 @@ namespace Overpowered
             Box("BottomBar", rt, new Vector2(0f, -377f), new Vector2(920f, 6f), new Color(0.2f, 0.22f, 0.3f));
 
             Text("Title", rt, "OVERPOWERED", 12f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 270f), Gold);
-            Box("Divider", rt, new Vector2(0f, 200f), new Vector2(240f, 6f), Gold);
 
             Text("NameLabel", rt, "NAME", 4f, PixelText.Anchor.TopLeft, new Vector2(-130f, 86f), new Color(0.7f, 0.74f, 0.82f));
             nameFrame = Box("NameFrame", rt, new Vector2(0f, 40f), new Vector2(768f, 84f), Color.clear);
@@ -102,10 +101,7 @@ namespace Overpowered
             outlineText.Text = on ? "ON" : "OFF";
             outlineText.GetComponent<RectTransform>().anchoredPosition = new Vector2(on ? -22f : 22f, 0f);
             outlineText.color = on ? Color.white : new Color(0.65f, 0.67f, 0.72f);
-            outlineRowBg.color = Hit(outlineToggle, Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero) ? new Color(1f, 1f, 1f, 0.06f) : Color.clear;
 
-            nameFrame.GetComponent<Image>().color = focus == 0 ? Gold : Color.clear;
-            addressFrame.GetComponent<Image>().color = focus == 1 ? Gold : Color.clear;
             nameBox.GetComponent<Image>().color = focus == 0 ? new Color(0.2f, 0.23f, 0.31f) : Field;
             addressBox.GetComponent<Image>().color = focus == 1 ? new Color(0.2f, 0.23f, 0.31f) : Field;
 
