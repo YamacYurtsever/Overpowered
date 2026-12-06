@@ -701,7 +701,7 @@ namespace Overpowered.EditorTools
                     run = Frames(MemoArt, "Running", "Memo-Running", 3),
                     icons = new[] { LoadIcon("Memo-Primary"), LoadIcon("Memo-Secondary"), LoadIcon("Memo-Special") },
                     skillNames = new[] { "VERSES", "VANISH", "MOUNTAIN" },
-                    skillText = new[] { "5 HITS AND THEY\nCANNOT HURT YOU", "INVISIBLE FOR 2 S.\nATTACKING ENDS IT", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
+                    skillText = new[] { "9 HITS AND THEY\nCANNOT HURT YOU", "INVISIBLE FOR 2 S.\nATTACKING ENDS IT", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
                     health = MemoHealth, speed = MemoSpeed, accent = new Color(0.95f, 0.89f, 0.63f),
                 },
                 new AgentCatalog.Agent

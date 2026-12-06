@@ -149,8 +149,8 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 
 **Primary: verses (hold)**
 - A small fan of verses toward the mouse. They fly straight at a fixed speed and stop at walls.
-- A player hit 5 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Dummies are hurt but never become believers.
-- Everyone sees it build: a halo of 5 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the fifth piece lights, it closes into a full ring with a flash and glows until the 4 seconds are up. Hits on someone already believing do not count toward the next time.
+- A player hit 9 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Dummies are hurt but never become believers.
+- Everyone sees it build: a halo of 9 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the last piece lights, it closes into a full ring with a flash and glows until the 4 seconds are up. Hits on someone already believing do not count toward the next time.
 
 **Secondary: vanish**
 - Invisible for 2 seconds: enemies cannot see him at all (sprite, book, outline and health bar are hidden on their machines). He sees himself faded.
@@ -166,7 +166,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | | Value |
 |---|---|
 | Verses | 3 per shot, a 7° spread, every 0.5 s, 13 units/s, range 8, 5 damage each |
-| Believer | 5 hits within 6 s, then 4 s of immunity from that player |
+| Believer | 9 hits within 6 s (three full shots), then 4 s of immunity from that player |
 | Vanish | 2 s, 8 s cooldown, ends on attacking or taking damage |
 | Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
 | Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
@@ -265,15 +265,15 @@ Things we know we want but are not scheduled. None of them block playing with fr
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
-| Carl Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | His tiles turn into workers |
+| Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Tracks turn into workers, crop fields burn |
 
-**Carl Marx: the original notes.** Name: Marx. Weapon: sickle and hammer (orak ve çekiç).
+**Marx: the original notes.** Name: Marx. Weapon: sickle and hammer (orak ve çekiç).
 - **Passive: momentum.** Each hit gives him momentum (with a limit) that increases his attack speed. It fades when he stops hitting.
 - **Primary: sickle and hammer.** His attacks alternate between the two, so every pull is followed by a push. The sickle pulls the enemy closer and damages them; the hammer knocks them back and damages them. Combo them properly: pull first, then push them while damaging them.
 - **Secondary: tiles, by weapon.** With the sickle he places a crop field tile, which makes every player in it invisible, him and his enemies alike. With the hammer he places a train track tile; tracks connect, and any player can ride a cart quickly to an endpoint, unless they are knocked out of it. Riders also cannot use abilities while on the cart. Which tile he places follows the weapon his next attack uses. **No limit on tiles**, and they do not expire.
-- **Special: workers.** Converts all of his tiles into workers that attack the closest enemy to them. This makes walking in his crop fields more dangerous as well.
+- **Special: the revolution.** Every **train track** turns into a worker that attacks the closest enemy. Every **crop field** catches fire and burns for a while, hurting anyone standing in it, so hiding in his fields gets dangerous.
 - *Decided:* the weapons alternate every attack; crop fields hide everyone; no limit on tiles; momentum fades when he stops hitting.
-- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, workers' health and damage), how a cart is boarded, and whether workers last until killed or for a set time.
+- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, workers' health and damage, burn time and damage), how a cart is boarded, whether workers last until killed or for a set time, whether a burnt field is gone afterwards or grows back, and whether the fire hurts Marx too.
 - *Also in these notes:* an early version of Miley's dash (bubbles that despawn after 3 s, and a spell that travels from the first bubble through all the others, popping them and damaging opponents while she cannot be hurt). Her built dash already does this.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).

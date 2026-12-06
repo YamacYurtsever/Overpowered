@@ -17,7 +17,7 @@ namespace Overpowered
         [SerializeField] private float radius = 0.18f;
         [SerializeField] private float damage = 5f;
         [Header("Believers")]
-        [SerializeField] private int hitsForBeliever = 5;
+        [SerializeField] private int hitsForBeliever = 9;
         [Tooltip("Hits further apart than this start the count again.")]
         [SerializeField] private float hitWindow = 6f;
         [SerializeField] private float believerSeconds = 4f;
