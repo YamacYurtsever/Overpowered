@@ -88,7 +88,7 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 ### M1: Core feel (offline)
 Top-down movement, mouse aim, a training dummy, hit feedback (flash, knockback, screenshake), world-space health bars, and death (fade-out, shake, test respawn).
 - **Done when:** moving and aiming feels responsive, and you can read and finish a fight.
-- **Status:** built. The playground scene is `Assets/_Project/Scenes/Playground.unity` and is rebuilt by the `Overpowered > Build M1 Playground` menu item. The left-click test projectile is temporary and is replaced by cards in 2.1.
+- **Status:** built. The playground scene is `Assets/_Project/Scenes/Playground.unity` and is rebuilt by the `Overpowered > Build M1 Playground` menu item. The test respawner stays until M4.
 
 ### M2: Mr. Monopoly
 The full kit, built offline against dummies.
