@@ -35,7 +35,7 @@ namespace Overpowered
             owner = shooter;
             var shooterObject = shooter.GetComponent<NetworkObject>();
             if (shooterObject != null) ownerId = shooterObject.OwnerClientId;
-            SpriteOutline.Add(sprite, NetPlayer.ColorOf(ownerId), false, 0.03f);
+            SpriteOutline.Add(sprite, NetPlayer.ColorOf(ownerId), false, 0.018f);
             maxRange = range;
             damagePerDollar = dmgPerDollar;
             start = transform.position;

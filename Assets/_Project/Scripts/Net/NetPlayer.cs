@@ -64,8 +64,8 @@ namespace Overpowered
                 var aim = GetComponent<PlayerAim>();
                 outlines = new[]
                 {
-                    SpriteOutline.Add(aim.Body, Color, true, 0.0625f),
-                    SpriteOutline.Add(aim.WeaponRenderer, Color, true, 0.03f),
+                    SpriteOutline.Add(aim.Body, Color, true, 0.035f),
+                    SpriteOutline.Add(aim.WeaponRenderer, Color, true, 0.018f),
                 };
             }
             foreach (var o in outlines) o.SetColor(Color);

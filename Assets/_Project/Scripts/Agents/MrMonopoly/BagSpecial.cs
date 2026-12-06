@@ -109,7 +109,7 @@ namespace Overpowered
             localInFlight = true;
             var bag = Instantiate(thrownBagPrefab, from, Quaternion.identity, SceneContainers.Projectiles);
             bag.Launch(this, money, from, to, throwSpeed, visualScale);
-            SpriteOutline.Add(bag.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.03f);
+            SpriteOutline.Add(bag.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
         }
 
         /// <summary>
@@ -200,7 +200,7 @@ namespace Overpowered
             if (dropped != null) Destroy(dropped.gameObject);
             dropped = Instantiate(droppedBagPrefab, position, Quaternion.identity, SceneContainers.GroundCards);
             dropped.Init(this, returnTime);
-            SpriteOutline.Add(dropped.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.03f);
+            SpriteOutline.Add(dropped.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
         }
 
         /// <summary>Server: the bag comes back with exactly the cards it had when it was thrown.</summary>

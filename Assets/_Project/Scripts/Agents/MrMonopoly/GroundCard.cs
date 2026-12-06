@@ -43,7 +43,7 @@ namespace Overpowered
         {
             Id = id;
             OwnerId = owner;
-            SpriteOutline.Add(sprite, NetPlayer.ColorOf(owner), false, 0.035f);
+            SpriteOutline.Add(sprite, NetPlayer.ColorOf(owner), false, 0.02f);
             Value = value;
             sprite.sprite = cardSet.Get(value);
             transform.rotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
