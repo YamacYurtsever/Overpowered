@@ -69,7 +69,7 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 - Lobs the whole bag at the cursor (range 1.5 to 9 units). It flies over everything and explodes where it lands, scattering bills.
 - Blast radius and damage scale with the square root of the bag's money, uncapped: radius `0.12 × sqrt(money)`, damage `5 × sqrt(money)`, falling to 50% at the edge. The owner is not hurt.
 - He is bagless afterward: he can move but cannot throw, recall or pick up cards.
-- The empty bag lies where it landed. It comes back after 6 seconds, or when he walks over it, with the starting 10 cards. The bagless time is the Special's cooldown, so it cannot be chained.
+- The empty bag lies where it landed. It comes back after 6 seconds, or when he walks over it, with exactly the cards it held when thrown. This closes an exploit where throwing the bag refilled it with the starting 10 cards. The bagless time is the Special's cooldown, so it cannot be chained.
 - At $500 or more the bag in his hands glows gold, with a small screen shake as it crosses the threshold.
 
 ### Working defaults (tunable)

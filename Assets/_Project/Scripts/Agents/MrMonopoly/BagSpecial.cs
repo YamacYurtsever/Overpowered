@@ -6,7 +6,7 @@ namespace Overpowered
     /// <summary>
     /// Special (space): lob the whole bag at the cursor. It explodes where it lands and scatters money.
     /// Blast radius and damage grow with the money in the bag (square root, uncapped). Afterwards he has no bag
-    /// until he walks over it or its timer runs out, then it comes back with the starting cards.
+    /// until he walks over it or its timer runs out, then it comes back with the same cards it had when thrown.
     /// The bagless time is the Special's cooldown, so it cannot be chained.
     /// </summary>
     [RequireComponent(typeof(Bag), typeof(PlayerAim))]
@@ -37,6 +37,7 @@ namespace Overpowered
         private StatusEffects status;
         private Health health;
         private DroppedBag dropped;
+        private int[] carried = new int[0]; // what the bag held when it was thrown
         private bool inFlight;
         private float returnAt;
 
@@ -77,7 +78,7 @@ namespace Overpowered
 
             int money = Bag.Money;
             float visualScale = aim.WeaponScale;
-            Bag.Clear();
+            carried = Bag.TakeAll();
             if (aim.WeaponRenderer != null) aim.WeaponRenderer.enabled = false;
 
             var bag = Instantiate(thrownBagPrefab, from, Quaternion.identity, SceneContainers.Projectiles);
@@ -129,11 +130,11 @@ namespace Overpowered
             if (CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
         }
 
-        /// <summary>The bag comes back: the starting cards again, in the hands.</summary>
+        /// <summary>The bag comes back with exactly the cards it had when it was thrown.</summary>
         public void ReturnBag()
         {
             if (Bag.HasBag) return;
-            Bag.GiveBack();
+            Bag.GiveBack(carried);
             if (aim.WeaponRenderer != null) aim.WeaponRenderer.enabled = true;
             if (dropped != null) Destroy(dropped.gameObject);
             dropped = null;

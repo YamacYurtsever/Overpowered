@@ -45,15 +45,24 @@ namespace Overpowered
             Changed?.Invoke();
         }
 
-        /// <summary>The bag comes back with the starting cards.</summary>
-        public void GiveBack() => ResetToStart();
-
-        /// <summary>The bag leaves (thrown by the Special). Everything in it goes with it.</summary>
-        public void Clear()
+        /// <summary>The bag leaves (thrown by the Special). Returns what was in it, in queue order, so it can come back unchanged.</summary>
+        public int[] TakeAll()
         {
+            var contents = cards.ToArray();
             HasBag = false;
             cards.Clear();
             Money = 0;
+            Changed?.Invoke();
+            return contents;
+        }
+
+        /// <summary>The bag comes back holding exactly `contents`.</summary>
+        public void GiveBack(int[] contents)
+        {
+            HasBag = true;
+            cards.Clear();
+            Money = 0;
+            foreach (int v in contents) { cards.Enqueue(v); Money += v; }
             Changed?.Invoke();
         }
 
