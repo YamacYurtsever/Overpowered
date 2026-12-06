@@ -50,6 +50,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M8 Map design | Future |
 | M9 Memo (third agent) | Done |
 | M10 Arda (fourth agent, first melee) | Done |
+| M11 Marx (fifth agent, builds the map) | Designed, not built |
 
 ---
 
@@ -246,6 +247,77 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
+**M11: Marx (the fifth agent).** Weapon: a sickle and a hammer (orak ve çekiç). The first agent who builds the map: crop fields to hide in and train tracks to travel on, which everyone can use, until his Special sets the fields on fire and blows up the tracks. Done when he plays over the network as well as the other four, his tiles are seen the same on every machine (late joiners included), and he shows in the picker and the Tab panel.
+
+*The idea.* Everything he builds is shared but dangerous. Enemies can use his tracks to travel and his fields to hide, but they are at risk whenever his Special is ready: the tracks explode in one burst, and the fields burn for a while, damaging anyone in them over time. With the sickle's pull he drags enemies back into his burning fields; with the hammer's push he knocks them into them.
+
+*Passive: momentum.*
+- Each hit gives him a stack of momentum; each stack makes him attack faster, up to a cap.
+- Momentum fades when he stops hitting: after a short pause without a hit, he loses a stack at a time.
+
+*Primary: sickle and hammer (hold).*
+- His attacks alternate between the two, so every pull is followed by a push. The weapon in his hand shows which one comes next.
+- **Sickle:** a melee arc that damages and pulls the enemies it hits toward him (to just in front of him).
+- **Hammer:** a melee arc that damages and knocks the enemies it hits away from him.
+- Both are melee and checked on the server the moment he swings, like Arda's swing. They do not deflect projectiles (that stays Arda's thing).
+
+*Secondary: tiles (hold).*
+- The arena gets a grid of 1 by 1 cells. Holding Secondary lays a tile on each new cell he walks onto: a **crop field** if his next attack is the sickle, a **train track** if it is the hammer. To lay the other kind, he attacks once, even at nothing.
+- A cell that already has a tile is skipped: tiles never replace each other. Tiles cannot go inside walls or on a standing mountain. **No limit on tiles**, and they do not expire.
+- **Crop fields work like bushes.** Touching field tiles form one bush. Players inside a bush cannot be seen from outside (sprite, held item, outline, health bar and halo are hidden), Marx and his enemies alike, but everyone inside the same bush sees each other. Projectiles and swings stay visible, so attacking from a bush gives away roughly where you are.
+- **Train tracks.** A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction (T or cross) or an end. **No loops:** a track tile that would close a loop is not placed, so every line has ends.
+- **Riding.** You board only at the ends of a line: stepping onto an end piece from off the tracks makes a cart appear under you and carries you along the line to another end. At a junction it turns toward your cursor. Anyone can ride, enemies included. The middle of a line is plain ground that anyone can walk across. A hit knocks the rider off where they are; riders cannot use abilities. A cart that reaches a gap (a crushed track, a mountain) stops there and drops the rider.
+
+*Special: the revolution (Space).*
+- A short warning flash on every track and field, then:
+- **Every track explodes:** damage to every enemy within reach of a track. Each enemy is hit once per Special however many tracks are near them, so a big rail yard does not stack. Riders are thrown off. The tracks are gone.
+- **Every crop field burns** for a few seconds, damaging anyone standing in it over time (in small ticks, so staying in hurts more every second), except Marx. Burning fields no longer hide anyone. When the fire is out the fields are gone.
+- Afterwards he starts building again from nothing.
+
+*With the other agents.*
+- **Memo's mountain** crushes every field and track under it when it lands, and nothing can be built on a standing mountain. A crushed track splits into two lines.
+- **Memo's vanish** adds nothing inside a bush (he is already hidden); a believer's halo hides with its player.
+- **Arda's dive** goes through bushes like anything else and is hidden in them like anyone else (ripple included). A diving Arda cannot board a cart (he is not walking).
+- **Tiles never block anything:** Miley's dash, cards, bubbles and verses all pass over them.
+- **Untargetable means untouchable:** a diving Arda or a dashing Miley is not pulled or pushed.
+
+*Starting numbers (proposals, to change freely).*
+
+| | Value |
+|---|---|
+| Health, speed | 160, 5.0 (the toughest and among the slowest, since his fields and tracks move him) |
+| Attacks | every 0.5 s at no momentum, alternating sickle and hammer |
+| Sickle | a 100° arc, reach 1.8, 8 damage, pulls the target to 0.9 in front of him |
+| Hammer | a 100° arc, reach 1.6, 11 damage, knocks the target 2.5 back |
+| Momentum | +8% attack speed per hit, up to 8 stacks (+64%, an attack every 0.3 s); after 1.5 s without a hit, one stack fades every 0.4 s |
+| Tiles | 1 by 1 cells, one per new cell walked onto while holding Secondary |
+| Carts | 12 units/s, any hit knocks the rider off |
+| Special | 28 s cooldown, 0.6 s warning flash |
+| Track explosion | 35 damage to enemies within 1 cell of any track, once per enemy |
+| Burning fields | 5 s, 6 damage every 0.5 s (60 over the whole burn) to anyone in a field except Marx |
+
+*How it works over the network (fits the existing rules).*
+- **Tiles live on the server** as a replicated list of cells (position and kind), so every machine sees the same fields and tracks and late joiners get them all. While Secondary is held, the owner tells the server; the server lays tiles on the cells under Marx's synced position, checking for walls, mountains, overlaps and loops. Each machine draws the tiles itself and works out track pieces and bushes from the list.
+- **Bush visibility is per machine,** like Memo's vanish: each machine finds which bush its own player is in and hides the players in other bushes.
+- **Rides are run by the rider's own machine** (movement is owner-authoritative): it computes the path along the tracks and moves its player; the server only knows the rider is riding (to block abilities, and to knock them off on a hit).
+- **Pull and push** are decided on the server and sent to the target's owner, who moves their own body (like the existing knockback).
+- **The Special** is decided on the server (who is near a track, who is in a burning field) and shown on every machine from one message.
+
+*Art and sound.*
+- Marx: a large white beard, a dark coat. A sickle and a hammer. Crop field tiles (wheat) with burning and burnt frames; track pieces (straight, corner, T, cross, end); a cart; a fire effect and an explosion; three icons.
+- Sounds: sickle swish, hammer thud, tile laid (two kinds), cart rolling, warning, track explosion, fire crackle.
+
+*Steps.*
+- 11.1 Spec, art and sounds.
+- 11.2 Primary: alternating sickle and hammer, pull and push, momentum.
+- 11.3 The tile grid: server list, laying while walking, no overlap, no loops, nothing on walls or mountains, track pieces drawn from neighbours, mountains crushing tiles.
+- 11.4 Crop fields as bushes (one bush per connected field, hidden from outside).
+- 11.5 Tracks and carts (boarding at the ends, steering at junctions, knocked off on a hit, no abilities while riding).
+- 11.6 Special: warning, track explosion, burning fields.
+- 11.7 Stats panel, picker entry, network test (late join with tiles on the map), plan update.
+
+*Watch in playtests.* Bushes that cover half the arena (no tile limit); tracks used as escape routes by his enemies; momentum making the hammer a stun lock; the Special cooldown against how fast he can rebuild.
+
 ---
 
 ## 7. Future goals
@@ -261,30 +333,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents** (primary, secondary, special ideas). Memo was M9, Arda was M10.
-
-| Agent | Primary | Secondary | Special |
-|---|---|---|---|
-| Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Tracks explode, crop fields burn |
-
-**Marx: the original notes.** Name: Marx. Weapon: sickle and hammer (orak ve çekiç).
-- **The idea:** everything he builds is shared but dangerous. Enemies can use his tracks to travel and his fields to hide, but they are at risk whenever his Special is ready: the tracks explode in one burst, and the fields burn for a while, damaging anyone in them over time. With the sickle's pull he drags enemies back into his burning fields to keep them in the fire.
-- **Passive: momentum.** Each hit gives him momentum (with a limit) that increases his attack speed. It fades when he stops hitting.
-- **Primary: sickle and hammer.** His attacks alternate between the two, so every pull is followed by a push. The sickle pulls the enemy closer and damages them; the hammer knocks them back and damages them. Combo them properly: pull first, then push them while damaging them.
-- **Secondary: tiles, by weapon.** With the sickle he places a crop field tile, which works like a bush: players inside it cannot be seen from outside, him and his enemies alike, but players inside can see each other. With the hammer he places a train track tile; tracks connect, and any player can ride a cart quickly to an endpoint, unless they are knocked out of it. Riders also cannot use abilities while on the cart. Which tile he places follows the weapon his next attack uses. **No limit on tiles**, and they do not expire.
-- **Special: the revolution.** Every **train track** explodes after a short warning flash, hurting enemies near the tracks (each enemy is hit once per Special, however many tracks are near them, so a big rail yard does not stack). Every **crop field** catches fire and burns for a while, damaging anyone standing in it over time (except Marx), so hiding in his fields gets dangerous. A burnt field is gone. The tracks are gone too, so after a Special he starts building again.
-- *Decided:* the weapons alternate every attack; crop fields hide everyone from the outside, and those inside see each other; no limit on tiles; momentum fades when he stops hitting; the fire does not hurt Marx; burnt fields are gone.
-- *Explosion instead of workers (decided):* the first idea was that tracks turn into workers (timed, killable, gone when Marx dies). Exploding tracks replaced it: one readable moment where everything he built goes off, and no worker AI to build. Starting guess: about 35 damage within 1 tile of a track.
-- *Memo's mountain and Marx's tiles (decided):* when a mountain lands it crushes every field and track under it, so it is a counter to Marx. A crushed track splits into two lines, and a cart reaching the gap stops there. Tiles cannot be placed on a standing mountain. Carts stop at a mountain like at any gap.
-- *Bushes (decided):* touching field tiles form one bush: everyone anywhere in a connected field sees each other.
-- *Tracks and carts (decided):*
-  - Tiles snap to a grid of 1 by 1 cells. Holding Secondary lays the current tile on each new cell he walks onto. A cell that already has a tile is skipped: tiles never replace each other.
-  - A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction or an end. **No loops:** a track tile that would close a loop is not placed, so every line has ends.
-  - There are no waiting carts. **You board at the ends of a line**: stepping onto an end piece from off the tracks makes a cart appear and carries you along the line to the other end. At a junction it turns toward your cursor. Anyone can ride, enemies included.
-  - The middle of a line is plain ground: anyone can walk across or along it without riding. So arriving at an end, being knocked off, or Marx walking on the track he is laying never starts a ride by itself; you have to step off and come back on at an end.
-  - A hit knocks the rider off. Riders cannot use abilities.
-- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, explosion damage and warning time, burn time and damage).
-- *Also in these notes:* an early version of Miley's dash (bubbles that despawn after 3 s, and a spell that travels from the first bubble through all the others, popping them and damaging opponents while she cannot be hurt). Her built dash already does this.
+**More agents.** Memo was M9, Arda was M10, Marx is planned as M11. No further agents are designed yet.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 
