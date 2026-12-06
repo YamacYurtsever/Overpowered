@@ -204,9 +204,9 @@ namespace Overpowered.EditorTools
             var db = new GameObject("Dropped Bag");
             var dsr = db.AddComponent<SpriteRenderer>();
             dsr.sprite = bagSprite; dsr.sortingOrder = 4;
-            db.transform.localScale = Vector3.one * 1.1f;
+            db.transform.localScale = Vector3.one * 0.8f;
             var col = db.AddComponent<CircleCollider2D>();
-            col.isTrigger = true; col.radius = 0.5f;
+            col.isTrigger = true; col.radius = 0.6f; // x0.8 scale = about 0.5 world units, so it stays easy to walk over
             var droppedComp = db.AddComponent<DroppedBag>();
             Set(droppedComp, "sprite", dsr);
             a.Dropped = PrefabUtility.SaveAsPrefabAsset(db, Prefabs + "Dropped Bag.prefab").GetComponent<DroppedBag>();
