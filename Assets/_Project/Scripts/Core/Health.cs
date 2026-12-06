@@ -24,6 +24,20 @@ namespace Overpowered
 
         /// <summary>Server: while true nothing can hurt or stun this (Miley's dash).</summary>
         public bool Untargetable { get; set; }
+
+        // Server: attackers who cannot hurt this, until a time (Memo's believers)
+        private readonly System.Collections.Generic.Dictionary<ulong, float> immuneUntil = new System.Collections.Generic.Dictionary<ulong, float>();
+
+        /// <summary>Server: damage from this attacker is ignored for a while.</summary>
+        public void GrantImmunity(ulong attacker, float seconds)
+        {
+            if (!IsServer || attacker == NoAttacker) return;
+            immuneUntil[attacker] = Mathf.Max(immuneUntil.TryGetValue(attacker, out float t) ? t : 0f, Time.time + seconds);
+        }
+
+        /// <summary>Server: true while damage from this attacker is ignored.</summary>
+        public bool IsImmuneTo(ulong attacker) =>
+            attacker != NoAttacker && immuneUntil.TryGetValue(attacker, out float until) && Time.time < until;
         public float Current => IsSpawned ? current.Value : maxHealth;
         public bool IsDead => IsSpawned && dead.Value;
 
@@ -62,7 +76,7 @@ namespace Overpowered
         /// <summary>Server only: clients that call this are ignored.</summary>
         public void TakeDamage(float damage, Vector2 hitDirection, ulong attacker = NoAttacker)
         {
-            if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable) return;
+            if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable || IsImmuneTo(attacker)) return;
             if (attacker != NoAttacker) LastAttacker = attacker;
             current.Value = Mathf.Max(0f, current.Value - damage);
             DamagedRpc(damage, hitDirection);
@@ -81,6 +95,7 @@ namespace Overpowered
         {
             if (!IsServer) return;
             LastAttacker = NoAttacker;
+            immuneUntil.Clear();
             current.Value = maxHealth;
             dead.Value = false;
         }

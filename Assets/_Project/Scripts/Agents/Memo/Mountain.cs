@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Overpowered
+{
+    /// <summary>
+    /// Memo's mountain. It falls, lands, then stands as a solid obstacle for a while. Every machine builds its own copy
+    /// from one message and times it on the server clock. While standing it blocks everyone's movement and enemy
+    /// projectiles (cards land on it like a wall, bubbles and enemy verses pop on it), and it carries its owner's verses
+    /// through to the other side.
+    /// </summary>
+    public class Mountain : MonoBehaviour
+    {
+        public static readonly List<Mountain> All = new List<Mountain>();
+
+        public ulong Owner { get; private set; }
+        public Vector2 Center => transform.position;
+        public float Radius { get; private set; }
+        public bool Standing { get; private set; }
+
+        private MountainCaster caster;
+        private double landAt, endAt;
+        private SpriteRenderer sprite, shadow;
+        private CircleCollider2D solid;
+        private bool landed, ending;
+        private const float FallHeight = 7f;
+
+        public static Mountain Create(MountainCaster caster, Vector2 at, double landAt, float life, float radius, Sprite mountainSprite, Sprite circle)
+        {
+            var go = new GameObject("Mountain");
+            go.transform.position = at;
+            var m = go.AddComponent<Mountain>();
+            m.caster = caster;
+            m.Owner = caster.OwnerClientId;
+            m.Radius = radius;
+            m.landAt = landAt;
+            m.endAt = landAt + life;
+
+            var shadowGo = new GameObject("Shadow", typeof(SpriteRenderer));
+            shadowGo.transform.SetParent(go.transform, false);
+            m.shadow = shadowGo.GetComponent<SpriteRenderer>();
+            m.shadow.sprite = circle;
+            m.shadow.color = new Color(0f, 0f, 0f, 0f);
+            m.shadow.sortingOrder = 1;
+
+            var visual = new GameObject("Visual", typeof(SpriteRenderer));
+            visual.transform.SetParent(go.transform, false);
+            m.sprite = visual.GetComponent<SpriteRenderer>();
+            m.sprite.sprite = mountainSprite;
+            m.sprite.sortingOrder = 12; // above projectiles, so a verse going in is hidden until it comes out
+            visual.transform.localScale = Vector3.one * radius * 1.25f; // the 2-unit sprite covers the solid circle
+            visual.transform.localPosition = new Vector3(0f, FallHeight, 0f);
+
+            m.solid = go.AddComponent<CircleCollider2D>();
+            m.solid.radius = radius;
+            m.solid.enabled = false;
+            All.Add(m);
+            return m;
+        }
+
+        private void OnDestroy() => All.Remove(this);
+
+        private double Now => Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsListening
+            ? Unity.Netcode.NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
+
+        private void Update()
+        {
+            double now = Now;
+            if (!landed)
+            {
+                // Falling: the shadow grows as the mountain comes down
+                float k = Mathf.Clamp01(1f - (float)(landAt - now) / 0.6f);
+                sprite.transform.localPosition = new Vector3(0f, Mathf.Lerp(FallHeight, 0f, k * k), 0f);
+                shadow.transform.localScale = Vector3.one * Radius * 2.6f * Mathf.Lerp(0.3f, 1f, k);
+                shadow.color = new Color(0f, 0f, 0f, 0.35f * k);
+                if (now >= landAt) Land();
+                return;
+            }
+
+            float left = (float)(endAt - now);
+            if (left <= 0.5f && !ending) { ending = true; Standing = false; solid.enabled = false; }
+            if (ending)
+            {
+                float a = Mathf.Clamp01(left / 0.5f);
+                sprite.color = new Color(1f, 1f, 1f, a);
+                shadow.color = new Color(0f, 0f, 0f, 0.35f * a);
+                sprite.transform.localScale = Vector3.one * Radius * 1.25f * Mathf.Lerp(0.6f, 1f, a);
+                if (left <= 0f) Destroy(gameObject);
+            }
+        }
+
+        private void Land()
+        {
+            landed = true;
+            Standing = true;
+            sprite.transform.localPosition = Vector3.zero;
+            solid.enabled = true;
+            AudioManager.Play("mountain", Center, 1f);
+            if (CameraRig.Instance != null && Camera.main != null && Vector2.Distance(Camera.main.transform.position, Center) < 12f) CameraRig.Instance.Shake(0.35f);
+
+            // Push my own player out (everyone moves their own character), and the server pushes the dummies
+            var local = NetPlayer.Local;
+            if (local != null) PushOut(local.GetComponent<Rigidbody2D>(), local.transform);
+            if (caster != null && caster.IsServer) caster.ServerLanded(this);
+        }
+
+        /// <summary>Moves a body that is inside the mountain to just outside its edge.</summary>
+        public void PushOut(Rigidbody2D rb, Transform t)
+        {
+            if (rb == null) return;
+            Vector2 away = rb.position - Center;
+            float need = Radius + 0.45f;
+            if (away.sqrMagnitude >= need * need) return;
+            Vector2 dir = away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.down;
+            Vector2 to = Center + dir * need;
+            rb.position = to;
+            t.position = to;
+        }
+
+        /// <summary>A projectile owned by `owner` at this spot is stopped by a standing mountain that is not its own.</summary>
+        public static bool Blocks(Vector2 pos, float radius, ulong owner)
+        {
+            foreach (var m in All)
+                if (m.Standing && m.Owner != owner && (pos - m.Center).sqrMagnitude < (m.Radius + radius) * (m.Radius + radius)) return true;
+            return false;
+        }
+
+        /// <summary>The owner's standing mountain this projectile has just reached, if any.</summary>
+        public static Mountain OwnFor(Vector2 pos, float radius, ulong owner)
+        {
+            foreach (var m in All)
+                if (m.Standing && m.Owner == owner && (pos - m.Center).sqrMagnitude < (m.Radius + radius) * (m.Radius + radius)) return m;
+            return null;
+        }
+
+        /// <summary>Where a straight line entering at `pos` along `dir` comes out of the other side (a little past the edge).</summary>
+        public Vector2 ExitPoint(Vector2 pos, Vector2 dir, float clearance)
+        {
+            Vector2 toCenter = Center - pos;
+            float along = Vector2.Dot(toCenter, dir);          // distance to the point nearest the center
+            float off2 = toCenter.sqrMagnitude - along * along; // squared distance of the line from the center
+            float half = Mathf.Sqrt(Mathf.Max(0f, Radius * Radius - off2));
+            return pos + dir * (along + half + clearance);
+        }
+    }
+}

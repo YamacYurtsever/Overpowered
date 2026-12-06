@@ -36,8 +36,9 @@ namespace Overpowered.EditorTools
             var special = BuildSpecialAssets(weaponSprite);
             var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
             var miley = BuildMiley(pixel, controller);
-            BuildCatalog(player, miley);
-            var agentList = BuildAgentPrefabList(miley);
+            var memo = BuildMemo(pixel, controller);
+            BuildCatalog(player, miley, memo);
+            var agentList = BuildAgentPrefabList(miley, memo);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -520,10 +521,12 @@ namespace Overpowered.EditorTools
         private const float MileyHealth = 120f;
         private const float MileySpeed = 5.5f;
 
-        private static Sprite[] MileyFrames(string folder, string prefix, int count)
+        private static Sprite[] MileyFrames(string folder, string prefix, int count) => Frames(MileyArt, folder, prefix, count);
+
+        private static Sprite[] Frames(string art, string folder, string prefix, int count)
         {
             var frames = new Sprite[count];
-            for (int i = 0; i < count; i++) frames[i] = LoadPixelSprite($"{MileyArt}{folder}/{prefix}-{i + 1}.png", 16f);
+            for (int i = 0; i < count; i++) frames[i] = LoadPixelSprite($"{art}{folder}/{prefix}-{i + 1}.png", 16f);
             return frames;
         }
 
@@ -555,15 +558,49 @@ namespace Overpowered.EditorTools
                 new MonoBehaviour[] { shooter, dash, storm }, "Miley");
         }
 
+        private const string MemoArt = "Assets/_Project/Art/Memo/";
+        private const float MemoHealth = 130f;
+        private const float MemoSpeed = 5.5f;
+
+        private static GameObject BuildMemo(Sprite pixel, RuntimeAnimatorController baseController)
+        {
+            var idle = Frames(MemoArt, "Idle", "Memo-Idle", 2);
+            var run = Frames(MemoArt, "Running", "Memo-Running", 3);
+            var book = LoadPixelSprite(MemoArt + "Memo Book.png", 16f);
+            var verse = LoadPixelSprite(MemoArt + "Verse.png", 16f);
+            var mountain = LoadPixelSprite(MemoArt + "Mountain.png", 16f);
+            var controller = BuildAnimator(baseController, MemoArt, "Memo", idle, run);
+
+            var c = BuildCharacterBase("Memo", idle[0], book, controller, MemoHealth, MemoSpeed);
+            var root = c.Root;
+            var kit = root.AddComponent<VerseKit>();
+            Set(kit, "verseSprite", verse);
+            Set(kit, "ringSprite", LoadFx("Ring.png"));
+            var shooter = root.AddComponent<VerseShooter>();
+            var vanish = root.AddComponent<Vanish>();
+            var caster = root.AddComponent<MountainCaster>();
+            Set(caster, "mountainSprite", mountain);
+            Set(caster, "circle", LoadFx("Circle.png"));
+            root.AddComponent<MemoStats>();
+
+            return FinishCharacter(c, "memo", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { shooter, vanish, caster }, "Memo");
+        }
+
         // Her animations reuse Mr. Monopoly's controller (idle and run on a speed parameter) with her frames swapped in
         private static RuntimeAnimatorController BuildMileyAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
+            => BuildAnimator(baseController, MileyArt, "Miley", idle, run);
+
+        private static RuntimeAnimatorController BuildAnimator(RuntimeAnimatorController baseController, string art, string name, Sprite[] idle, Sprite[] run)
         {
-            var idleClip = MakeClip(MileyArt + "Idle/Miley Idle Animation.anim", idle, 4f);
-            var runClip = MakeClip(MileyArt + "Running/Miley Running Animation.anim", run, 6f);
+            var idleClip = MakeClip(art + $"Idle/{name} Idle Animation.anim", idle, 4f);
+            var runClip = MakeClip(art + $"Running/{name} Running Animation.anim", run, 6f);
             var baseIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>(Art + "Idle/Mr. Monopoly Idle Animation.anim");
             var baseRun = AssetDatabase.LoadAssetAtPath<AnimationClip>(Art + "Running/Mr. Monopoly Running Animation.anim");
 
-            const string path = MileyArt + "Miley.overrideController";
+            string path = art + name + ".overrideController";
             AssetDatabase.DeleteAsset(path);
             var ov = new AnimatorOverrideController(baseController);
             ov[baseIdle] = idleClip;
@@ -588,7 +625,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -622,17 +659,29 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "BUBBLES SLOW DOWN\nAND LINGER", "FLY THROUGH YOUR\nBUBBLES. UNTOUCHABLE", "BUBBLES EVERYWHERE.\nTHEN DASH!" },
                     health = MileyHealth, speed = MileySpeed, accent = new Color(0.98f, 0.5f, 0.76f),
                 },
+                new AgentCatalog.Agent
+                {
+                    id = "memo", displayName = "MEMO", tagline = "UNSEEN, UNMOVED",
+                    prefab = memo,
+                    idle = Frames(MemoArt, "Idle", "Memo-Idle", 2),
+                    run = Frames(MemoArt, "Running", "Memo-Running", 3),
+                    icons = new[] { LoadIcon("Memo-Primary"), LoadIcon("Memo-Secondary"), LoadIcon("Memo-Special") },
+                    skillNames = new[] { "VERSES", "VANISH", "MOUNTAIN" },
+                    skillText = new[] { "5 HITS AND THEY\nCANNOT HURT YOU", "INVISIBLE FOR 2 S.\nATTACKING ENDS IT", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
+                    health = MemoHealth, speed = MemoSpeed, accent = new Color(0.95f, 0.89f, 0.63f),
+                },
             };
             EditorUtility.SetDirty(catalog);
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
             var list = ScriptableObject.CreateInstance<Unity.Netcode.NetworkPrefabsList>();
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miley });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = memo });
             AssetDatabase.CreateAsset(list, path);
             return list;
         }

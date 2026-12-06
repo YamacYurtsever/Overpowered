@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Overpowered
+{
+    /// <summary>
+    /// Memo's Special (space): brings a mountain down at the cursor. Where it lands it does area damage and pushes
+    /// everyone out, then stands for a while as a solid obstacle that blocks enemy projectiles and carries his verses
+    /// through (see VerseKit).
+    /// </summary>
+    public class MountainCaster : NetworkBehaviour, ISkillCooldown
+    {
+        [SerializeField] private Sprite mountainSprite;
+        [SerializeField] private Sprite circle;
+        [SerializeField] private float cooldown = 25f;
+        [SerializeField] private float range = 8f;
+        [SerializeField] private float fallTime = 0.6f;
+        [SerializeField] private float life = 8f;
+        [Tooltip("The solid part: nothing walks through it.")]
+        [SerializeField] private float solidRadius = 1.1f;
+        [SerializeField] private float blastRadius = 2.5f;
+        [SerializeField] private float blastDamage = 40f;
+        [Range(0f, 1f)] [SerializeField] private float edgeDamage = 0.5f;
+
+        private Health health;
+        private StatusEffects status;
+        private Vanish vanish;
+        private float readyAt, serverReadyAt;
+        private readonly List<Collider2D> overlaps = new List<Collider2D>();
+        private readonly HashSet<Health> hitOnce = new HashSet<Health>();
+        private readonly List<Mountain> mine = new List<Mountain>();
+
+        public float CooldownDuration => cooldown;
+        public float CooldownRemaining => Mathf.Max(0f, readyAt - Time.time);
+        public float Range => range;
+        public float Life => life;
+        public float BlastRadius => blastRadius;
+        public float BlastDamage => blastDamage;
+
+        private void Awake()
+        {
+            health = GetComponent<Health>();
+            status = GetComponent<StatusEffects>();
+            vanish = GetComponent<Vanish>();
+        }
+
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned);
+
+        private void Update()
+        {
+            if (!IsOwner || !IsSpawned || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame || Time.time < readyAt || !CanAct) return;
+            if (CharacterSelect.IsOpen || Camera.main == null || Mouse.current == null) return;
+            readyAt = Time.time + cooldown;
+            CastRpc(Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
+        }
+
+        [Rpc(SendTo.Server)]
+        private void CastRpc(Vector2 target)
+        {
+            if (!CanAct || Time.time < serverReadyAt - 0.2f) return;
+            serverReadyAt = Time.time + cooldown;
+            Vector2 from = transform.position;
+            Vector2 at = from + Vector2.ClampMagnitude(target - from, range);
+            if (Arena.Instance != null) at = Arena.Instance.Clamp(at, solidRadius + 0.3f);
+            if (vanish != null) vanish.Break();
+            CastedRpc(at, NetworkManager.ServerTime.Time + fallTime);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void CastedRpc(Vector2 at, double landAt)
+        {
+            mine.RemoveAll(m => m == null);
+            mine.Add(Mountain.Create(this, at, landAt, life, solidRadius, mountainSprite, circle));
+            AudioManager.Play("special_throw", transform.position, 0.6f, 0.7f);
+        }
+
+        /// <summary>Server, when its copy lands: area damage falling off to the edge, and push the dummies out.</summary>
+        public void ServerLanded(Mountain m)
+        {
+            hitOnce.Clear();
+            overlaps.Clear();
+            Physics2D.OverlapCircle(m.Center, blastRadius, ContactFilter2D.noFilter, overlaps);
+            foreach (var col in overlaps)
+            {
+                var target = col.GetComponentInParent<Health>();
+                if (target == null || target == health || target.IsDead || !hitOnce.Add(target)) continue;
+                Vector2 away = (Vector2)target.transform.position - m.Center;
+                float dist = away.magnitude;
+                float falloff = Mathf.Lerp(1f, edgeDamage, Mathf.Clamp01(dist / blastRadius));
+                target.TakeDamage(blastDamage * falloff, dist > 0.01f ? away / dist : Vector2.down, OwnerClientId);
+                if (target.GetComponent<NetPlayer>() == null) m.PushOut(target.GetComponent<Rigidbody2D>(), target.transform);
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            foreach (var m in mine) if (m != null) Destroy(m.gameObject);
+            mine.Clear();
+        }
+    }
+}

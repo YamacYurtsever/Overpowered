@@ -181,7 +181,11 @@ namespace Overpowered
                 b.sr.color = new Color(1f, 1f, 1f, fade);
                 b.rim.color = new Color(rimColor.r, rimColor.g, rimColor.b, fade);
 
-                if (IsServer && !b.gone) HitCheck(b, pos);
+                if (IsServer && !b.gone)
+                {
+                    if (Mountain.Blocks(pos, radius, OwnerClientId)) Pop(b.id, false);
+                    else HitCheck(b, pos);
+                }
             }
             foreach (int id in scratch) Remove(id, false); // timed out: every machine does this on its own
         }
@@ -206,7 +210,7 @@ namespace Overpowered
         private void SlowTarget(Health target)
         {
             var status = target.GetComponent<StatusEffects>();
-            if (status != null) status.Slow(slowFactor, slowSeconds);
+            if (status != null && !target.IsImmuneTo(OwnerClientId)) status.Slow(slowFactor, slowSeconds);
         }
 
         // ---------- popping ----------

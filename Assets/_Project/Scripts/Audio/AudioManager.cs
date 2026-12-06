@@ -22,7 +22,7 @@ namespace Overpowered
         {
             { "card_land", 0.045f }, { "pickup", 0.05f }, { "hit", 0.04f }, { "hurt", 0.1f },
             { "type", 0.03f }, { "ui_click", 0.05f }, { "elimination", 0.2f },
-            { "bubble_pop", 0.03f }, { "bubble_shoot", 0.04f },
+            { "bubble_pop", 0.03f }, { "bubble_shoot", 0.04f }, { "verse_shoot", 0.04f },
         };
 
         /// <summary>How many times each sound was played (for tests).</summary>

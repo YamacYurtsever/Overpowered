@@ -48,7 +48,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M6 Sound effects | Done |
 | M7 Miley and character select | Done |
 | M8 Map design | Future |
-| M9 Memo (third agent) | Designed, not built |
+| M9 Memo (third agent) | Done |
 
 ---
 
@@ -58,9 +58,9 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - **Movement:** owner-authoritative. Each client moves its own player and everyone else sees an interpolated copy. It feels instant and needs no prediction code, but a modified client could cheat. That is accepted for now.
 - **Events, not objects:** cards, bubbles, thrown bags and bills are never one NetworkObject each. The server sends a small event (origin, direction, start time, owner) and every machine simulates the flight locally. The server alone decides hits.
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
-- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable.
+- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, and immunity to one attacker (Memo's believers).
 - **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode.
-- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
+- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
 ---
 
@@ -73,7 +73,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - In the lobby you can move, fight dummies and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
-- Players have their agent's health (Mr. Monopoly 150, Miley 120). Dummies have 100.
+- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130). Dummies have 100.
 
 **Choosing an agent:** on the start screen, or with **C** in the lobby or after a match. The picker shows a card per agent with an animated portrait, stats and the three skills. Changing agent in the lobby swaps your character and keeps your name, color and position.
 
@@ -142,6 +142,33 @@ Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bu
 | Bubble dash | 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 6 damage to each enemy flown through (once per dash), each bubble reached bursts for 10 damage within 1 unit |
 | Bubble storm | 12 s cooldown, 20 bubbles in a ring at 7 to 17 units/s, live 5 to 5.6 s |
 
+### Memo (health 130, speed 5.5)
+
+Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft light where the face would be. His kit disarms one enemy at a time, hides him, and reshapes the arena for a while.
+
+**Primary: verses (hold)**
+- A small fan of verses toward the mouse. They fly straight at a fixed speed and stop at walls.
+- A player hit 5 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. A gold halo shows over their head. Dummies are hurt but never become believers.
+
+**Secondary: vanish**
+- Invisible for 2 seconds: enemies cannot see him at all (sprite, book, outline and health bar are hidden on their machines). He sees himself faded.
+- Attacking (a verse or the mountain) or taking damage ends it. Hiding is done on each enemy's machine, so a modified client could still see him. Accepted.
+
+**Special: the mountain**
+- Comes down at the cursor (range 8) after 0.6 s. Where it lands it does area damage and pushes everyone out of it, then stands as a solid obstacle for 8 seconds.
+- While standing it blocks everyone's movement and enemy projectiles: cards land on it, bubbles and other Memos' verses pop on it.
+- His own verses do not stop at it: a verse that reaches it comes out of the far side **doubled**, with its **range reset**. This happens every time (several mountains in a row multiply them), up to 4 doublings per verse.
+
+**Numbers**
+
+| | Value |
+|---|---|
+| Verses | 3 per shot, a 7° spread, every 0.5 s, 13 units/s, range 8, 5 damage each |
+| Believer | 5 hits within 6 s, then 4 s of immunity from that player |
+| Vanish | 2 s, 8 s cooldown, ends on attacking or taking damage |
+| Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
+| Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
+
 ---
 
 ## 6. Milestones
@@ -157,6 +184,7 @@ Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bu
 | **M4 Match loop** | `MatchManager`, win and restart, lobby practice, late joiners watch, `MatchHud` with kill feed and spectator camera, names, pixel-font start screen |
 | **M6 Sound** | `AudioManager` (pooled one-shots, pitch wobble, distance falloff, pan, a minimum gap per sound, at most 20 at once), 26 generated retro sounds, 4 music loops, volume sliders, mute key. Levels are my best guesses and were not tuned by ear |
 | **M5 Playtest and tune** | Real two-window playtests, 150 health, and a Tab stats panel with the base values |
+| **M9 Memo** | Third agent: verses and believers, vanish, the mountain, his art and four sounds, a `-port` test option |
 | **M7 Miley** | Agent framework, character select, Miley's art, bubbles, dash, storm and slow (below) |
 
 **M3 steps** (all done): 3.0 NetworkManager and Host / Join spike, 3.1 ownership and per-player wiring, 3.2 server-authoritative health, 3.3 bag state and Primary, 3.4 ground cards as a replicated list, 3.5 recall, 3.6 Special, 3.7 robustness (reconnect, a player leaving, late join with cards on the floor).
@@ -164,6 +192,9 @@ Verified with the Editor as host and a Mac build as client, including at 120 ms 
 
 **M7 steps** (done): 7.0 agent framework (agents as data, the pick travels with the connection request, the skill bar, HUD panel and match reset come from the agent), character select, 7.2 art, 7.3 bubbles, 7.4 dash, 7.5 storm.
 Verified with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly): six bubbles took the client from 150 to 96, Storm made 20 bubbles, the dash popped all of them and a 50-damage hit during it did nothing, an agent swap kept name, color and place, and both machines heard the same sounds with no errors. The slow on bubble hits compiles but was not run.
+
+**M9 steps** (done): spec, art, verses and believers, vanish, the mountain and pass-through.
+Verified with the Editor as host (Memo) and the Mac app as client (Mr. Monopoly): 5 verse hits made the client a believer (the halo showed, its hits on Memo did nothing, another attacker's did, and after 4 s its hits counted again), the client drew none of Memo's sprites while he was invisible and a shot ended it, the mountain hit the client for 40 and pushed it out, and a shot of 3 verses through his mountain made 9. No errors on either machine. Not tested by hand: how it all feels, and Memo against Memo.
 
 ### Playtest and tuning (done)
 M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miley's numbers on her skill components (all listed in the Tab panel).
@@ -179,42 +210,6 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - 8.4 Playtest both agents on each map.
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
-
-**M9: Memo (the third agent).** Weapon: the Qur'an. A different kind of kit again: a debuff that disarms one enemy, invisibility, and a mountain that changes the map for a while. Done when a match can mix all three agents, they work over the network, and Memo feels distinct and fair.
-
-| Sub | Goal | Done when |
-|---|---|---|
-| 9.1 | **Spec.** Confirm the numbers below, and the open items | A written spec you have approved |
-| 9.2 | **Art.** Idle and run frames, the held book, verse projectiles, the believer mark, a mountain (falling, landed, fading), skill icons | He looks right next to the others, and the mountain reads clearly on the floor |
-| 9.3 | **Primary: verses and believers.** Projectiles (the same pattern as bubbles), a hit counter per target, and the "cannot damage Memo" effect | A target hit enough times cannot hurt Memo for a while, and everyone sees the mark |
-| 9.4 | **Secondary: invisibility.** Enemies cannot see him. Other machines hide his sprite, name and health bar | Enemies lose sight of him for the duration, and he sees himself faded |
-| 9.5 | **Special: the mountain.** Lands with area damage and pushes people out, then stays as a solid obstacle that blocks enemy projectiles and carries his projectiles through | His projectiles come out the far side doubled and with their range reset, and the mountain goes away after its time |
-| 9.6 | **Balance and three-way matches.** Play all pairings and tune | A mixed match plays start to finish |
-
-**Decided**
-- **Primary:** verse projectiles. A target hit enough times becomes a **believer**: it **cannot damage Memo** (only him, everyone else is still hurt as normal) for a short time. The counter is per target and per Memo.
-- **Secondary:** invisibility. While it lasts, **enemies cannot see him at all**. The notes also mention speed as an alternative, which is not in v0.1.
-- **Special: the mountain.** It comes down at a spot, does **area damage and pushes everyone out of it**, then **stays for a period**.
-  - It **blocks enemy projectiles**.
-  - **His own projectiles** do not stop at it: a projectile that reaches the mountain **continues from the other side**, **duplicated**, with its **range reset**. It does not pass through the middle, it re-emerges on the far side.
-
-**Starting numbers (guesses, to confirm in 9.1)**
-
-| | Value |
-|---|---|
-| Health / speed | 130 / 5.5 |
-| Verse (LMB) | about three small projectiles per shot, a spread of a few degrees, about 5 damage each; every 0.5 s |
-| Believer | 5 hits on the same target, then 4 s where that target deals no damage to Memo; the counter resets after the effect or 6 s without a hit |
-| Invisibility (RMB) | 2 s, 8 s cooldown, breaks when he attacks or takes damage (to decide) |
-| Mountain (Space) | thrown to the cursor (range about 8), lands after a short delay, 40 damage at the center falling to 50% at the edge, radius 2.5, stays 8 s, 25 s cooldown |
-| Mountain pass-through | his projectile that touches it is doubled (two come out, a small spread), each with its full range again |
-
-**Open items to confirm**
-- Is the mountain solid for **all players** (including Memo), so people have to walk around it? I assume yes, which is why people are pushed out when it lands.
-- Does **duplication happen every time** a projectile passes through (so many passes means many projectiles), or only once per projectile? Every time is the strongest and the funniest, and I would cap it with a short projectile life.
-- Does being invisible break when he attacks? I assume yes, otherwise it is too strong with the verses.
-- Hiding him from enemies is done on each enemy's machine, so a modified client could still see him. Accepted for now, like movement.
-- Condition for a believer: "hit X amount" is assumed to be hits on the same target within a time window.
 
 ---
 

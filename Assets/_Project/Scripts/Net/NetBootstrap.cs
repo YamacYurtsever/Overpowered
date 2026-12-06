@@ -37,6 +37,8 @@ namespace Overpowered
             NetworkManager.Singleton.ConnectionApprovalCallback = Approve;
 
             var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) // the port first, so it applies whatever the order
+                if (args[i] == "-port" && ushort.TryParse(args[i + 1], out ushort p)) port = p;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-name" && i + 1 < args.Length) LocalName = Clean(args[i + 1]);
@@ -97,7 +99,14 @@ namespace Overpowered
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
                 sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
             foreach (var p in NetPlayer.All) sb.Append($" || agent o={p.OwnerClientId} {p.AgentId}");
-            sb.Append($" || bubbles={BubbleKit.TotalCount}");
+            sb.Append($" || bubbles={BubbleKit.TotalCount} mountains={Mountain.All.Count}");
+            foreach (var v in FindObjectsByType<Vanish>(FindObjectsSortMode.None))
+            {
+                int shown = 0;
+                foreach (var r in v.GetComponentsInChildren<Renderer>()) if (r.enabled) shown++;
+                sb.Append($" || vanish o={v.OwnerClientId} invisible={v.Invisible} shownRenderers={shown}");
+            }
+            foreach (var k in FindObjectsByType<VerseKit>(FindObjectsSortMode.None)) sb.Append($" || verses={k.Count}");
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
             sb.Append($" || groundCards={GroundCard.All.Count} outlines={OutlineSettings.Enabled}");

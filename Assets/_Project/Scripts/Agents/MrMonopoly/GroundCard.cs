@@ -99,7 +99,7 @@ namespace Overpowered
             Vector2 dir = ((Vector2)health.transform.position - (Vector2)transform.position).normalized;
             health.TakeDamage(Value * recall.DamagePerDollar, dir, recall.OwnerClientId);
             var status = health.GetComponent<StatusEffects>();
-            if (status != null) status.Stun(recall.StunDuration);
+            if (status != null && !health.IsImmuneTo(recall.OwnerClientId)) status.Stun(recall.StunDuration);
         }
 
         private void Update()

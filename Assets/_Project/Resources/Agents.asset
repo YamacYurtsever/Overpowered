@@ -77,3 +77,35 @@ MonoBehaviour:
     health: 120
     speed: 5.5
     accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}
+  - id: memo
+    displayName: MEMO
+    tagline: UNSEEN, UNMOVED
+    prefab: {fileID: 3712288341316742656, guid: 638daa07b929a4769811aec8cdcfcd88, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 47b9ffdd0d8444f649db0f05f83dfd67, type: 3}
+    - {fileID: 21300000, guid: f5ddf53c5ef994039a6ddc2a092f05ce, type: 3}
+    run:
+    - {fileID: 21300000, guid: de48aff1cb3d54f6d93a2fffdb24f8ce, type: 3}
+    - {fileID: 21300000, guid: cbd624550c3f84a659acd69c1cf1ed74, type: 3}
+    - {fileID: 21300000, guid: 0f874cf13f0e54ab9ba1f2195377f7ab, type: 3}
+    icons:
+    - {fileID: 21300000, guid: 9766ab042c85d4222a779d1266cd9e2e, type: 3}
+    - {fileID: 21300000, guid: 9c15bfca7afde41f8b745a77f60fc7a6, type: 3}
+    - {fileID: 21300000, guid: e12f5a6e3fca54a389aba3f08f3d06a0, type: 3}
+    skillNames:
+    - VERSES
+    - VANISH
+    - MOUNTAIN
+    skillText:
+    - '5 HITS AND THEY
+
+      CANNOT HURT YOU'
+    - 'INVISIBLE FOR 2 S.
+
+      ATTACKING ENDS IT'
+    - 'AREA DAMAGE. YOUR
+
+      VERSES GO THROUGH'
+    health: 130
+    speed: 5.5
+    accent: {r: 0.95, g: 0.89, b: 0.63, a: 1}
