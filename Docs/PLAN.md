@@ -83,6 +83,8 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 **Ownership:** cards belong to the player who threw them (including the duplicate from a hit). Only the owner can pick a card up or recall it. A dead or departed player's cards are removed 3 seconds later.
 
+**Starting a match** (Enter, host only) gives everyone full health, their starting kit and **every skill off cooldown**, on every machine.
+
 **HUD and audio:** alive count, countdown and winner text, an agent panel in the bottom-left, a kill feed, and the skill bar with cooldowns. **Tab** toggles a stats panel with your agent's base numbers (damage, range, cooldowns, slow, and for Mr. Monopoly the blast at your current money), read live from the skills. 26 sounds and 4 music loops (menu, lobby, fight with drums at 3 or fewer alive). Sound and music sliders are on the start screen and **M** mutes.
 
 ---
@@ -112,7 +114,7 @@ Three skills each: Primary (left click), Secondary (right click), Special (space
 **Special: money bomb**
 - Lobs the whole bag at the cursor (range 1.5 to 9). It flies over everything and explodes where it lands. It always lands on the nearest walkable spot, so it can be picked up again.
 - Blast radius `0.12 × sqrt(money)`, damage `5 × sqrt(money)` falling to 50% at the edge. The owner is not hurt.
-- He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
+- He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. **If the blast kills anyone, the bag comes back with everything it held**, not just the best cards (an execution keeps the stack). The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
 - At $500 or more the bag glows gold, with a small screen shake as it crosses the threshold.
 
 ### Miley (health 120, speed 5.5)
@@ -150,7 +152,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 
 **Primary: verses (hold)**
 - A small fan of verses toward the mouse. They fly straight at a fixed speed and stop at walls.
-- A player hit 9 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Dummies are hurt but never become believers.
+- A player hit 9 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Training dummies become believers too (the halo and the pause in counting; they never attack, so the immunity means nothing for them).
 - Everyone sees it build: a halo of 9 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the last piece lights, it closes into a full ring with a flash and glows until the 4 seconds are up. Hits on someone already believing do not count toward the next time.
 
 **Secondary: vanish**
@@ -236,7 +238,7 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 
 **Breakable walls.** The inner walls are built from 1 by 1 blocks on the tile grid; the border walls never break. A block shows cracks after one and two hammer hits and breaks on the third. A broken block is plain floor: anyone walks and shoots through it, and Marx can build on it. Broken blocks stay broken until the next match starts. The server keeps the list of damaged blocks (BreakableWalls) and every machine applies it, so late joiners see the same holes. Track explosions do not break walls.
 
-**Breaking a mountain.** Three hammer hits on a standing mountain make it crumble at once on every machine (the server counts the hits, then names the mountain by its id). Verified: three hammers on a mountain with 6.5 s left broke it, and a late-joining client saw 3 broken wall blocks.
+**Breaking a mountain.** Three hammer hits on a standing mountain make it crumble at once on every machine (the server counts the hits and tells everyone, naming the mountain by its id). Each hit before that shows on it: it cracks (two crack stages), shakes, flashes and sheds stones. Verified: three hammers on a mountain with 6.5 s left broke it, and a late-joining client saw 3 broken wall blocks.
 
 ---
 

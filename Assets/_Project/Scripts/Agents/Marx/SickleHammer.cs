@@ -14,7 +14,7 @@ namespace Overpowered
     /// short pause without a hit the stacks fade one at a time. The weapon in his hand is the one that comes next, and it
     /// also decides which tile his Secondary lays (sickle: crop fields, hammer: train tracks).
     /// </summary>
-    public class SickleHammer : NetworkBehaviour, ISkillCooldown, IMatchReset
+    public class SickleHammer : NetworkBehaviour, ISkillCooldown, IResetCooldown, IMatchReset
     {
         [SerializeField] private Sprite sickleSprite;
         [SerializeField] private Sprite hammerSprite;
@@ -175,6 +175,8 @@ namespace Overpowered
         {
             bool any = false;
             terrainOnce.Clear();
+            overlaps.Clear();
+            Physics2D.OverlapCircle(center, hammerReach + 0.35f, ContactFilter2D.noFilter, overlaps);
             foreach (var col in overlaps)
             {
                 if (col == null || !col.enabled) continue;
@@ -276,5 +278,7 @@ namespace Overpowered
             aim.Weapon.position = center + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * dist;
             aim.Weapon.rotation = Quaternion.Euler(0f, 0f, angle);
         }
+
+        public void ResetCooldown() { nextSwing = 0f; serverNextSwing = 0f; }
     }
 }

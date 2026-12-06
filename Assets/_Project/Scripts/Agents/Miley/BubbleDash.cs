@@ -13,7 +13,7 @@ namespace Overpowered
     /// The server runs the dash on its own copy of her position, so the route and the damage never depend on where
     /// any one machine thinks she is. It sends each stop to everyone, and her owner flies the same stops at the same speed.
     /// </summary>
-    public class BubbleDash : NetworkBehaviour, ISkillCooldown, ISkillAvailable
+    public class BubbleDash : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable
     {
         [SerializeField] private float cooldown = 6f;
         [SerializeField] private float speed = 20f;
@@ -241,5 +241,7 @@ namespace Overpowered
         {
             if (IsServer) health.Untargetable = false;
         }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 }

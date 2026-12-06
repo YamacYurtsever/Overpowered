@@ -40,7 +40,8 @@ namespace Overpowered
         private StatusEffects status;
         private Health health;
         private DroppedBag dropped;
-        private int[] carried = new int[0]; // what the bag held when it was thrown
+        private int[] carried = new int[0]; // what comes back with the bag
+        private int[] thrownWith = new int[0]; // everything the bag held when it was thrown
         private bool inFlight;     // server: the bag is in the air
         private float returnAt;    // server: when the bag comes back by itself
         private bool localInFlight; // every machine: for the skill bar
@@ -102,7 +103,8 @@ namespace Overpowered
 
             int money = Bag.Money;
             float visualScale = aim.WeaponScale;
-            carried = Bag.KeepBest(Bag.TakeAll(), Bag.StartCount); // the blast uses all the money; only the best cards come back
+            thrownWith = Bag.TakeAll();
+            carried = Bag.KeepBest(thrownWith, Bag.StartCount); // the blast uses all the money; only the best cards come back (unless it kills)
             inFlight = true;
             ThrownRpc(from, to, money, visualScale);
         }
@@ -176,6 +178,7 @@ namespace Overpowered
                 float dist = away.magnitude;
                 float falloff = Mathf.Lerp(1f, edgeDamage, Mathf.Clamp01(dist / radius));
                 target.TakeDamage(damage * falloff, dist > 0.01f ? away / dist : Vector2.up, OwnerClientId);
+                if (target.IsDead) carried = thrownWith; // an execution: the bag comes back with everything it held
             }
 
             ExplodedRpc(position, money);

@@ -118,7 +118,40 @@ namespace Overpowered
         public void ServerHit()
         {
             if (!Standing || caster == null || !caster.IsServer) return;
-            if (++serverHits >= caster.HitsToBreak) caster.ServerBreak(Id);
+            caster.ServerHit(Id, ++serverHits);
+        }
+
+        private float shakeUntil, flashUntil;
+        private Sprite chip;
+
+        /// <summary>A hammer hit that did not break it yet: it cracks, shakes, flashes and sheds a few stones.</summary>
+        public void ShowHit(Sprite cracked)
+        {
+            if (!landed || ending) return;
+            if (cracked != null) sprite.sprite = cracked;
+            shakeUntil = Time.time + 0.22f;
+            flashUntil = Time.time + 0.08f;
+            AudioManager.Play("mountain", Center, 0.55f, 1.9f, 0.1f);
+            if (chip == null) chip = shadow.sprite;
+            for (int i = 0; i < 6; i++)
+            {
+                var go = new GameObject("Stone", typeof(SpriteRenderer));
+                go.transform.SetParent(SceneContainers.Fx, false);
+                go.transform.position = Center + Random.insideUnitCircle * Radius * 0.7f;
+                go.transform.localScale = Vector3.one * Random.Range(0.12f, 0.22f);
+                var sr = go.GetComponent<SpriteRenderer>();
+                sr.sprite = chip;
+                sr.color = new Color(0.55f, 0.52f, 0.5f);
+                sr.sortingOrder = 13;
+                go.AddComponent<FlyingStone>().Begin(Random.insideUnitCircle.normalized * Random.Range(1.5f, 3f) + Vector2.up * 2f);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!landed || ending) return;
+            sprite.transform.localPosition = Time.time < shakeUntil ? (Vector3)(Random.insideUnitCircle * 0.08f) : Vector3.zero;
+            sprite.color = Time.time < flashUntil ? new Color(1.6f, 1.6f, 1.6f) : Color.white;
         }
 
         /// <summary>It crumbles now: no longer solid, and it fades out quickly.</summary>
@@ -167,6 +200,25 @@ namespace Overpowered
             float off2 = toCenter.sqrMagnitude - along * along; // squared distance of the line from the center
             float half = Mathf.Sqrt(Mathf.Max(0f, Radius * Radius - off2));
             return pos + dir * (along + half + clearance);
+        }
+    }
+
+    /// <summary>A stone chip knocked off a mountain: flies out, falls and fades.</summary>
+    public class FlyingStone : MonoBehaviour
+    {
+        private Vector2 velocity;
+        private float born;
+        private SpriteRenderer sr;
+
+        public void Begin(Vector2 v) { velocity = v; born = Time.time; sr = GetComponent<SpriteRenderer>(); }
+
+        private void Update()
+        {
+            float age = Time.time - born;
+            velocity += Vector2.down * 9f * Time.deltaTime;
+            transform.position += (Vector3)(velocity * Time.deltaTime);
+            var c = sr.color; c.a = Mathf.Clamp01(1f - age / 0.45f); sr.color = c;
+            if (age > 0.45f) Destroy(gameObject);
         }
     }
 }

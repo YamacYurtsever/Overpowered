@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace Overpowered
 {
     /// <summary>Miley's Primary (left click, hold): blow a bubble toward the mouse.</summary>
-    public class BubbleShooter : NetworkBehaviour, ISkillCooldown
+    public class BubbleShooter : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float cooldown = 0.28f;
         [SerializeField] private float speed = 14f;
@@ -52,5 +52,7 @@ namespace Overpowered
             origin = Vector2.ClampMagnitude(origin - (Vector2)transform.position, 1.5f) + (Vector2)transform.position;
             kit.Launch(origin, dir, speed, decel, life);
         }
+
+        public void ResetCooldown() { nextShot = 0f; serverNextShot = 0f; }
     }
 }

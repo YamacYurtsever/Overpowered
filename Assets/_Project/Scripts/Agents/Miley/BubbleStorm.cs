@@ -6,7 +6,7 @@ namespace Overpowered
 {
     /// <summary>Miley's Special (space): bubbles burst out in every direction. No resource, only a cooldown.
     /// It sets up her dash, which then runs through all of them.</summary>
-    public class BubbleStorm : NetworkBehaviour, ISkillCooldown
+    public class BubbleStorm : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float cooldown = 12f;
         [SerializeField] private int count = 20;

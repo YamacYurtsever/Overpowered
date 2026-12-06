@@ -9,7 +9,7 @@ namespace Overpowered
     /// damaging and stunning each enemy it passes through. (The walk-over pickup lives on GroundCard.)
     /// </summary>
     [RequireComponent(typeof(Bag))]
-    public class BagRecall : NetworkBehaviour, ISkillCooldown, ISkillAvailable
+    public class BagRecall : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable
     {
         // A card that lands just after a recall started (one that was still in the air) joins it
         private static readonly System.Collections.Generic.Dictionary<ulong, (BagRecall recall, float at)> recent =
@@ -89,5 +89,7 @@ namespace Overpowered
             AudioManager.Play("recall", transform.position, 0.9f);
             if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(shake);
         }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 }

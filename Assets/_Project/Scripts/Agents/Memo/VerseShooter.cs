@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace Overpowered
 {
     /// <summary>Memo's Primary (left click, hold): a small fan of verses toward the mouse. Shooting ends his invisibility.</summary>
-    public class VerseShooter : NetworkBehaviour, ISkillCooldown
+    public class VerseShooter : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float cooldown = 0.5f;
         [SerializeField] private int count = 3;
@@ -53,5 +53,7 @@ namespace Overpowered
             if (vanish != null) vanish.Break();
             kit.Launch(origin, dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, count, spread, speed, range);
         }
+
+        public void ResetCooldown() { nextShot = 0f; serverNextShot = 0f; }
     }
 }

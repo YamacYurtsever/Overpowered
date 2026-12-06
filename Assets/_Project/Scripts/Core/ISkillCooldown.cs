@@ -6,6 +6,13 @@ namespace Overpowered
         float CooldownDuration { get; }
         float CooldownRemaining { get; }
     }
+
+    /// <summary>A skill whose cooldown is ready again when a match starts. Called on every machine, so both the
+    /// owner's timer (the skill bar, the input) and the server's check are cleared.</summary>
+    public interface IResetCooldown
+    {
+        void ResetCooldown();
+    }
 }
 
 namespace Overpowered

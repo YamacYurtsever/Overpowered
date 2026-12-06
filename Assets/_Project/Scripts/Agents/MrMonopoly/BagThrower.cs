@@ -9,7 +9,7 @@ namespace Overpowered
     /// The owner asks, the server checks (cooldown, stun, bag) and takes the card, then tells everyone to draw the throw.
     /// </summary>
     [RequireComponent(typeof(PlayerAim), typeof(Bag))]
-    public class BagThrower : NetworkBehaviour, ISkillCooldown, ISkillAvailable
+    public class BagThrower : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable
     {
         [SerializeField] private ThrownCard thrownPrefab;
         [SerializeField] private CardSet cardSet;
@@ -85,5 +85,7 @@ namespace Overpowered
         {
             if (announcer != null) announcer.LandedRpc(throwId);
         }
+
+        public void ResetCooldown() { nextThrow = 0f; serverNextThrow = 0f; }
     }
 }

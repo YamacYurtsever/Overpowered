@@ -81,9 +81,18 @@ namespace Overpowered
                 foreach (var r in p.GetComponents<IMatchReset>()) r.ResetForMatch();
                 p.RespawnAtSpawnPoint();
             }
+            ResetCooldownsRpc();
             winner.Value = Health.NoAttacker;
             stateEndsAt.Value = NetworkManager.ServerTime.Time + countdownSeconds;
             state.Value = (byte)MatchState.Countdown;
+        }
+
+        // Every skill is ready when a match starts, on every machine (the owner's timer drives the skill bar and input)
+        [Rpc(SendTo.Everyone)]
+        private void ResetCooldownsRpc()
+        {
+            foreach (var p in NetPlayer.All)
+                foreach (var r in p.GetComponents<IResetCooldown>()) r.ResetCooldown();
         }
 
         // The training dummies are for the lobby only; a real match is players only

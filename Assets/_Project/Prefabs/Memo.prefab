@@ -448,6 +448,9 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   mountainSprite: {fileID: 21300000, guid: 2b8d9d529c0fc40d5959ec443c1d6de8, type: 3}
   circle: {fileID: 21300000, guid: 961c9a5397a6d4b9ab9b13f8efc4db5a, type: 3}
+  crackedSprites:
+  - {fileID: 21300000, guid: 130bbe3f50b3046f6b9ab85ad69ee7cc, type: 3}
+  - {fileID: 21300000, guid: 5fbf1674062df446c8f907e51e68efde, type: 3}
   cooldown: 25
   range: 8
   fallTime: 0.6
@@ -535,7 +538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2039248082
+  GlobalObjectIdHash: 245643948
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

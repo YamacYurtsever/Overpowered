@@ -175,17 +175,23 @@ namespace Overpowered
             }
         }
 
-        // Server: enough hits in a short time and the target cannot hurt Memo for a while (players only)
+        // Server: when a target that is not a player (a training dummy) stops believing; it never attacks, so for it
+        // believing is only the halo, and its hits pause like a player's
+        private readonly System.Collections.Generic.Dictionary<Health, float> dummyBelievesUntil = new System.Collections.Generic.Dictionary<Health, float>();
+
+        // Server: enough hits in a short time and the target cannot hurt Memo for a while
         private void CountHit(Health target)
         {
             var player = target.GetComponent<NetPlayer>();
-            if (player == null || health.IsImmuneTo(player.OwnerClientId)) return; // already believing: hits only count again after
+            if (player != null ? health.IsImmuneTo(player.OwnerClientId)
+                : dummyBelievesUntil.TryGetValue(target, out float until) && Time.time < until) return; // already believing: hits only count again after
             float now = Time.time;
             int count = hits.TryGetValue(target, out var h) && now - h.last <= hitWindow ? h.count + 1 : 1;
             if (count >= hitsForBeliever)
             {
                 hits.Remove(target);
-                health.GrantImmunity(player.OwnerClientId, believerSeconds);
+                if (player != null) health.GrantImmunity(player.OwnerClientId, believerSeconds);
+                else dummyBelievesUntil[target] = Time.time + believerSeconds;
                 BelieverRpc(target.NetworkObject, believerSeconds);
                 return;
             }
@@ -278,6 +284,7 @@ namespace Overpowered
         public void ResetForMatch()
         {
             hits.Clear();
+            dummyBelievesUntil.Clear();
             if (IsServer) ClearedRpc();
         }
 

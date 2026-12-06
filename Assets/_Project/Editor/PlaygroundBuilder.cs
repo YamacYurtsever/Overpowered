@@ -618,6 +618,7 @@ namespace Overpowered.EditorTools
             var caster = root.AddComponent<MountainCaster>();
             Set(caster, "mountainSprite", mountain);
             Set(caster, "circle", LoadFx("Circle.png"));
+            SetArray(caster, "crackedSprites", LoadPixelSprite(MemoArt + "Mountain-Cracked-1.png", 16f), LoadPixelSprite(MemoArt + "Mountain-Cracked-2.png", 16f));
             root.AddComponent<MemoStats>();
 
             return FinishCharacter(c, "memo", pixel,

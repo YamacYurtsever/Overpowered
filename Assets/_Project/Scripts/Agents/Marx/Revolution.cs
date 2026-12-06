@@ -12,7 +12,7 @@ namespace Overpowered
     /// anyone standing in it except him, before it is gone too. Afterwards he builds again from nothing.
     /// Decided on the server; every machine shows it from the tile list (late joiners included).
     /// </summary>
-    public class Revolution : NetworkBehaviour, ISkillCooldown, ISkillAvailable, IMatchReset
+    public class Revolution : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable, IMatchReset
     {
         [SerializeField] private float cooldown = 15f;
         [SerializeField] private float warning = 0.6f;
@@ -174,5 +174,7 @@ namespace Overpowered
         private void ResetCooldownRpc() => readyAt = 0f;
 
         public override void OnNetworkDespawn() { StopAllCoroutines(); running = false; }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 }

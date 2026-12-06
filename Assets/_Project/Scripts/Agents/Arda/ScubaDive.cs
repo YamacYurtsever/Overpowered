@@ -11,7 +11,7 @@ namespace Overpowered
     /// around him. Underwater he swims through walls and players (but stays in the arena), and comes up in the
     /// nearest open spot.
     /// </summary>
-    public class ScubaDive : NetworkBehaviour, ISkillCooldown, IMatchReset
+    public class ScubaDive : NetworkBehaviour, ISkillCooldown, IResetCooldown, IMatchReset
     {
         [SerializeField] private Sprite maskSprite;
         [SerializeField] private Sprite sharkOpen;
@@ -294,6 +294,8 @@ namespace Overpowered
                 if (aim.Weapon != null) aim.Weapon.gameObject.SetActive(true); // death hides the renderer itself, so this is safe
             }
         }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 
     /// <summary>The shark: bursts up with its mouth open, snaps shut, fades.</summary>

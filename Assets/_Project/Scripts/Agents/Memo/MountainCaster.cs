@@ -10,10 +10,12 @@ namespace Overpowered
     /// everyone out, then stands for a while as a solid obstacle that blocks enemy projectiles and carries his verses
     /// through (see VerseKit).
     /// </summary>
-    public class MountainCaster : NetworkBehaviour, ISkillCooldown
+    public class MountainCaster : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private Sprite mountainSprite;
         [SerializeField] private Sprite circle;
+        [Tooltip("The mountain after each hammer hit before it breaks.")]
+        [SerializeField] private Sprite[] crackedSprites = new Sprite[2];
         [SerializeField] private float cooldown = 25f;
         [SerializeField] private float range = 8f;
         [SerializeField] private float fallTime = 0.6f;
@@ -100,13 +102,18 @@ namespace Overpowered
             }
         }
 
-        /// <summary>Server: Marx's hammer broke one of these mountains.</summary>
-        public void ServerBreak(uint id) => BrokenRpc(id);
+        /// <summary>Server: Marx's hammer hit one of these mountains (`hits` so far); it breaks at HitsToBreak.</summary>
+        public void ServerHit(uint id, int hits) => HitRpc(id, (byte)hits);
 
         [Rpc(SendTo.Everyone)]
-        private void BrokenRpc(uint id)
+        private void HitRpc(uint id, byte hits)
         {
-            foreach (var m in mine) if (m != null && m.Id == id) m.Crumble();
+            foreach (var m in mine)
+            {
+                if (m == null || m.Id != id) continue;
+                if (hits >= hitsToBreak) m.Crumble();
+                else m.ShowHit(crackedSprites != null && crackedSprites.Length > 0 ? crackedSprites[Mathf.Clamp(hits - 1, 0, crackedSprites.Length - 1)] : null);
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -114,5 +121,7 @@ namespace Overpowered
             foreach (var m in mine) if (m != null) Destroy(m.gameObject);
             mine.Clear();
         }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 }

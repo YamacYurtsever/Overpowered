@@ -9,7 +9,7 @@ namespace Overpowered
     /// Memo's Secondary (right click): he disappears for a short time. Enemies cannot see him at all (sprite, held item,
     /// outline and health bar are hidden on their machines, through Concealment); he sees himself faded. Attacking or taking damage ends it.
     /// </summary>
-    public class Vanish : NetworkBehaviour, ISkillCooldown
+    public class Vanish : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float duration = 2f;
         [SerializeField] private float cooldown = 8f;

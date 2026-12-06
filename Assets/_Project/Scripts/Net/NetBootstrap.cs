@@ -140,6 +140,11 @@ namespace Overpowered
                 var w = p.GetComponent<SickleHammer>();
                 if (w != null) sb.Append($" momentum={w.Momentum} hammerNext={w.HammerNext}");
             }
+            if (NetPlayer.Local != null)
+            {
+                sb.Append(" || myCooldowns");
+                foreach (var c in NetPlayer.Local.GetComponents<ISkillCooldown>()) sb.Append($" {c.GetType().Name}={c.CooldownRemaining:0.0}");
+            }
             if (MatchManager.Instance != null) sb.Append($" || match={MatchManager.Instance.State} alive={MatchManager.Instance.Alive} winner={MatchManager.Instance.Winner}");
             if (AudioManager.Instance != null) { sb.Append(" || sounds"); foreach (var kv in AudioManager.Instance.PlayCounts) sb.Append($" {kv.Key}={kv.Value}"); }
             Debug.Log(sb.ToString());

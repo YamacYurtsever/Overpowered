@@ -8,7 +8,7 @@ namespace Overpowered
     /// Arda's Special (space): for a while his golf club becomes a huge driver: bigger swings that hit much harder,
     /// and holding Primary spins him in place (see GolfSwing).
     /// </summary>
-    public class DriverClub : NetworkBehaviour, ISkillCooldown, IMatchReset
+    public class DriverClub : NetworkBehaviour, ISkillCooldown, IResetCooldown, IMatchReset
     {
         [SerializeField] private Sprite clubSprite;
         [SerializeField] private Sprite driverSprite;
@@ -89,5 +89,7 @@ namespace Overpowered
             showing = on;
             aim.WeaponRenderer.sprite = on ? driverSprite : clubSprite;
         }
+
+        public void ResetCooldown() { readyAt = 0f; serverReadyAt = 0f; }
     }
 }

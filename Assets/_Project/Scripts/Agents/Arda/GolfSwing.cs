@@ -11,7 +11,7 @@ namespace Overpowered
     /// fly off along the swing, keep their damage and now hurt for Arda.
     /// With the driver (Special) the swing is bigger, and holding the button spins him in place, hitting all around.
     /// </summary>
-    public class GolfSwing : NetworkBehaviour, ISkillCooldown, ISkillAvailable
+    public class GolfSwing : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable
     {
         [SerializeField] private Sprite swooshSprite;
         [SerializeField] private Sprite ringSprite;
@@ -253,5 +253,7 @@ namespace Overpowered
         }
 
         public override void OnNetworkDespawn() { if (IsOwner && move != null) move.SpeedMultiplier = 1f; }
+
+        public void ResetCooldown() { nextSwing = 0f; serverNextSwing = 0f; }
     }
 }
