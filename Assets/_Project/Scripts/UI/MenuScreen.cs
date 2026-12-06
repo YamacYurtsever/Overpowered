@@ -66,7 +66,7 @@ namespace Overpowered
         {
             if (root == null || !root.activeSelf) return;
             ref string field = ref (focus == 0 ? ref nameValue : ref addressValue);
-            if (c == '\b') { if (field.Length > 0) field = field.Substring(0, field.Length - 1); }
+            if (c == '\b' || c == (char)127) { if (field.Length > 0) field = field.Substring(0, field.Length - 1); }
             else if (c == '\t') focus = 1 - focus;
             else if (c >= 32 && c < 127 && field.Length < (focus == 0 ? 12 : 40)) field += c;
         }
