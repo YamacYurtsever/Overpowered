@@ -90,7 +90,7 @@ namespace Overpowered
 
             bool want = held && DriverOn && Time.time - heldSince >= cooldown; // keep holding after a driver swing and he spins
             if (want != wantSpin) { wantSpin = want; SpinRpc(want); }
-            move.SpeedMultiplier = spinning.Value ? spinSpeedFactor : 1f;
+            move.SpeedMultiplier = (spinning.Value ? spinSpeedFactor : 1f) * (dive != null ? dive.SpeedFactor : 1f);
 
             if (held && !wantSpin && !spinning.Value && Time.time >= nextSwing)
             {

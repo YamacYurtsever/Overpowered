@@ -23,6 +23,8 @@ namespace Overpowered
         [SerializeField] private float cooldown = 9f;
         [SerializeField] private float biteRadius = 1.5f;
         [SerializeField] private float biteDamage = 25f;
+        [Tooltip("He swims faster than he walks.")]
+        [SerializeField] private float swimSpeed = 1.4f;
 
         private static readonly Color Underwater = new Color(0.42f, 0.58f, 0.78f);
 
@@ -41,6 +43,9 @@ namespace Overpowered
         private readonly System.Collections.Generic.HashSet<Health> hitOnce = new System.Collections.Generic.HashSet<Health>();
 
         public bool Diving => diving.Value;
+        /// <summary>His speed multiplier right now (applied by GolfSwing, which also owns the spin slowdown).</summary>
+        public float SpeedFactor => diving.Value ? swimSpeed : 1f;
+        public float SwimSpeed => swimSpeed;
         public float CooldownDuration => cooldown;
         public float CooldownRemaining => diving.Value ? 0f : Mathf.Max(0f, readyAt - Time.time);
         public float MaxDuration => maxDuration;
