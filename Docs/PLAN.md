@@ -49,6 +49,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M7 Miley and character select | Done |
 | M8 Map design | Future |
 | M9 Memo (third agent) | Done |
+| M10 Arda (fourth agent, first melee) | Designed, not built |
 
 ---
 
@@ -212,6 +213,36 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
+**M10: Arda (the fourth agent, the first melee one).** A golfer who hits fast up close, hides underwater and comes back as a shark, and can swap his club for a huge driver. Done when he plays over the network as well as the other three and shows in the picker and the Tab panel.
+- 10.1 Spec and art: Arda, his golf club, the scuba mask, the shark, the driver, three icons.
+- 10.2 Primary: the golf swing (melee arc in front of him).
+- 10.3 Secondary: the dive and the shark bite.
+- 10.4 Special: the driver, and holding Primary to spin.
+- 10.5 Sounds, stats panel, network test.
+
+*Design (from the notes):*
+- **Primary: golf club (click).** A fast melee swing in an arc toward the mouse. Hits everyone in the arc once per swing. Melee means a hit is checked the moment of the swing on the server, with no projectile.
+- **Secondary: scuba dive.** He puts on a scuba mask and dives: untargetable, but still visible to everyone, drawn darker (unlike Memo's vanish, he can be seen and followed). When he comes up, he comes up as a **shark** and bites everyone around the spot where he surfaces.
+- **Special: the driver.** For a while his club becomes a thick driver, much larger: longer reach and much more damage. While it is active he can **hold Primary** to keep swinging it around himself in a full circle, spinning in place for as long as he holds (like Garen's spin in League of Legends). Letting go stops the spin.
+
+*Starting numbers (my proposal, to change freely):*
+
+| | Value |
+|---|---|
+| Health, speed | 140, 5.5 |
+| Golf swing | every 0.35 s, a 100° arc, reach 1.6, 9 damage, a little knockback |
+| Dive | up to 2.5 s, 9 s cooldown, moves at normal speed underwater, cannot attack while under |
+| Shark bite | radius 1.5 around where he surfaces, 25 damage, knockback away from him |
+| Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
+| Driver spin (hold Primary) | a full circle every 0.4 s, 12 damage per turn to each enemy in reach, 70% speed while spinning |
+
+*Open questions:*
+- Dive: does he surface by pressing Secondary again (early), or only when the time runs out? Proposal: either.
+- Can the spin be stopped by a stun (Mr. Monopoly's recall)? Proposal: yes, a stun ends it.
+- Does the swing or the spin knock projectiles away (cards, bubbles, verses)? Proposal: no, at least at first.
+- Do his swings hit through Memo's mountain? Proposal: no, a swing is blocked by walls and mountains between him and the target.
+- Is a darker sprite enough to read "can't be hurt", or should there be bubbles or a water ripple under him while diving? Proposal: a small ripple too.
+
 ---
 
 ## 7. Future goals
@@ -227,7 +258,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents** (primary, secondary, special ideas). Memo has moved to M9.
+**More agents** (primary, secondary, special ideas). Memo was M9, Arda is M10.
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
