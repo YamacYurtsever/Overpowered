@@ -230,10 +230,24 @@ The arena is still the M1 test room: one rectangle with two walls. Give matches 
 - **Steps:** 8.1 a map format (built by a script or drawn with a Tilemap, see the 2D tile tools), with spawn points and bounds as data. 8.2 two or three maps. 8.3 a map choice for the host in the lobby. 8.4 playtest both agents on each.
 - **Watch:** Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
-### After M5 (backlog)
+### Future goals (not scheduled)
+Things we know we want but are not doing yet. None of them block playing with friends.
+
+**Online play**
+- **Relay.** Lets friends join without port forwarding or a VPN. Uses Unity Relay, which needs a linked Unity Cloud project and swapping the transport's direct IP connection for a join code. Until then, play over the same network, a VPN such as Tailscale, or by forwarding UDP 7777 on the host's router.
+- **Client prediction and reconciliation.** Today everything other than movement waits for the server, so a client sees its own throw, bubble or special after the round trip. Goal: the owner's machine shows its own actions immediately and corrects itself if the server disagrees.
+  - Mr. Monopoly: show your own thrown card at once, and reconcile its id and hit result with the server's.
+  - Miley: show your own bubble at once, and reconcile it with the server's id and hits. The dash already runs from the server's route, so it needs a decision on starting the owner's flight early.
+  - Also covers the known gaps: a recalled card that lands mid-flight can differ slightly per machine, and the old `Time.time` cooldowns are per machine.
+  - Do this after playtests with real ping show how much it hurts, and measure with the `-lag` and `-loss` options.
+- Windows and Linux builds, a signed and notarized Mac app so friends do not need to right-click to open it, and a dedicated server (the host would no longer be a player).
+
+**Game**
 - **More agents.** After Miley, the others are listed under future agents below.
-- **Internet play without port forwarding.** Needs Unity Relay, which needs a linked Unity Cloud project.
-- Not planned for now: protection against cheating (each player controls their own movement).
+- **Map design** is M8 above.
+
+**Not planned for now**
+- Protection against cheating (each player controls their own movement).
 
 ---
 
