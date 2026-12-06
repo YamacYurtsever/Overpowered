@@ -2,7 +2,8 @@
     "name": "Overpowered.Editor",
     "rootNamespace": "Overpowered.EditorTools",
     "references": [
-        "Overpowered"
+        "Overpowered",
+        "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [
         "Editor"

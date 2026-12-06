@@ -26,14 +26,24 @@ namespace Overpowered
 
         private void Start() => cam = Camera.main;
 
+        /// <summary>True for another player's copy: the direction comes from the network instead of the mouse.</summary>
+        public bool Remote { get; set; }
+
+        public void SetRemoteAim(Vector2 dir)
+        {
+            if (dir.sqrMagnitude > 0.0001f) AimDirection = dir.normalized;
+        }
+
         private void Update()
         {
-            if (cam == null || Mouse.current == null) return;
-
-            Vector2 mouse = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             Vector2 center = (Vector2)transform.position + orbitCenterOffset;
-            Vector2 dir = mouse - center;
-            if (dir.sqrMagnitude > 0.0001f) AimDirection = dir.normalized;
+            if (!Remote)
+            {
+                if (cam == null || Mouse.current == null) return;
+                Vector2 mouse = cam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+                Vector2 dir = mouse - center;
+                if (dir.sqrMagnitude > 0.0001f) AimDirection = dir.normalized;
+            }
 
             bool faceLeft = AimDirection.x < 0f;
             if (body != null) body.flipX = faceLeft;

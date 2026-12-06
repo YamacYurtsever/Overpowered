@@ -46,7 +46,7 @@ namespace Overpowered.EditorTools
             cam.backgroundColor = new Color(0.08f, 0.09f, 0.12f);
             camGo.transform.position = new Vector3(0, 0, -10f);
             camGo.AddComponent<AudioListener>();
-            var rig = camGo.AddComponent<CameraRig>();
+            camGo.AddComponent<CameraRig>();
 
             var environment = new GameObject("Environment").transform;
             environment.gameObject.AddComponent<Arena>(); // walkable area (default matches the border walls)
@@ -73,15 +73,12 @@ namespace Overpowered.EditorTools
             MakeWall(walls.transform, pixel, wallTile, new Vector2(4f, 2f), new Vector2(1.5f, 4f));
             MakeWall(walls.transform, pixel, wallTile, new Vector2(-6f, -3f), new Vector2(4f, 1.5f));
 
-            // Player + dummies
-            var p = (GameObject)PrefabUtility.InstantiatePrefab(player);
-            p.transform.SetParent(characters);
-            p.transform.position = Vector3.zero;
-            rig.SetTarget(p.transform);
-            // serialized target so it survives edit-time
-            var so = new SerializedObject(rig);
-            so.FindProperty("target").objectReferenceValue = p.transform;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            // Networking: the player is spawned by the NetworkManager when someone hosts or joins
+            var nmGo = new GameObject("Network Manager");
+            var nm = nmGo.AddComponent<Unity.Netcode.NetworkManager>();
+            var utp = nmGo.AddComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
+            nm.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = utp, PlayerPrefab = player };
+            nmGo.AddComponent<NetBootstrap>();
 
             // Skill bar (bottom of the screen)
             var hud = new GameObject("HUD");
@@ -99,13 +96,11 @@ namespace Overpowered.EditorTools
             slotsProp.arraySize = 3;
             string[] keys = { "LMB", "RMB", "SPACE" };
             Sprite[] icons = { LoadIcon("Primary"), LoadIcon("Secondary"), LoadIcon("Special") };
-            Object[] sources = { p.GetComponent<BagThrower>(), p.GetComponent<BagRecall>(), p.GetComponent<BagSpecial>() };
             for (int i = 0; i < 3; i++)
             {
                 var slot = slotsProp.GetArrayElementAtIndex(i);
                 slot.FindPropertyRelative("key").stringValue = keys[i];
                 slot.FindPropertyRelative("icon").objectReferenceValue = icons[i];
-                slot.FindPropertyRelative("source").objectReferenceValue = sources[i];
             }
             barSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -417,6 +412,18 @@ namespace Overpowered.EditorTools
             Set(death, "visualRoot", root.transform);
             var rs = root.AddComponent<Respawner>();
             SetFloat(rs, "delay", 2f);
+
+            // Networking: the owner moves its own player, everyone else sees an interpolated puppet
+            root.AddComponent<Unity.Netcode.NetworkObject>();
+            var nt = root.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+            nt.AuthorityMode = Unity.Netcode.Components.NetworkTransform.AuthorityModes.Owner;
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.SyncRotAngleX = nt.SyncRotAngleY = nt.SyncRotAngleZ = false;
+            nt.SyncPositionZ = false;
+            nt.Interpolate = true;
+            var net = root.AddComponent<NetPlayer>();
+            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial, debugHud, rs);
+            Set(net, "animator", anim);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Player.prefab");
             Object.DestroyImmediate(root);

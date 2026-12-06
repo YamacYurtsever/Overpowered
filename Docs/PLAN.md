@@ -115,14 +115,14 @@ Turn the offline kit into a networked one with NGO. **Done when:** a host and on
 
 | Sub | Goal | Done when |
 |---|---|---|
-| 3.0 | **Spike and setup.** Install NGO's companion tooling (Multiplayer Play Mode), add a NetworkManager with Unity Transport, a temporary Host / Join screen, and a networked player prefab with owner-authoritative movement | Two Editor instances connect and each sees the other walk around. This is also the old M0 "two editors connect" check |
-| 3.1 | **Ownership and per-player wiring.** Input, camera, skill bar and HUD bind only to the local player. Replicate aim direction so remote players flip and swing their bag correctly. Spawn points. The animator is driven from movement | Two players each control only their own character, and each camera follows its own player |
+| 3.0 ✅ | **Spike and setup.** Install NGO's companion tooling (Multiplayer Play Mode), add a NetworkManager with Unity Transport, a temporary Host / Join screen, and a networked player prefab with owner-authoritative movement | Two Editor instances connect and each sees the other walk around. This is also the old M0 "two editors connect" check |
+| 3.1 ✅ | **Ownership and per-player wiring.** Input, camera, skill bar and HUD bind only to the local player. Replicate aim direction so remote players flip and swing their bag correctly. Spawn points. The animator is driven from movement | Two players each control only their own character, and each camera follows its own player |
 | 3.2 | **Health and combat authority.** `Health` becomes server-authoritative (replicated health, death and revive). Hit feedback plays on every client. The owner applies knockback and stun when told by the server. Dummies become server-spawned | Damage dealt on the host shows on the client and the other way around. A kill and respawn work for both |
 | 3.3 | **Bag state and Primary.** The server owns the bag (queue, money, has-bag). The owner is told count and next card, and everyone sees money so the bag scales. Throw is a request the server validates (cooldown, stun, card available), then a replicated throw event. The server resolves the hit, damage and duplicate | A client throws cards and hits the host with correct damage, and both see the same cards land |
 | 3.4 | **Ground cards.** The server owns the list of cards on the floor and replicates it (a network list of id, value and position), so late joiners get the full state. Clients draw them. Pickup is decided by the server | Both players see identical cards on the floor. A pickup removes the card for both, and a late joiner sees the existing cards |
 | 3.5 | **Recall.** A request the server validates, then a replicated start event. The server runs the authoritative flight, hits, stun and arrival. Clients animate toward the owner's current position | A recall by either player pulls every card back, damages and stuns the other player, and the bags end up with the right contents |
 | 3.6 | **Special.** A request with the target point. The server snapshots and removes the bag, replicates the thrown bag and blast (position, radius, money), applies damage, and tracks the dropped bag and its return timer, including walk-over pickup | The Special explodes at the same place for everyone, damages the other player once, and the bag comes back with its contents |
-| 3.7 | **Robustness.** Disconnect and reconnect, a player leaving mid-fight, a late join with cards and dropped bags on the floor, and a safety cap on floor cards. Test with simulated latency, jitter and packet loss | The done-when conditions hold at 100 to 150 ms with 5% loss, and a 4-player test stays smooth |
+| 3.7 | **Robustness.** Disconnect and reconnect, a player leaving mid-fight, a late join with cards and dropped bags on the floor, with no cap on floor cards (by design). Test with simulated latency, jitter and packet loss | The done-when conditions hold at 100 to 150 ms with 5% loss, and a 4-player test stays smooth |
 
 **What has to change in the existing code**
 - Single-player assumptions to remove: input read straight from the keyboard and mouse in `PlayerController`, `PlayerAim`, `BagThrower`, `BagRecall` and `BagSpecial`, `Camera.main` in `PlayerAim` and `BagSpecial`, and `DebugHud` searching for the canvas. `SkillBar` and `CameraRig` are wired to one player in the scene builder.
@@ -130,7 +130,7 @@ Turn the offline kit into a networked one with NGO. **Done when:** a host and on
 - The scene builder must generate the networked prefabs, register them with the NetworkManager, and add the Host / Join screen.
 
 **Risks**
-- **Unbounded duplication** means the floor can hold hundreds of cards. Replicating them is the biggest bandwidth question. The plan is a delta-updating network list with a high safety cap, measured in 3.4 and 3.7.
+- **Unbounded duplication** means the floor can hold hundreds of cards. Replicating them is the biggest bandwidth question. There is deliberately no cap. The plan is a delta-updating network list, measured in 3.4 and 3.7, and we optimize replication rather than limit cards.
 - **Recall desync.** The owner keeps moving while cards fly, so client animation will differ slightly from the server. That's acceptable, since only the server's hits and arrivals count.
 - **Throw latency.** Without prediction, a throw would lag by the round trip. The local cosmetic prediction in 3.3 covers it.
 - **Cheating** on owner-authoritative movement is accepted for now.
@@ -151,7 +151,7 @@ Damage constant, slowdown curve, ranges, cooldowns, juice.
 
 ## Risks and open questions
 
-- **Unbounded duplication:** Ground cards can grow without limit. Track a debug counter from 2.1. A safety cap (set high) may be needed in M3 if replication gets heavy.
+- **Unbounded duplication:** Ground cards can grow without limit. Track a debug counter from 2.1. Decision: no cap, even in M3. Optimize replication instead.
 - **Networking scope:** The multiplayer path isn't proven until M3. An optional bare-bones two-player test could be pulled forward to just after M1.
 - **Real people and trademarks:** Mr. Monopoly is a Hasbro trademark. Carl Marx and Muhammad (later agents) are real people, and depicting Muhammad in particular can cause serious backlash or platform rejection. Consider original characters if this will be published.
 - **Open design items:** match size and length, shrinking zone, map pickups, and how Specials charge are not decided yet.

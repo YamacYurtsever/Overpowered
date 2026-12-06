@@ -41,6 +41,14 @@ namespace Overpowered
         private static readonly Color ReadyFrame = new Color(0.95f, 0.85f, 0.35f);
         private static readonly Color CoolingFrame = new Color(0.30f, 0.30f, 0.36f);
 
+        /// <summary>Points the slots at a player's skills (called when the local player spawns).</summary>
+        public void Bind(params MonoBehaviour[] sources)
+        {
+            if (views == null) return;
+            for (int i = 0; i < views.Length && i < sources.Length; i++)
+                views[i].source = sources[i] as ISkillCooldown;
+        }
+
         private void Awake()
         {
             if (slots == null || slots.Length == 0) return; // nothing configured yet

@@ -1,0 +1,65 @@
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+
+namespace Overpowered
+{
+    /// <summary>
+    /// Temporary Host / Join screen (a real menu comes later). Command line: -host, or -join &lt;ip&gt;, to skip the buttons.
+    /// </summary>
+    public class NetBootstrap : MonoBehaviour
+    {
+        [SerializeField] private ushort port = 7777;
+
+        private string address = "127.0.0.1";
+
+        private void Start()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "-host") StartHost();
+                else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : address);
+            }
+        }
+
+        private void StartHost()
+        {
+            Configure("0.0.0.0");
+            NetworkManager.Singleton.StartHost();
+        }
+
+        private void StartClient(string ip)
+        {
+            Configure(ip);
+            NetworkManager.Singleton.StartClient();
+        }
+
+        private void Configure(string ip)
+        {
+            var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            utp.SetConnectionData(ip, port, "0.0.0.0");
+        }
+
+        private void OnGUI()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null) return;
+
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 540f));
+            if (nm.IsListening)
+            {
+                string role = nm.IsHost ? "HOST" : "CLIENT";
+                GUI.Label(new Rect(8, 120, 300, 20), $"{role}  players: {nm.ConnectedClientsIds.Count}");
+                if (GUI.Button(new Rect(8, 142, 90, 22), "Disconnect")) nm.Shutdown();
+                return;
+            }
+
+            GUILayout.BeginArea(new Rect(240, 180, 160, 140), GUI.skin.box);
+            if (GUILayout.Button("Host")) StartHost();
+            address = GUILayout.TextField(address);
+            if (GUILayout.Button("Join")) StartClient(address);
+            GUILayout.EndArea();
+        }
+    }
+}

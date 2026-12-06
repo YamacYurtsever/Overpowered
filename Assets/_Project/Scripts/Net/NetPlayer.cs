@@ -1,0 +1,73 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Overpowered
+{
+    /// <summary>
+    /// Per-player network wiring. The owning client moves its own player (owner-authoritative transform).
+    /// Everyone else sees a puppet: no input, no physics, just interpolated position.
+    /// </summary>
+    public class NetPlayer : NetworkBehaviour
+    {
+        public static NetPlayer Local { get; private set; }
+
+        [Tooltip("Components that read local input or only make sense for the owner. Disabled on remote copies.")]
+        [SerializeField] private Behaviour[] ownerOnly;
+        [SerializeField] private Animator animator;
+
+        private static readonly Vector2[] SpawnPoints =
+        {
+            new Vector2(-10f, -6f), new Vector2(10f, 6f), new Vector2(-10f, 6f), new Vector2(10f, -6f),
+        };
+
+        // The owner writes its aim direction, everyone else reads it to flip the body and swing the bag
+        private readonly NetworkVariable<Vector2> aim = new NetworkVariable<Vector2>(
+            Vector2.right, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        private PlayerAim playerAim;
+        private Vector3 lastPos;
+
+        public override void OnNetworkSpawn()
+        {
+            var rb = GetComponent<Rigidbody2D>();
+            playerAim = GetComponent<PlayerAim>();
+            playerAim.Remote = !IsOwner;
+            foreach (var b in ownerOnly) if (b != null) b.enabled = IsOwner;
+
+            if (IsOwner)
+            {
+                Local = this;
+                int slot = (int)(OwnerClientId % (ulong)SpawnPoints.Length);
+                transform.position = SpawnPoints[slot];
+                if (CameraRig.Instance != null) CameraRig.Instance.SetTarget(transform);
+                var bar = FindAnyObjectByType<SkillBar>();
+                if (bar != null) bar.Bind(GetComponent<BagThrower>(), GetComponent<BagRecall>(), GetComponent<BagSpecial>());
+            }
+            else
+            {
+                rb.simulated = false; // the owner's physics decides where this player is
+            }
+            lastPos = transform.position;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (Local == this) Local = null;
+        }
+
+        private void Update()
+        {
+            if (IsOwner)
+            {
+                if (aim.Value != playerAim.AimDirection) aim.Value = playerAim.AimDirection;
+                return;
+            }
+            playerAim.SetRemoteAim(aim.Value);
+            if (animator == null) return;
+            // Remote players: drive the run animation from how far they moved.
+            float speed = ((transform.position - lastPos) / Mathf.Max(Time.deltaTime, 0.0001f)).magnitude;
+            animator.SetFloat("speed", speed > 0.2f ? 1f : 0f);
+            lastPos = transform.position;
+        }
+    }
+}
