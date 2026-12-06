@@ -7,7 +7,7 @@ namespace Overpowered
 {
     /// <summary>
     /// Memo's Secondary (right click): he disappears for a short time. Enemies cannot see him at all (sprite, held item,
-    /// outline and health bar are hidden on their machines); he sees himself faded. Attacking or taking damage ends it.
+    /// outline and health bar are hidden on their machines, through Concealment); he sees himself faded. Attacking or taking damage ends it.
     /// </summary>
     public class Vanish : NetworkBehaviour, ISkillCooldown
     {
@@ -19,7 +19,7 @@ namespace Overpowered
         private PlayerAim aim;
         private StatusEffects status;
         private float readyAt, serverReadyAt, serverEndsAt;
-        private readonly List<Renderer> hidden = new List<Renderer>();
+        private Concealment concealment;
         private bool fadedSelf;
 
         public bool Invisible => invisible.Value;
@@ -32,6 +32,7 @@ namespace Overpowered
             health = GetComponent<Health>();
             aim = GetComponent<PlayerAim>();
             status = GetComponent<StatusEffects>();
+            concealment = GetComponent<Concealment>();
         }
 
         public override void OnNetworkSpawn()
@@ -46,7 +47,7 @@ namespace Overpowered
 
         private void OnDamaged(float damage, Vector2 dir) => Break();
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
 
         private void Update()
         {
@@ -88,16 +89,7 @@ namespace Overpowered
                 return;
             }
 
-            if (on && hidden.Count == 0)
-            {
-                foreach (var r in GetComponentsInChildren<Renderer>())
-                    if (r.enabled) { r.enabled = false; hidden.Add(r); }
-            }
-            else if (!on && hidden.Count > 0 && !health.IsDead) // if he died hidden, everything comes back when he respawns
-            {
-                foreach (var r in hidden) if (r != null) r.enabled = true;
-                hidden.Clear();
-            }
+            if (concealment != null) concealment.Set(Concealment.Vanish, on);
         }
 
         private void SetAlpha(float a)

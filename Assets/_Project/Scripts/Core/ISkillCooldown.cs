@@ -16,4 +16,12 @@ namespace Overpowered
     {
         bool Available { get; }
     }
+
+    /// <summary>A skill with charges (Marx's tiles). The skill bar shows how many are left and the time to the next
+    /// one; the skill is only unusable while none are left.</summary>
+    public interface ISkillCharges
+    {
+        int Charges { get; }
+        int MaxCharges { get; }
+    }
 }

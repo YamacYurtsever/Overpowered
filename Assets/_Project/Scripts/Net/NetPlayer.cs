@@ -212,6 +212,7 @@ namespace Overpowered
             {
                 GetComponent<Health>().Died -= OnDied;
                 if (CardWorld.Instance != null && CardWorld.Instance.IsSpawned) CardWorld.Instance.RemoveOwnedBy(OwnerClientId);
+                if (TileWorld.Instance != null && TileWorld.Instance.IsSpawned) TileWorld.Instance.RemoveOwnedBy(OwnerClientId); // a Marx who leaves or changes agent takes his tiles
             }
             if (Local == this) Local = null;
         }

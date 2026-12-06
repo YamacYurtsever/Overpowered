@@ -11,6 +11,10 @@ namespace Overpowered
         private float slowUntil, slowFactor = 1f;
 
         public bool IsStunned => Time.time < stunUntil;
+        /// <summary>True while riding one of Marx's carts (set on every machine by CartRider). Riders cannot use abilities.</summary>
+        public bool Riding { get; set; }
+        /// <summary>Skills check this: stunned or riding.</summary>
+        public bool NoAbilities => IsStunned || Riding;
         public bool IsSlowed => Time.time < slowUntil;
         /// <summary>1 normally, less while slowed. Movement multiplies its speed by this.</summary>
         public float SpeedFactor => IsSlowed ? slowFactor : 1f;

@@ -47,7 +47,7 @@ namespace Overpowered
         private void Update()
         {
             if (!IsOwner || MatchManager.Locked || InputGate.Blocked || Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextThrow) return;
-            if (status != null && status.IsStunned) return;
+            if (status != null && status.NoAbilities) return;
             if (!bag.HasBag || bag.Count == 0) return;
 
             nextThrow = Time.time + cooldown;
@@ -57,7 +57,7 @@ namespace Overpowered
         [Rpc(SendTo.Server)]
         private void ThrowRpc(Vector2 dir, Vector2 origin)
         {
-            if (health.IsDead || MatchManager.Locked || (status != null && status.IsStunned) || !bag.HasBag) return;
+            if (health.IsDead || MatchManager.Locked || (status != null && status.NoAbilities) || !bag.HasBag) return;
             if (Time.time < serverNextThrow - cooldownTolerance) return;
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             origin = Vector2.ClampMagnitude(origin - (Vector2)transform.position, 2f) + (Vector2)transform.position; // cannot throw from across the map

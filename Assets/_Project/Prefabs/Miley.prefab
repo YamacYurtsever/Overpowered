@@ -18,6 +18,9 @@ GameObject:
   - component: {fileID: 1251099858336031931}
   - component: {fileID: 3004700138712825396}
   - component: {fileID: 4559062089419353471}
+  - component: {fileID: 8649839010931509389}
+  - component: {fileID: 123138153576022951}
+  - component: {fileID: 2676555207889148686}
   - component: {fileID: 284131618272625831}
   - component: {fileID: 512372345131924455}
   - component: {fileID: 6929630487610762088}
@@ -220,6 +223,46 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   shakeScale: 0.06
   maxShakePerHit: 0.25
+--- !u!114 &8649839010931509389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2405367913624273684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac5a098fc2872444c82785cddd59ea03, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.Concealment
+--- !u!114 &123138153576022951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2405367913624273684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8582eebdc6b26422199b91f7968a05a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.Displacement
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2676555207889148686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2405367913624273684}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 741a9f826b9104ca19b08c550e45a10f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.CartRider
+  ShowTopMostFoldoutHeaderGroup: 1
+  cartSprite: {fileID: 21300000, guid: c9476a20da07f44a7a7d47d76888b512, type: 3}
+  speed: 12
 --- !u!114 &284131618272625831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -376,7 +419,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1142979395
+  GlobalObjectIdHash: 774373643
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

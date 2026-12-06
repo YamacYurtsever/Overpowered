@@ -141,3 +141,35 @@ MonoBehaviour:
     health: 140
     speed: 5.5
     accent: {r: 0.56, g: 0.82, b: 0.96, a: 1}
+  - id: marx
+    displayName: MARX
+    tagline: WHAT'S YOURS IS EVERYONE'S
+    prefab: {fileID: 7179820068947860654, guid: 35046f4d9dc3641f9a87f8635578471c, type: 3}
+    idle:
+    - {fileID: 21300000, guid: d98521994398b4b2fac3537a671200b3, type: 3}
+    - {fileID: 21300000, guid: ac492293095204b8586f4da8a3f66c15, type: 3}
+    run:
+    - {fileID: 21300000, guid: 225eb460d90ae493db980107401634fe, type: 3}
+    - {fileID: 21300000, guid: 8e1a98fa8af724b3d97c1c9ead53684e, type: 3}
+    - {fileID: 21300000, guid: 3ee5a48147cba4bfdb049eb633d99d52, type: 3}
+    icons:
+    - {fileID: 21300000, guid: 437928392786f48e19a07ac7ed7bc878, type: 3}
+    - {fileID: 21300000, guid: 946d549cbd58942989da7206ffada2d0, type: 3}
+    - {fileID: 21300000, guid: 29d6edd610b0744ba8aa44508494289c, type: 3}
+    skillNames:
+    - SICKLE AND HAMMER
+    - FIELDS AND TRACKS
+    - THE REVOLUTION
+    skillText:
+    - 'PULL, THEN PUSH.
+
+      HITS SPEED YOU UP'
+    - 'HIDE IN FIELDS.
+
+      RIDE THE TRACKS'
+    - 'TRACKS EXPLODE.
+
+      FIELDS BURN'
+    health: 160
+    speed: 5.5
+    accent: {r: 0.88, g: 0.35, b: 0.29, a: 1}

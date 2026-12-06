@@ -50,7 +50,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M8 Map design | Future |
 | M9 Memo (third agent) | Done |
 | M10 Arda (fourth agent, first melee) | Done |
-| M11 Marx (fifth agent, builds the map) | Designed, not built |
+| M11 Marx (fifth agent, builds the map) | Done (not playtested by hand) |
 
 ---
 
@@ -60,9 +60,9 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - **Movement:** owner-authoritative. Each client moves its own player and everyone else sees an interpolated copy. It feels instant and needs no prediction code, but a modified client could cheat. That is accepted for now.
 - **Events, not objects:** cards, bubbles, thrown bags and bills are never one NetworkObject each. The server sends a small event (origin, direction, start time, owner) and every machine simulates the flight locally. The server alone decides hits.
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
-- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, and immunity to one attacker (Memo's believers).
+- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, immunity to one attacker (Memo's believers), and riding (no abilities). Every agent can also be hidden (`Concealment`: vanish, bushes), pulled or pushed (`Displacement`) and ride carts (`CartRider`).
 - **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode.
-- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
+- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda, marx), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
 ---
 
@@ -75,7 +75,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - In the lobby you can move, fight dummies and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
-- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140). Dummies have 100.
+- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140, Marx 160). Dummies have 100. A new match also clears Marx's tiles.
 
 **Choosing an agent:** on the start screen, or with **C** in the lobby or after a match. The picker shows a card per agent with an animated portrait, stats and the three skills. Changing agent in the lobby swaps your character and keeps your name, color and position.
 
@@ -199,6 +199,40 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
 
+### Marx (health 160, speed 5.5)
+
+Weapon: a sickle and a hammer. The first agent who builds the map: crop fields to hide in and train tracks to ride, which everyone can use, until his Special burns the fields and blows up the tracks.
+
+**Passive: momentum.** Each attack that hits gives a stack; each stack makes him attack faster, up to a cap. After a short pause without a hit, the stacks fade one at a time.
+
+**Primary: sickle and hammer (hold).** His attacks alternate, so every pull is followed by a push. The weapon in his hand is the one that comes next. Both are checked on the server the moment he attacks, and neither deflects projectiles.
+- **Sickle:** a thrust straight forward and back. Everyone along it is hit and dragged in with the sickle to just in front of him. It does not reach through walls or mountains.
+- **Hammer:** a melee arc that hits and knocks everyone in it away.
+
+**Secondary: tiles (hold).** The arena is a grid of 1 by 1 cells. Holding it lays a tile on each new cell he walks onto: a **crop field** if his next attack is the sickle, a **train track** if it is the hammer (attack once, even at nothing, to switch). Each tile uses a **charge**: 5 charges, one comes back every 3 s, so an empty set takes 5 rounds to refill. Tiles do not expire.
+- Never on a cell that has a tile, outside the arena, in a wall or on a standing mountain. A track that would close a loop is not placed, so every line has ends.
+- **Crop fields are bushes.** Touching fields (4 directions) form one bush. Players in a bush are hidden from everyone outside it (sprite, held item, outline, health bar, halo, dive pool); everyone in the same bush sees each other. Swings and projectiles stay visible. Dead players and spectators see everyone.
+- **Tracks** draw themselves from their neighbours (straight, corner, T, cross, end). **Riding:** stepping onto an end from off the tracks puts a cart under you and carries you along the line to another end; at a junction it turns toward your cursor. Anyone can ride, enemies included; the middle of a line is plain ground. A hit, a pull or a push knocks you off, a gap stops the cart, and riders cannot use abilities. A diving Arda or a dashing Miley cannot board.
+- **Tiles never block anything.**
+
+**Special: the revolution.** His fields catch fire at once (no warning). His tracks flash a 0.6 s warning, then every one explodes: each enemy within 1 cell of any track is hit once. Burning fields hurt and slow everyone in them except him, and no longer hide anyone. Then the tracks and fields are gone and he builds again from nothing. Usable only with something built.
+
+**With the other agents.** Memo's mountain crushes every tile under it when it lands (a crushed track splits its line), and nothing can be built on a standing mountain. Memo's vanish and the bushes share one hiding system, so they never undo each other. Untargetable players (diving Arda, dashing Miley) are not pulled or pushed.
+
+**Numbers**
+
+| | Value |
+|---|---|
+| Attacks | every 0.5 s at no momentum, alternating sickle and hammer |
+| Sickle | a thrust 3.2 long and 1.1 wide, 8 damage, drags everyone on it to 0.8 in front of him |
+| Hammer | a 100° arc, reach 1.6, 11 damage, knocks the target 1.5 back (they land inside the sickle's reach, so the pull and push keep going) |
+| Momentum | +8% attack speed per hit, up to 8 stacks (an attack every 0.3 s); after 2.5 s without a hit, one stack fades every 0.4 s |
+| Tiles | 5 charges, one back every 3 s |
+| Carts | 12 units/s |
+| Special | 15 s cooldown, tracks warn for 0.6 s, fields burn at once |
+| Track explosion | 35 damage to enemies within 1 cell of any track, once per enemy |
+| Burning fields | 5 s, 6 damage every 0.5 s (60 over the whole burn) and a slow to 60% speed, to anyone in them except Marx |
+
 ---
 
 ## 6. Milestones
@@ -215,6 +249,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | **M6 Sound** | `AudioManager` (pooled one-shots, pitch wobble, distance falloff, pan, a minimum gap per sound, at most 20 at once), 26 generated retro sounds, 4 music loops, volume sliders, mute key. Levels are my best guesses and were not tuned by ear |
 | **M5 Playtest and tune** | Real two-window playtests, 150 health, and a Tab stats panel with the base values |
 | **M10 Arda** | Fourth agent and first melee one: golf swing that deflects projectiles, scuba dive and shark bite, the driver and its spin, his art and six sounds. The agent picker shrinks its cards to fit |
+| **M11 Marx** | Fifth agent and the first who builds the map: sickle and hammer with pull, push and momentum; fields (bushes) and tracks (carts) as a server-owned tile list; the revolution; his art and eight sounds. Shared systems added for every agent: hiding (`Concealment`), pull and push (`Displacement`), riding (`CartRider`), and skill charges on the skill bar |
 | **M9 Memo** | Third agent: verses and believers, vanish, the mountain, his art and four sounds, a `-port` test option |
 | **M7 Miley** | Agent framework, character select, Miley's art, bubbles, dash, storm and slow (below) |
 
@@ -224,13 +259,18 @@ Verified with the Editor as host and a Mac build as client, including at 120 ms 
 **M7 steps** (done): 7.0 agent framework (agents as data, the pick travels with the connection request, the skill bar, HUD panel and match reset come from the agent), character select, 7.2 art, 7.3 bubbles, 7.4 dash, 7.5 storm.
 Verified with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly): six bubbles took the client from 150 to 96, Storm made 20 bubbles, the dash popped all of them and a 50-damage hit during it did nothing, an agent swap kept name, color and place, and both machines heard the same sounds with no errors. The slow on bubble hits compiles but was not run.
 
-**Skill bar:** a slot is dark not only while cooling down but whenever the skill cannot be used: Mr. Monopoly's recall with no cards out, his throw with an empty bag or no bag, his Special without the bag or money, Miley's dash with no bubbles, and every slot while stunned or dead.
+**Skill bar:** a skill with charges (Marx's tiles) shows how many are left in the slot's corner, and is only on cooldown at 0. A slot is dark not only while cooling down but whenever the skill cannot be used: Mr. Monopoly's recall with no cards out, his throw with an empty bag or no bag, his Special without the bag or money, Miley's dash with no bubbles, and every slot while stunned or dead.
 
 **M9 steps** (done): spec, art, verses and believers, vanish, the mountain and pass-through.
 Verified with the Editor as host (Memo) and the Mac app as client (Mr. Monopoly): 5 verse hits made the client a believer (the halo showed, its hits on Memo did nothing, another attacker's did, and after 4 s its hits counted again), the client drew none of Memo's sprites while he was invisible and a shot ended it, the mountain hit the client for 40 and pushed it out, and a shot of 3 verses through his mountain made 9. No errors on either machine. Not tested by hand: how it all feels, and Memo against Memo.
 
 **M10 steps** (done): art, swing and deflection (bubbles, verses and cards can now change sides), dive and shark, driver and spin.
 Verified with the Editor as host (Arda) and the Mac app as client: a swing hit for 9 and missed behind him; a bubble, a verse and a card each knocked back into their own thrower (9, 5 and 10 damage); diving blocked a 30-damage hit and his own swing; the shark bit for 25; the driver swing hit for 20; the spin kept hitting and a stun ended it. No errors on either machine. Not tested by hand: how he feels with a real mouse, Arda against Arda, and deflecting a projectile that another Arda already deflected.
+
+**M11 steps** (done): spec, art and sounds, the Primary and momentum, the tile grid, bushes, tracks and carts, the Special, the stats panel and picker entry.
+Changed after the first design, from playtest notes: the sickle became a long thrust that drags everyone along it (the arc did not pull far enough for the hammer to follow), tiles use 5 charges, fields burn at once without the warning flash, and the Special cooldown is 15 s. A first buff after that, because he was the weakest agent on paper (his hammer pushed enemies out of the sickle's reach, so the combo and momentum broke): hammer push 2.5 to 1.5, momentum lasts 2.5 s after a hit instead of 1.5, a charge comes back every 3 s instead of 5. Then burning fields slow enemies to 60%, and his speed went from 5.0 to 5.5.
+Verified with the Editor as host (Marx) and the Mac app as client (Memo): a client joining late saw all 27 tiles; Marx in a bush was hidden from the client and visible once the client entered the same bush, and the reverse; the client rode a 29-cell line end to end and a hit knocked it off mid-ride; the hammer did 11 and pushed 2.5 (now 1.5), the sickle did 8 and pulled to just in front; the Special hit the client for 35 (tracks) plus 60 (burn) while Marx took none; Memo's mountain crushed 3 cells of a line and split it, and nothing could be built on it; Memo's vanish still hid him through the new hiding system; charges ran out after 5 tiles and refilled; the sickle thrust did not reach through a wall. No errors on either machine. Not tested by hand: how he feels with a real mouse, Marx against Marx, and steering at a junction.
+- Watch in playtests: bushes that cover a lot of the arena, tracks used as escape routes by his enemies, momentum making the sickle and hammer a lock, and the 15 s Special against how fast 5 charges rebuild.
 
 ### Playtest and tuning (done)
 M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miley's numbers on her skill components (all listed in the Tab panel).
@@ -247,77 +287,6 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
-**M11: Marx (the fifth agent).** Weapon: a sickle and a hammer (orak ve çekiç). The first agent who builds the map: crop fields to hide in and train tracks to travel on, which everyone can use, until his Special sets the fields on fire and blows up the tracks. Done when he plays over the network as well as the other four, his tiles are seen the same on every machine (late joiners included), and he shows in the picker and the Tab panel.
-
-*The idea.* Everything he builds is shared but dangerous. Enemies can use his tracks to travel and his fields to hide, but they are at risk whenever his Special is ready: the tracks explode in one burst, and the fields burn for a while, damaging anyone in them over time. With the sickle's pull he drags enemies back into his burning fields; with the hammer's push he knocks them into them.
-
-*Passive: momentum.*
-- Each hit gives him a stack of momentum; each stack makes him attack faster, up to a cap.
-- Momentum fades when he stops hitting: after a short pause without a hit, he loses a stack at a time.
-
-*Primary: sickle and hammer (hold).*
-- His attacks alternate between the two, so every pull is followed by a push. The weapon in his hand shows which one comes next.
-- **Sickle:** a melee arc that damages and pulls the enemies it hits toward him (to just in front of him).
-- **Hammer:** a melee arc that damages and knocks the enemies it hits away from him.
-- Both are melee and checked on the server the moment he swings, like Arda's swing. They do not deflect projectiles (that stays Arda's thing).
-
-*Secondary: tiles (hold).*
-- The arena gets a grid of 1 by 1 cells. Holding Secondary lays a tile on each new cell he walks onto: a **crop field** if his next attack is the sickle, a **train track** if it is the hammer. To lay the other kind, he attacks once, even at nothing.
-- A cell that already has a tile is skipped: tiles never replace each other. Tiles cannot go inside walls or on a standing mountain. **No limit on tiles**, and they do not expire.
-- **Crop fields work like bushes.** Touching field tiles form one bush. Players inside a bush cannot be seen from outside (sprite, held item, outline, health bar and halo are hidden), Marx and his enemies alike, but everyone inside the same bush sees each other. Projectiles and swings stay visible, so attacking from a bush gives away roughly where you are.
-- **Train tracks.** A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction (T or cross) or an end. **No loops:** a track tile that would close a loop is not placed, so every line has ends.
-- **Riding.** You board only at the ends of a line: stepping onto an end piece from off the tracks makes a cart appear under you and carries you along the line to another end. At a junction it turns toward your cursor. Anyone can ride, enemies included. The middle of a line is plain ground that anyone can walk across. A hit knocks the rider off where they are; riders cannot use abilities. A cart that reaches a gap (a crushed track, a mountain) stops there and drops the rider.
-
-*Special: the revolution (Space).*
-- A short warning flash on every track and field, then:
-- **Every track explodes:** damage to every enemy within reach of a track. Each enemy is hit once per Special however many tracks are near them, so a big rail yard does not stack. Riders are thrown off. The tracks are gone.
-- **Every crop field burns** for a few seconds, damaging anyone standing in it over time (in small ticks, so staying in hurts more every second), except Marx. Burning fields no longer hide anyone. When the fire is out the fields are gone.
-- Afterwards he starts building again from nothing.
-
-*With the other agents.*
-- **Memo's mountain** crushes every field and track under it when it lands, and nothing can be built on a standing mountain. A crushed track splits into two lines.
-- **Memo's vanish** adds nothing inside a bush (he is already hidden); a believer's halo hides with its player.
-- **Arda's dive** goes through bushes like anything else and is hidden in them like anyone else (ripple included). A diving Arda cannot board a cart (he is not walking).
-- **Tiles never block anything:** Miley's dash, cards, bubbles and verses all pass over them.
-- **Untargetable means untouchable:** a diving Arda or a dashing Miley is not pulled or pushed.
-
-*Starting numbers (proposals, to change freely).*
-
-| | Value |
-|---|---|
-| Health, speed | 160, 5.0 (the toughest and among the slowest, since his fields and tracks move him) |
-| Attacks | every 0.5 s at no momentum, alternating sickle and hammer |
-| Sickle | a 100° arc, reach 1.8, 8 damage, pulls the target to 0.9 in front of him |
-| Hammer | a 100° arc, reach 1.6, 11 damage, knocks the target 2.5 back |
-| Momentum | +8% attack speed per hit, up to 8 stacks (+64%, an attack every 0.3 s); after 1.5 s without a hit, one stack fades every 0.4 s |
-| Tiles | 1 by 1 cells, one per new cell walked onto while holding Secondary |
-| Carts | 12 units/s, any hit knocks the rider off |
-| Special | 28 s cooldown, 0.6 s warning flash |
-| Track explosion | 35 damage to enemies within 1 cell of any track, once per enemy |
-| Burning fields | 5 s, 6 damage every 0.5 s (60 over the whole burn) to anyone in a field except Marx |
-
-*How it works over the network (fits the existing rules).*
-- **Tiles live on the server** as a replicated list of cells (position and kind), so every machine sees the same fields and tracks and late joiners get them all. While Secondary is held, the owner tells the server; the server lays tiles on the cells under Marx's synced position, checking for walls, mountains, overlaps and loops. Each machine draws the tiles itself and works out track pieces and bushes from the list.
-- **Bush visibility is per machine,** like Memo's vanish: each machine finds which bush its own player is in and hides the players in other bushes.
-- **Rides are run by the rider's own machine** (movement is owner-authoritative): it computes the path along the tracks and moves its player; the server only knows the rider is riding (to block abilities, and to knock them off on a hit).
-- **Pull and push** are decided on the server and sent to the target's owner, who moves their own body (like the existing knockback).
-- **The Special** is decided on the server (who is near a track, who is in a burning field) and shown on every machine from one message.
-
-*Art and sound.*
-- Marx: a large white beard, a dark coat. A sickle and a hammer. Crop field tiles (wheat) with burning and burnt frames; track pieces (straight, corner, T, cross, end); a cart; a fire effect and an explosion; three icons.
-- Sounds: sickle swish, hammer thud, tile laid (two kinds), cart rolling, warning, track explosion, fire crackle.
-
-*Steps.*
-- 11.1 Spec, art and sounds.
-- 11.2 Primary: alternating sickle and hammer, pull and push, momentum.
-- 11.3 The tile grid: server list, laying while walking, no overlap, no loops, nothing on walls or mountains, track pieces drawn from neighbours, mountains crushing tiles.
-- 11.4 Crop fields as bushes (one bush per connected field, hidden from outside).
-- 11.5 Tracks and carts (boarding at the ends, steering at junctions, knocked off on a hit, no abilities while riding).
-- 11.6 Special: warning, track explosion, burning fields.
-- 11.7 Stats panel, picker entry, network test (late join with tiles on the map), plan update.
-
-*Watch in playtests.* Bushes that cover half the arena (no tile limit); tracks used as escape routes by his enemies; momentum making the hammer a stun lock; the Special cooldown against how fast he can rebuild.
-
 ---
 
 ## 7. Future goals
@@ -333,7 +302,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents.** Memo was M9, Arda was M10, Marx is planned as M11. No further agents are designed yet.
+**More agents.** Memo was M9, Arda was M10, Marx was M11. No further agents are designed yet.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 

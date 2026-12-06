@@ -20,6 +20,7 @@ GameObject:
   - component: {fileID: 7718531459834544279}
   - component: {fileID: 6220007113285625224}
   - component: {fileID: 3533696254978818443}
+  - component: {fileID: 381059160028877756}
   - component: {fileID: 9001724568391152489}
   - component: {fileID: 2077186676821226830}
   m_Layer: 0
@@ -245,6 +246,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Respawner
   delay: 1.5
+--- !u!114 &381059160028877756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 413011864295683159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8582eebdc6b26422199b91f7968a05a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.Displacement
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &9001724568391152489
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -257,7 +271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 899679050
+  GlobalObjectIdHash: 1328649252
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

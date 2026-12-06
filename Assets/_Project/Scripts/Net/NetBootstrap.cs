@@ -113,6 +113,32 @@ namespace Overpowered
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
             sb.Append($" || groundCards={GroundCard.All.Count} outlines={OutlineSettings.Enabled}");
+            if (TileWorld.Instance != null)
+            {
+                int fields = 0, tracks = 0, warned = 0, burning = 0, exploding = 0;
+                foreach (var p in NetPlayer.All)
+                {
+                    fields += TileWorld.Instance.CountOwned(p.OwnerClientId, TileData.Field);
+                    tracks += TileWorld.Instance.CountOwned(p.OwnerClientId, TileData.Track);
+                }
+                var cells = new System.Collections.Generic.List<Vector2Int>();
+                foreach (var p in NetPlayer.All)
+                    for (byte k = 0; k <= 1; k++)
+                    {
+                        TileWorld.Instance.Owned(p.OwnerClientId, k, cells, TileData.Warning); warned += cells.Count;
+                        TileWorld.Instance.Owned(p.OwnerClientId, k, cells, TileData.Burning); burning += cells.Count;
+                        TileWorld.Instance.Owned(p.OwnerClientId, k, cells, TileData.Exploding); exploding += cells.Count;
+                    }
+                sb.Append($" || tiles={TileWorld.Instance.Count} fields={fields} tracks={tracks} warned={warned} burning={burning} exploding={exploding}");
+            }
+            foreach (var p in NetPlayer.All)
+            {
+                var c = p.GetComponent<Concealment>();
+                var r = p.GetComponent<CartRider>();
+                sb.Append($" || seen o={p.OwnerClientId} hidden={(c != null && c.Hidden)} riding={(r != null && r.Riding)}");
+                var w = p.GetComponent<SickleHammer>();
+                if (w != null) sb.Append($" momentum={w.Momentum} hammerNext={w.HammerNext}");
+            }
             if (MatchManager.Instance != null) sb.Append($" || match={MatchManager.Instance.State} alive={MatchManager.Instance.Alive} winner={MatchManager.Instance.Winner}");
             if (AudioManager.Instance != null) { sb.Append(" || sounds"); foreach (var kv in AudioManager.Instance.PlayCounts) sb.Append($" {kv.Key}={kv.Value}"); }
             Debug.Log(sb.ToString());

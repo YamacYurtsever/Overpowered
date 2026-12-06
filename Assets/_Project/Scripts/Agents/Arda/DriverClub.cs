@@ -55,7 +55,7 @@ namespace Overpowered
             if (now) AudioManager.Play("driver", transform.position, 1f);
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned) && (dive == null || !dive.Diving);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && (dive == null || !dive.Diving);
 
         private void Update()
         {

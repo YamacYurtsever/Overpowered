@@ -63,7 +63,7 @@ namespace Overpowered
         private bool CanTry()
         {
             if (Time.time < readyAt) return false;
-            if (status != null && status.IsStunned) return false;
+            if (status != null && status.NoAbilities) return false;
             return Bag.HasBag && HasCardsOut;
         }
 
@@ -71,7 +71,7 @@ namespace Overpowered
         private void RecallRpc()
         {
             if (health.IsDead || MatchManager.Locked || Time.time < serverReadyAt - 0.08f) return;
-            if (status != null && status.IsStunned) return;
+            if (status != null && status.NoAbilities) return;
             if (!Bag.HasBag || !HasCardsOut) return;
 
             serverReadyAt = Time.time + cooldown;

@@ -70,7 +70,7 @@ namespace Overpowered
             driver = GetComponent<DriverClub>();
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned) && (dive == null || !dive.Diving);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && (dive == null || !dive.Diving);
         private bool DriverOn => driver != null && driver.Active;
 
         private void Update()
@@ -214,7 +214,7 @@ namespace Overpowered
 
         private void Swoosh(Vector2 dir, float range, bool big)
         {
-            var go = new GameObject("Swoosh", typeof(SpriteRenderer));
+            var go = new GameObject("Swoosh", typeof(SpriteRenderer), typeof(ConcealIgnore)); // a swing gives away someone hidden in a bush
             go.transform.SetParent(transform, false); // follows him for its short life
             go.transform.position = aim.OrbitCenter;
             go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);

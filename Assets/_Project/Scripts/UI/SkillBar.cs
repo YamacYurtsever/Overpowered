@@ -29,6 +29,8 @@ namespace Overpowered
         {
             public ISkillCooldown source;
             public ISkillAvailable available;
+            public ISkillCharges charges;
+            public PixelText count;
             public Image frame;
             public Image icon;
             public Image overlay;
@@ -55,6 +57,8 @@ namespace Overpowered
             {
                 views[i].source = i < sources.Length ? sources[i] as ISkillCooldown : null;
                 views[i].available = i < sources.Length ? sources[i] as ISkillAvailable : null;
+                views[i].charges = i < sources.Length ? sources[i] as ISkillCharges : null;
+                views[i].count.Text = "";
                 if (icons != null && i < icons.Length && icons[i] != null) views[i].icon.sprite = icons[i];
                 views[i].icon.color = views[i].source != null ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             }
@@ -105,6 +109,10 @@ namespace Overpowered
             v.time = NewText("Time", root, 5f, PixelText.Anchor.MiddleCenter, Color.white);
             Stretch(v.time.rectTransform, 0f);
 
+            // Charges left, in the top-right corner (only for skills with charges)
+            v.count = NewText("Charges", root, 4f, PixelText.Anchor.TopRight, new Color(1f, 0.9f, 0.45f));
+            Stretch(v.count.rectTransform, 9f);
+
             // Key label sits under the slot so it never covers the icon
             var key = NewText("Key", root, 3f, PixelText.Anchor.TopCenter, Color.white);
             key.Text = slot.key;
@@ -127,7 +135,7 @@ namespace Overpowered
         {
             if (views == null) return;
             // Nothing can be used while dead or stunned
-            bool canAct = (ownerHealth == null || !ownerHealth.IsDead) && (ownerStatus == null || !ownerStatus.IsStunned);
+            bool canAct = (ownerHealth == null || !ownerHealth.IsDead) && (ownerStatus == null || !ownerStatus.NoAbilities);
             foreach (var v in views)
             {
                 if (v.source == null) continue;
@@ -136,12 +144,17 @@ namespace Overpowered
                 float duration = Mathf.Max(0.0001f, v.source.CooldownDuration);
                 bool cooling = remaining > 0.001f;
                 bool blocked = !canAct || (v.available != null && !v.available.Available); // e.g. no cards to recall
-                bool dark = cooling || blocked;
+                // A skill with charges left stays usable while the next one recharges
+                bool hasCharge = v.charges != null && v.charges.Charges > 0;
+                bool dark = (cooling && !hasCharge) || blocked;
 
-                // Unusable reads like a full cooldown with no timer
+                // Unusable reads like a full cooldown with no timer; a recharge behind usable charges is drawn lighter
                 v.overlay.fillAmount = cooling ? Mathf.Clamp01(remaining / duration) : blocked ? 1f : 0f;
+                v.overlay.color = new Color(0f, 0f, 0f, cooling && hasCharge && !blocked ? 0.35f : 0.65f);
                 v.time.Text = remaining >= 0.1f ? (remaining >= 10f ? remaining.ToString("0") : remaining.ToString("0.0")) : "";
                 v.icon.color = dark ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
+
+                if (v.charges != null) v.count.Text = v.charges.Charges.ToString();
 
                 if (v.wasCooling && !dark) v.pulse = 1f; // flash when the skill comes back
                 v.wasCooling = dark;

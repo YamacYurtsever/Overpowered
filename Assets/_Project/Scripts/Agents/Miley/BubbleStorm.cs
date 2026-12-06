@@ -34,7 +34,7 @@ namespace Overpowered
             status = GetComponent<StatusEffects>();
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned) && (dash == null || !dash.Dashing);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && (dash == null || !dash.Dashing);
 
         private void Update()
         {

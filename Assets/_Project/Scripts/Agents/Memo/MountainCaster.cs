@@ -46,7 +46,7 @@ namespace Overpowered
             vanish = GetComponent<Vanish>();
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
 
         private void Update()
         {
@@ -79,6 +79,7 @@ namespace Overpowered
         /// <summary>Server, when its copy lands: area damage falling off to the edge, and push the dummies out.</summary>
         public void ServerLanded(Mountain m)
         {
+            if (TileWorld.Instance != null) TileWorld.Instance.Crush(m.Center, m.Radius); // Marx's fields and tracks under it are gone
             hitOnce.Clear();
             overlaps.Clear();
             Physics2D.OverlapCircle(m.Center, blastRadius, ContactFilter2D.noFilter, overlaps);

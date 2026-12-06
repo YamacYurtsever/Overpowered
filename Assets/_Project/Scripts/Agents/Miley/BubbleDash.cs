@@ -69,7 +69,7 @@ namespace Overpowered
 
         public bool Available => kit.Count > 0 && !Dashing;
 
-        private bool CanStart => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned) && kit.Count > 0;
+        private bool CanStart => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && kit.Count > 0;
 
         private void Update()
         {

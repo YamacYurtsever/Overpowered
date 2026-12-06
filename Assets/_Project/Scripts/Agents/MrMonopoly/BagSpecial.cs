@@ -81,7 +81,7 @@ namespace Overpowered
             if (IsServer && !Bag.HasBag && !inFlight && Time.time >= returnAt) ReturnBag();
 
             if (IsOwner && !MatchManager.Locked && !InputGate.Blocked && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
-                && Bag.HasBag && !localInFlight && Bag.Money > 0 && (status == null || !status.IsStunned)
+                && Bag.HasBag && !localInFlight && Bag.Money > 0 && (status == null || !status.NoAbilities)
                 && Camera.main != null && Mouse.current != null)
             {
                 Vector2 mouse = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
@@ -93,7 +93,7 @@ namespace Overpowered
         private void ThrowRpc(Vector2 mouse, Vector2 from)
         {
             if (health.IsDead || MatchManager.Locked || !Bag.HasBag || inFlight || Bag.Money <= 0) return;
-            if (status != null && status.IsStunned) return;
+            if (status != null && status.NoAbilities) return;
 
             from = Vector2.ClampMagnitude(from - (Vector2)transform.position, 2f) + (Vector2)transform.position;
             Vector2 to = from + Vector2.ClampMagnitude(mouse - from, maxRange);

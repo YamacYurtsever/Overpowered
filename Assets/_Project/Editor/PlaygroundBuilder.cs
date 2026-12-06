@@ -38,8 +38,9 @@ namespace Overpowered.EditorTools
             var miley = BuildMiley(pixel, controller);
             var memo = BuildMemo(pixel, controller);
             var arda = BuildArda(pixel, controller);
-            BuildCatalog(player, miley, memo, arda);
-            var agentList = BuildAgentPrefabList(miley, memo, arda);
+            var marx = BuildMarx(pixel, controller);
+            BuildCatalog(player, miley, memo, arda, marx);
+            var agentList = BuildAgentPrefabList(miley, memo, arda, marx);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -99,6 +100,11 @@ namespace Overpowered.EditorTools
             var cw = worldGo.AddComponent<CardWorld>();
             Set(cw, "groundPrefab", AssetDatabase.LoadAssetAtPath<GroundCard>(Prefabs + "Ground Card.prefab")); // reload: the scene swap unloaded the old reference
             Set(cw, "cardSet", cardSet);
+
+            // Marx's fields and tracks (server-owned list, drawn by everyone)
+            var tilesGo = new GameObject("Tile World");
+            tilesGo.AddComponent<Unity.Netcode.NetworkObject>();
+            BuildTileWorld(tilesGo.AddComponent<TileWorld>());
 
             // Skill bar (bottom of the screen)
             var hud = new GameObject("HUD");
@@ -453,6 +459,12 @@ namespace Overpowered.EditorTools
             var flash = root.AddComponent<HitFlash>();
             Set(flash, "target", c.Body);
             root.AddComponent<ShakeOnHit>();
+
+            // What every agent can have done to them: hidden (vanish, bushes), pulled and pushed, riding Marx's carts
+            root.AddComponent<Concealment>();
+            root.AddComponent<Displacement>();
+            var rider = root.AddComponent<CartRider>();
+            Set(rider, "cartSprite", LoadPixelSprite(MarxArt + "Cart.png", 16f));
             return c;
         }
 
@@ -623,6 +635,46 @@ namespace Overpowered.EditorTools
                 new MonoBehaviour[] { swing, dive, driver }, "Arda");
         }
 
+        private const string MarxArt = "Assets/_Project/Art/Marx/";
+        private const float MarxHealth = 160f;
+        private const float MarxSpeed = 5.5f;
+
+        private static GameObject BuildMarx(Sprite pixel, RuntimeAnimatorController baseController)
+        {
+            var idle = Frames(MarxArt, "Idle", "Marx-Idle", 2);
+            var run = Frames(MarxArt, "Running", "Marx-Running", 3);
+            var sickle = LoadPixelSprite(MarxArt + "Sickle.png", 16f);
+            var controller = BuildAnimator(baseController, MarxArt, "Marx", idle, run);
+
+            var c = BuildCharacterBase("Marx", idle[0], sickle, controller, MarxHealth, MarxSpeed);
+            var root = c.Root;
+            var weapon = root.AddComponent<SickleHammer>();
+            Set(weapon, "sickleSprite", sickle);
+            Set(weapon, "hammerSprite", LoadPixelSprite(MarxArt + "Hammer.png", 16f));
+            Set(weapon, "swooshSprite", LoadPixelSprite(ArdaArt + "Swoosh.png", 16f));
+            var layer = root.AddComponent<TileLayer>();
+            var revolution = root.AddComponent<Revolution>();
+            root.AddComponent<MarxStats>();
+
+            return FinishCharacter(c, "marx", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { weapon, layer, revolution }, "Marx");
+        }
+
+        private static void BuildTileWorld(TileWorld world)
+        {
+            Set(world, "fieldSprite", LoadPixelSprite(MarxArt + "Field.png", 16f));
+            Set(world, "fieldBurning", LoadPixelSprite(MarxArt + "Field Burning.png", 16f));
+            Set(world, "fieldBurnt", LoadPixelSprite(MarxArt + "Field Burnt.png", 16f));
+            SetArray(world, "flames", LoadPixelSprite(MarxArt + "Flame-1.png", 16f), LoadPixelSprite(MarxArt + "Flame-2.png", 16f));
+            var tracks = new Object[16];
+            for (int i = 0; i < 16; i++) tracks[i] = LoadPixelSprite(MarxArt + $"Tracks/Track-{i}.png", 16f);
+            SetArray(world, "trackSprites", tracks);
+            Set(world, "circle", LoadFx("Circle.png"));
+            Set(world, "ring", LoadFx("Ring.png"));
+        }
+
         // Her animations reuse Mr. Monopoly's controller (idle and run on a speed parameter) with her frames swapped in
         private static RuntimeAnimatorController BuildMileyAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
             => BuildAnimator(baseController, MileyArt, "Miley", idle, run);
@@ -659,7 +711,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -715,12 +767,23 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "FAST SWINGS THAT\nKNOCK SHOTS BACK", "UNTOUCHABLE, THEN\nUP AS A SHARK", "A HUGE CLUB. HOLD\nCLICK TO SPIN" },
                     health = ArdaHealth, speed = ArdaSpeed, accent = new Color(0.56f, 0.82f, 0.96f),
                 },
+                new AgentCatalog.Agent
+                {
+                    id = "marx", displayName = "MARX", tagline = "WHAT'S YOURS IS EVERYONE'S",
+                    prefab = marx,
+                    idle = Frames(MarxArt, "Idle", "Marx-Idle", 2),
+                    run = Frames(MarxArt, "Running", "Marx-Running", 3),
+                    icons = new[] { LoadIcon("Marx-Primary"), LoadIcon("Marx-Secondary"), LoadIcon("Marx-Special") },
+                    skillNames = new[] { "SICKLE AND HAMMER", "FIELDS AND TRACKS", "THE REVOLUTION" },
+                    skillText = new[] { "PULL, THEN PUSH.\nHITS SPEED YOU UP", "HIDE IN FIELDS.\nRIDE THE TRACKS", "TRACKS EXPLODE.\nFIELDS BURN" },
+                    health = MarxHealth, speed = MarxSpeed, accent = new Color(0.88f, 0.35f, 0.29f),
+                },
             };
             EditorUtility.SetDirty(catalog);
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
@@ -728,6 +791,7 @@ namespace Overpowered.EditorTools
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miley });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = memo });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = arda });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = marx });
             AssetDatabase.CreateAsset(list, path);
             return list;
         }
@@ -763,6 +827,7 @@ namespace Overpowered.EditorTools
             SetArray(death, "visuals", sr);
             Set(death, "visualRoot", body.transform);
             root.AddComponent<Respawner>();
+            root.AddComponent<Displacement>(); // Marx can pull and push dummies too
 
             // Server-owned: the host simulates it and everyone else sees it move
             root.AddComponent<Unity.Netcode.NetworkObject>();

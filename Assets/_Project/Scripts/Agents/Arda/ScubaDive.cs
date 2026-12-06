@@ -93,7 +93,7 @@ namespace Overpowered
             }
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
 
         private void Update()
         {

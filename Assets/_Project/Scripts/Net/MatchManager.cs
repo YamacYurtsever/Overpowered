@@ -71,6 +71,7 @@ namespace Overpowered
             if (!IsServer || (State != MatchState.Lobby && State != MatchState.Ended) || NetPlayer.All.Count < MinPlayers) return;
 
             if (CardWorld.Instance != null) CardWorld.Instance.Clear();
+            if (TileWorld.Instance != null) TileWorld.Instance.Clear();
             RemoveDummies();
             foreach (var p in NetPlayer.All)
             {
