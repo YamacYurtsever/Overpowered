@@ -199,7 +199,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
 | Carl Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Burn his crop fields? |
-| Muhammad | Essence projectiles (invincibility?) | Invisibility or temporary speed | Mountain AoE: blocks projectiles, duplicates own projectiles, extends range |
+| Memo | Essence projectiles (invincibility?) | Invisibility or temporary speed | Mountain AoE: blocks projectiles, duplicates own projectiles, extends range |
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 
