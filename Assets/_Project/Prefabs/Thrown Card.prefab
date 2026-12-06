@@ -171,5 +171,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.ThrownCard
   sprite: {fileID: 7185694588692200824}
-  extraCardsOnHit: 1
+  extraCardsOnHit: 2
   duplicateScatter: 0.8

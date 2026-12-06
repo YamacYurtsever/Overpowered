@@ -6,7 +6,7 @@ namespace Overpowered
 {
     /// <summary>
     /// A card in flight, drawn on every machine. Only the server decides what it hits: on an enemy it deals damage and
-    /// lands, doubling the card (one extra by default). Other machines remove their copy when told it landed,
+    /// lands, tripling the card (two extra by default). Other machines remove their copy when told it landed,
     /// or when it hits a wall or runs out of range.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -15,7 +15,7 @@ namespace Overpowered
         private static readonly Dictionary<uint, ThrownCard> InFlight = new Dictionary<uint, ThrownCard>();
 
         [SerializeField] private SpriteRenderer sprite;
-        [SerializeField, Min(0)] private int extraCardsOnHit = 1;
+        [SerializeField, Min(0)] private int extraCardsOnHit = 2;
         [SerializeField] private float duplicateScatter = 0.8f;
 
         private uint id;
@@ -136,7 +136,7 @@ namespace Overpowered
             {
                 var world = CardWorld.Instance;
                 world.Add(value, transform.position, ownerId);
-                if (enemy != null && !deflected) // a knocked-back card does not double
+                if (enemy != null && !deflected) // a knocked-back card does not multiply
                     for (int i = 0; i < extraCardsOnHit; i++)
                         world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter), ownerId);
                 BagThrower.AnnounceLanded(id); // tell everyone else's copy to go away

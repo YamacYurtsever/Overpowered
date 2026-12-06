@@ -103,7 +103,7 @@ Three skills each: Primary (left click), Secondary (right click), Special (space
 
 **Primary: throw cards**
 - Throws the next card from the bag, which is a queue: it starts ascending ($5, $5, $10, ...), thrown cards leave from the front, picked-up cards join the back.
-- A card lands when it hits an enemy, hits a wall or reaches max range. A hit drops one more card of the same value next to the enemy, so a hit doubles the card. Every card stays on the ground, with no cap on duplication.
+- A card lands when it hits an enemy, hits a wall or reaches max range. A hit drops two more cards of the same value next to the enemy, so a hit triples the card. Every card stays on the ground, with no cap on duplication.
 
 **Secondary: recall**
 - Passive: walking over your own card puts it back in the bag.
@@ -178,7 +178,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 
 **Primary: golf swing (hold)**
 - Fast swings in an arc toward the mouse. Melee: the server checks who is in the arc the moment he swings, and hits each of them once.
-- **Deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not double, and where it lands it is still its thrower's card; a deflected verse makes no believers.
+- **Deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not multiply, and where it lands it is still its thrower's card; a deflected verse makes no believers.
 - No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
 
 **Secondary: scuba dive**
@@ -234,7 +234,7 @@ Verified with the Editor as host (Arda) and the Mac app as client: a swing hit f
 
 ### Playtest and tuning (done)
 M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miley's numbers on her skill components (all listed in the Tab panel).
-- Still worth watching: the speed trick of throwing the bag ahead (add a short slow after pickup if it is too strong), snowballing from doubling plus uncapped money, Storm plus dash from full health, and the slow when many bubbles hit.
+- Still worth watching: the speed trick of throwing the bag ahead (add a short slow after pickup if it is too strong), snowballing from tripling plus uncapped money, Storm plus dash from full health, and the slow when many bubbles hit.
 - Throw lag over real ping is the one known weakness. See client prediction under Future goals.
 
 ### Planned
