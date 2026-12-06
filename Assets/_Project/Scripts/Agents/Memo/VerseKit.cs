@@ -34,6 +34,7 @@ namespace Overpowered
             public double born;
             public Transform view;
             public bool gone;
+            public Mountain skip; // server: the mountain it just came out of, so it does not go straight back in
             public Vector2 At(float age) => origin + dir * Mathf.Min(stopDist, speed * Mathf.Max(0f, age));
             public bool Done(float age) => speed * age >= stopDist;
         }
@@ -43,6 +44,7 @@ namespace Overpowered
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
         private readonly Dictionary<Health, (int count, float last)> hits = new Dictionary<Health, (int, float)>();
         private int nextId;
+        private Mountain launchSkip;
         private Health health;
 
         public int Count => verses.Count;
@@ -66,12 +68,14 @@ namespace Overpowered
         // ---------- launching ----------
 
         /// <summary>Server: a fan of verses.</summary>
-        public void Launch(Vector2 origin, Vector2 dir, int count, float spreadDegrees, float speed, float range, int gen = 0)
+        public void Launch(Vector2 origin, Vector2 dir, int count, float spreadDegrees, float speed, float range, int gen = 0, Mountain skip = null)
         {
             if (!IsServer) return;
             int first = nextId;
             nextId += count;
+            launchSkip = skip; // the host runs the launch message right away, so its copies pick this up
             LaunchedRpc(first, count, origin, dir, spreadDegrees, speed, range, gen, Now);
+            launchSkip = null;
         }
 
         [Rpc(SendTo.Everyone)]
@@ -89,7 +93,7 @@ namespace Overpowered
         private void Spawn(int id, Vector2 origin, Vector2 dir, float speed, float range, int gen, double born)
         {
             if (verses.ContainsKey(id)) return;
-            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born };
+            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born, skip = IsServer ? launchSkip : null };
             v.stopDist = StopDistance(origin, dir, range);
             Spawned++;
             var go = new GameObject("Verse", typeof(SpriteRenderer));
@@ -132,7 +136,7 @@ namespace Overpowered
                 if (v.Done(age)) { if (IsServer) Remove(v.id, true, pos); else if (age > v.stopDist / v.speed + 0.5f) Drop(v.id); continue; }
                 if (!IsServer || v.gone) continue;
 
-                var own = Mountain.OwnFor(pos, radius, OwnerClientId);
+                var own = Mountain.OwnFor(pos, radius, OwnerClientId, v.skip);
                 if (own != null) { ThroughMountain(v, own, pos); continue; }
                 if (Mountain.Blocks(pos, radius, OwnerClientId)) { Remove(v.id, true, pos); continue; }
                 HitCheck(v, pos);
@@ -145,8 +149,8 @@ namespace Overpowered
             Remove(v.id, false, pos);
             int gen = v.gen + 1;
             Vector2 exit = m.ExitPoint(pos, v.dir, radius + 0.1f);
-            if (gen > maxGenerations) Launch(exit, v.dir, 1, 0f, v.speed, v.range, gen);
-            else Launch(exit, v.dir, 2, exitSpread, v.speed, v.range, gen);
+            if (gen > maxGenerations) Launch(exit, v.dir, 1, 0f, v.speed, v.range, gen, m);
+            else Launch(exit, v.dir, 2, exitSpread, v.speed, v.range, gen, m);
         }
 
         private void HitCheck(Verse v, Vector2 pos)
@@ -168,7 +172,7 @@ namespace Overpowered
         private void CountHit(Health target)
         {
             var player = target.GetComponent<NetPlayer>();
-            if (player == null) return;
+            if (player == null || health.IsImmuneTo(player.OwnerClientId)) return; // already believing: hits only count again after
             float now = Time.time;
             int count = hits.TryGetValue(target, out var h) && now - h.last <= hitWindow ? h.count + 1 : 1;
             if (count >= hitsForBeliever)
@@ -179,13 +183,21 @@ namespace Overpowered
                 return;
             }
             hits[target] = (count, now);
+            ProgressRpc(target.NetworkObject, count, hitsForBeliever, hitWindow);
+        }
+
+        // Everyone sees the build-up: pips over the target's head, emptied when the window runs out
+        [Rpc(SendTo.Everyone)]
+        private void ProgressRpc(NetworkObjectReference target, int count, int max, float window)
+        {
+            if (target.TryGet(out var obj)) FaithHalo.Progress(obj.transform, count, max, window);
         }
 
         [Rpc(SendTo.Everyone)]
         private void BelieverRpc(NetworkObjectReference target, float seconds)
         {
             if (!target.TryGet(out var obj)) return;
-            BelieverMark.Show(obj.transform, ringSprite, seconds);
+            FaithHalo.Believe(obj.transform, hitsForBeliever, seconds);
             AudioManager.Play("believer", obj.transform.position, 0.9f);
         }
 
@@ -233,33 +245,143 @@ namespace Overpowered
         }
     }
 
-    /// <summary>A gold halo over a believer's head for as long as they cannot hurt Memo.</summary>
-    public class BelieverMark : MonoBehaviour
+    /// <summary>
+    /// A halo over a player's head, in as many pieces as hits needed. Each of Memo's hits lights one piece; if the
+    /// window runs out it goes dark again. When every piece is lit the halo closes into a full ring and glows: they
+    /// believe, and cannot hurt Memo until it fades.
+    /// </summary>
+    public class FaithHalo : MonoBehaviour
     {
-        private float until;
-        private SpriteRenderer sr;
+        private const int W = 26, H = 11;
+        private const float Ppu = 32f;
+        private static readonly Color Lit = new Color(1f, 0.86f, 0.4f);
+        private static readonly Color Dark = new Color(0.14f, 0.12f, 0.08f, 0.75f);
+        private static readonly Dictionary<int, Sprite[]> pieceCache = new Dictionary<int, Sprite[]>();
+        private static Sprite fullRing;
 
-        public static void Show(Transform target, Sprite ring, float seconds)
+        private SpriteRenderer[] pieces;
+        private SpriteRenderer full, glow;
+        private int count;
+        private float until, believedAt;
+        private bool believer;
+
+        /// <summary>Lights `count` of `max` pieces; they go dark after `window` seconds without another hit.</summary>
+        public static void Progress(Transform target, int count, int max, float window)
         {
-            var existing = target.GetComponentInChildren<BelieverMark>();
-            if (existing != null) { existing.until = Time.time + seconds; return; }
-            var go = new GameObject("Believer", typeof(SpriteRenderer));
+            var h = Get(target, max);
+            if (h.believer) return;
+            h.count = count;
+            h.until = Time.time + window;
+            if (count >= 1 && count <= h.pieces.Length) h.pieces[count - 1].transform.localScale = Vector3.one * 1.35f; // the new piece pops
+        }
+
+        /// <summary>The halo closes and glows for `seconds`.</summary>
+        public static void Believe(Transform target, int max, float seconds)
+        {
+            var h = Get(target, max);
+            if (!h.believer) h.believedAt = Time.time;
+            h.believer = true;
+            h.count = max;
+            h.until = Time.time + seconds;
+        }
+
+        private static FaithHalo Get(Transform target, int max)
+        {
+            var h = target.GetComponentInChildren<FaithHalo>();
+            if (h != null && h.pieces.Length == max) return h;
+            if (h != null) Destroy(h.gameObject);
+            var go = new GameObject("Faith Halo", typeof(FaithHalo));
             go.transform.SetParent(target, false);
-            go.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            go.transform.localScale = new Vector3(0.7f, 0.25f, 1f);
-            var mark = go.AddComponent<BelieverMark>();
-            mark.sr = go.GetComponent<SpriteRenderer>();
-            mark.sr.sprite = ring;
-            mark.sr.sortingOrder = 23;
-            mark.until = Time.time + seconds;
+            go.transform.localPosition = new Vector3(0f, 1f, 0f);
+            h = go.GetComponent<FaithHalo>();
+            var sprites = Pieces(max);
+            h.pieces = new SpriteRenderer[max];
+            for (int i = 0; i < max; i++) h.pieces[i] = h.Layer("Piece", sprites[i], 24);
+            h.glow = h.Layer("Glow", FullRing(), 23);
+            h.full = h.Layer("Ring", FullRing(), 25);
+            h.glow.enabled = h.full.enabled = false;
+            return h;
+        }
+
+        private SpriteRenderer Layer(string name, Sprite sprite, int order)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(transform, false);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return sr;
         }
 
         private void Update()
         {
             float left = until - Time.time;
             if (left <= 0f) { Destroy(gameObject); return; }
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 6f);
-            sr.color = new Color(1f, 0.85f, 0.35f, Mathf.Clamp01(left / 0.4f) * pulse);
+            float fade = Mathf.Clamp01(left / (believer ? 0.4f : 1f)); // fades out at the very end
+
+            if (believer)
+            {
+                foreach (var p in pieces) p.enabled = false;
+                full.enabled = glow.enabled = true;
+                float t = Time.time - believedAt;
+                float flash = Mathf.Clamp01(1f - t / 0.3f); // closes with a white flash
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5f);
+                full.color = Color.Lerp(Lit, Color.white, Mathf.Max(flash, pulse * 0.35f)) * new Color(1f, 1f, 1f, fade);
+                full.transform.localScale = Vector3.one * (1f + 0.3f * flash);
+                glow.color = new Color(1f, 0.9f, 0.5f, (0.25f + 0.25f * pulse) * fade);
+                glow.transform.localScale = Vector3.one * (1.3f + 0.12f * pulse + 0.4f * flash);
+                return;
+            }
+
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                var c = i < count ? Lit : Dark;
+                pieces[i].color = new Color(c.r, c.g, c.b, c.a * fade);
+                pieces[i].transform.localScale = Vector3.Lerp(pieces[i].transform.localScale, Vector3.one, Time.deltaTime * 10f);
+            }
+        }
+
+        // ---------- the halo, drawn in code: an ellipse ring, cut into pieces ----------
+
+        private static Sprite[] Pieces(int n)
+        {
+            if (pieceCache.TryGetValue(n, out var cached)) return cached;
+            var sprites = new Sprite[n];
+            float step = 360f / n;
+            for (int k = 0; k < n; k++)
+            {
+                int piece = k;
+                sprites[k] = Draw((x, y) =>
+                {
+                    if (!OnRing(x, y, out float angle)) return false;
+                    float from = Mathf.Repeat(angle - 180f, 360f); // pieces fill clockwise from the left
+                    from = Mathf.Repeat(360f - from, 360f);
+                    float inPiece = from - piece * step;
+                    return inPiece >= 7f && inPiece <= step - 7f; // a small gap between pieces
+                });
+            }
+            pieceCache[n] = sprites;
+            return sprites;
+        }
+
+        private static Sprite FullRing() => fullRing != null ? fullRing : fullRing = Draw((x, y) => OnRing(x, y, out _));
+
+        private static bool OnRing(float x, float y, out float angle)
+        {
+            angle = Mathf.Atan2(y / 5f, x / 12.5f) * Mathf.Rad2Deg;
+            float outer = x * x / (12.5f * 12.5f) + y * y / 25f;
+            float inner = x * x / 100f + y * y / (2.8f * 2.8f);
+            return outer <= 1f && inner > 1f;
+        }
+
+        private static Sprite Draw(System.Func<float, float, bool> on)
+        {
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    tex.SetPixel(x, y, on(x + 0.5f - W / 2f, y + 0.5f - H / 2f) ? Color.white : Color.clear);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), Ppu);
         }
     }
 }

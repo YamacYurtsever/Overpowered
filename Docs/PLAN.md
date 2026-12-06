@@ -148,7 +148,8 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 
 **Primary: verses (hold)**
 - A small fan of verses toward the mouse. They fly straight at a fixed speed and stop at walls.
-- A player hit 5 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. A gold halo shows over their head. Dummies are hurt but never become believers.
+- A player hit 5 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Dummies are hurt but never become believers.
+- Everyone sees it build: a halo of 5 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the fifth piece lights, it closes into a full ring with a flash and glows until the 4 seconds are up. Hits on someone already believing do not count toward the next time.
 
 **Secondary: vanish**
 - Invisible for 2 seconds: enemies cannot see him at all (sprite, book, outline and health bar are hidden on their machines). He sees himself faded.
@@ -157,7 +158,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 **Special: the mountain**
 - Comes down at the cursor (range 8) after 0.6 s. Where it lands it does area damage and pushes everyone out of it, then stands as a solid obstacle for 8 seconds.
 - While standing it blocks everyone's movement and enemy projectiles: cards land on it, bubbles and other Memos' verses pop on it.
-- His own verses do not stop at it: a verse that reaches it comes out of the far side **doubled**, with its **range reset**. This happens every time (several mountains in a row multiply them), up to 4 doublings per verse.
+- His own verses do not stop at it: a verse that reaches it comes out of the far side **doubled**, with its **range reset**. A verse that has just come out ignores that mountain, so one that only grazed it cannot fall back in. This happens every time (several mountains in a row multiply them), up to 4 doublings per verse.
 
 **Numbers**
 

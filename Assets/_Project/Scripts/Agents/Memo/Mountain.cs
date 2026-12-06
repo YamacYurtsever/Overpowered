@@ -23,6 +23,8 @@ namespace Overpowered
         private SpriteRenderer sprite, shadow;
         private CircleCollider2D solid;
         private bool landed, ending;
+        private float baseScale;
+        private Vector3 shadowSize;
         private const float FallHeight = 7f;
 
         public static Mountain Create(MountainCaster caster, Vector2 at, double landAt, float life, float radius, Sprite mountainSprite, Sprite circle)
@@ -48,7 +50,10 @@ namespace Overpowered
             m.sprite = visual.GetComponent<SpriteRenderer>();
             m.sprite.sprite = mountainSprite;
             m.sprite.sortingOrder = 12; // above projectiles, so a verse going in is hidden until it comes out
-            visual.transform.localScale = Vector3.one * radius * 1.25f; // the 2-unit sprite covers the solid circle
+            m.baseScale = radius * 2.5f / Mathf.Max(0.01f, mountainSprite.bounds.size.x); // a little wider than the solid circle
+            visual.transform.localScale = Vector3.one * m.baseScale;
+            m.shadowSize = new Vector3(radius * 2.3f, radius * 0.75f, 1f);
+            shadowGo.transform.localPosition = new Vector3(0f, -radius * 0.8f, 0f);
             visual.transform.localPosition = new Vector3(0f, FallHeight, 0f);
 
             m.solid = go.AddComponent<CircleCollider2D>();
@@ -71,8 +76,8 @@ namespace Overpowered
                 // Falling: the shadow grows as the mountain comes down
                 float k = Mathf.Clamp01(1f - (float)(landAt - now) / 0.6f);
                 sprite.transform.localPosition = new Vector3(0f, Mathf.Lerp(FallHeight, 0f, k * k), 0f);
-                shadow.transform.localScale = Vector3.one * Radius * 2.6f * Mathf.Lerp(0.3f, 1f, k);
-                shadow.color = new Color(0f, 0f, 0f, 0.35f * k);
+                shadow.transform.localScale = shadowSize * Mathf.Lerp(0.3f, 1f, k);
+                shadow.color = new Color(0f, 0f, 0f, 0.3f * k);
                 if (now >= landAt) Land();
                 return;
             }
@@ -83,8 +88,8 @@ namespace Overpowered
             {
                 float a = Mathf.Clamp01(left / 0.5f);
                 sprite.color = new Color(1f, 1f, 1f, a);
-                shadow.color = new Color(0f, 0f, 0f, 0.35f * a);
-                sprite.transform.localScale = Vector3.one * Radius * 1.25f * Mathf.Lerp(0.6f, 1f, a);
+                shadow.color = new Color(0f, 0f, 0f, 0.3f * a);
+                sprite.transform.localScale = Vector3.one * baseScale * Mathf.Lerp(0.6f, 1f, a);
                 if (left <= 0f) Destroy(gameObject);
             }
         }
@@ -126,10 +131,10 @@ namespace Overpowered
         }
 
         /// <summary>The owner's standing mountain this projectile has just reached, if any.</summary>
-        public static Mountain OwnFor(Vector2 pos, float radius, ulong owner)
+        public static Mountain OwnFor(Vector2 pos, float radius, ulong owner, Mountain skip = null)
         {
             foreach (var m in All)
-                if (m.Standing && m.Owner == owner && (pos - m.Center).sqrMagnitude < (m.Radius + radius) * (m.Radius + radius)) return m;
+                if (m.Standing && m != skip && m.Owner == owner && (pos - m.Center).sqrMagnitude < (m.Radius + radius) * (m.Radius + radius)) return m;
             return null;
         }
 
