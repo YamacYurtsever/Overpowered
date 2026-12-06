@@ -51,10 +51,9 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 ### Passive: the bag
 - Starts with 10 cards: 2× each of $5, $10, $15, $20, $25.
 - Damage is proportional to the card's dollar value: `damage = value × k` (`k` is tunable).
-- The bag's visual size scales continuously with the money in it.
-- Movement slows proportionally: `speed = baseSpeed × lerp(1, minFactor, bagMoney / maxMoney)`.
-- No hard cap on the bag. The slowdown floors at `maxMoney`.
-- Tuning (`BagScaling`): `maxMoney` $600, speed floor 25%, weapon scale 0.4× (empty) to 2.2× (at `maxMoney`). The bag pops briefly when cards are added.
+- The bag's visual size grows with the money in it, uncapped: `scale = 0.4 + 0.0367 × sqrt(money)`.
+- Movement slows with money, uncapped: `speed = baseSpeed / (1 + (money / 500) ^ 1.3)`, with a 3% safety floor. A heavy bag is punishing (about 83% at the starting $150, 50% at $500, 29% at $1,000, 14% at $2,000, under 5% at $5,000).
+- There is no cap on the bag or on its effects. Tuning lives on `BagScaling` (`slowdownScale`, `slowdownSharpness`, `sizeGrowth`). The bag pops briefly when cards are added.
 
 ### Primary (left click)
 - Throws the next card in the bag, which is a queue. The starting order is fixed (ascending: $5, $5, $10, $10, ... $25, $25), thrown cards leave from the front, and picked-up cards join the back.

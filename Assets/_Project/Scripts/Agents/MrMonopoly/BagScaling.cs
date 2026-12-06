@@ -3,21 +3,23 @@ using UnityEngine;
 namespace Overpowered
 {
     /// <summary>
-    /// The more money in the bag, the bigger the bag looks and the slower Mr. Monopoly moves.
-    /// Both follow the bag's money continuously and stop changing at <see cref="maxMoney"/>.
+    /// The more money in the bag, the bigger it looks and the slower Mr. Monopoly moves. There is no cap on either.
+    ///
+    /// Speed:  1 / (1 + (money / slowdownScale) ^ slowdownSharpness), so a heavy bag gets punishing but never reaches zero
+    ///         (a small safety floor keeps him from freezing completely).
+    /// Size:   emptyScale + sizeGrowth * sqrt(money), which grows forever but more slowly the bigger it gets.
     /// </summary>
     [RequireComponent(typeof(Bag), typeof(PlayerController), typeof(PlayerAim))]
     public class BagScaling : MonoBehaviour
     {
-        [Header("Reaches its extreme at this much money")]
-        [SerializeField] private float maxMoney = 600f;
-
-        [Header("Movement")]
-        [Range(0.05f, 1f)] [SerializeField] private float minSpeedFactor = 0.25f;
+        [Header("Movement (money at which speed is halved, and how sharply it falls)")]
+        [SerializeField] private float slowdownScale = 500f;
+        [SerializeField] private float slowdownSharpness = 1.3f;
+        [Range(0f, 0.2f)] [SerializeField] private float minSpeed = 0.03f;
 
         [Header("Bag size")]
         [SerializeField] private float emptyScale = 0.4f;
-        [SerializeField] private float fullScale = 2.2f;
+        [SerializeField] private float sizeGrowth = 0.0367f;
         [SerializeField] private float scaleSmoothing = 10f;
         [SerializeField] private float popAmount = 0.15f;
         [SerializeField] private float popDecay = 8f;
@@ -29,8 +31,7 @@ namespace Overpowered
         private float pop;
         private int lastMoney;
 
-        /// <summary>0 for an empty bag up to 1 at maxMoney.</summary>
-        public float Fullness => Mathf.Clamp01(bag.Money / maxMoney);
+        public float SpeedFactor => Mathf.Max(minSpeed, 1f / (1f + Mathf.Pow(bag.Money / slowdownScale, slowdownSharpness)));
 
         private void Awake()
         {
@@ -53,10 +54,10 @@ namespace Overpowered
         {
             if (bag.Money > lastMoney) pop = popAmount; // a little bounce when it gets fuller
             lastMoney = bag.Money;
-            movement.SpeedMultiplier = Mathf.Lerp(1f, minSpeedFactor, Fullness);
+            movement.SpeedMultiplier = SpeedFactor;
         }
 
-        private float TargetScale() => Mathf.Lerp(emptyScale, fullScale, Fullness);
+        private float TargetScale() => emptyScale + sizeGrowth * Mathf.Sqrt(bag.Money);
 
         private void Update()
         {
@@ -67,7 +68,7 @@ namespace Overpowered
 
         private void Apply()
         {
-            movement.SpeedMultiplier = Mathf.Lerp(1f, minSpeedFactor, Fullness);
+            movement.SpeedMultiplier = SpeedFactor;
             aim.WeaponScale = shownScale * (1f + pop);
         }
     }
