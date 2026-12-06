@@ -156,8 +156,22 @@ Damage constant, slowdown curve, ranges, cooldowns, juice.
   - **Readability:** the color outlines in a busy fight with many cards on the floor, and draw cost of a very large pile.
 - **Tuning knobs that already exist:** `BagScaling` (slowdown and size), damage per dollar, cooldowns, `BagRecall` and `BagSpecial` settings.
 
+### M6: Sound effects
+Add audio to the whole game so actions are readable by ear as well as by eye. Everything is played locally from the same events the visuals already use, so no new networking is needed (the server already tells every machine about throws, hits, recalls, explosions and eliminations).
+- **Done when:** every action in the list below has a sound, the mix is balanced, and you can tell what is happening in a fight with your eyes closed.
+
+| Sub | Goal | Done when |
+|---|---|---|
+| 6.0 | **Audio setup.** An `AudioManager` with a mixer (master, effects, UI), a pooled one-shot player, random pitch and volume variation, and distance falloff so far-away sounds are quieter. Volume sliders on the start screen and a mute key | A test sound plays from any script and the volumes can be changed |
+| 6.1 | **Mr. Monopoly sounds.** Throw, card hit (louder for bigger cards), card landing on the floor, pickup, recall start and the whoosh of cards flying back, the bag changing size or crossing $500, Special throw, explosion (scaled by money), the bag landing, the bag returning, the stun | Each skill sounds distinct, and a big bag sounds heavier than a small one |
+| 6.2 | **Player and match sounds.** Taking damage, death, the countdown ticks, match start, win and elimination stingers, kill feed ping, UI clicks and typing in the menu | The whole match flow is audible from the menu to the winner screen |
+| 6.3 | **Music and ambience.** A menu loop, a lobby loop and a fight loop that gets busier as fewer players remain. Easy to turn off | Music changes with the match state and never covers the effects |
+| 6.4 | **Mix and polish.** Balance levels against each other, limit how many sounds play at once (hundreds of cards must not become noise), and test on speakers and headphones | A busy fight with many cards on the floor stays clear |
+
+- **Sources:** free or CC0 sound libraries, or generated retro-style sounds to match the pixel art. Check licenses before shipping anything.
+- **Risks:** unbounded cards could mean too many sounds at once, so pickups and landings need a per-frame limit and grouping. Server-driven events arrive with a delay, so a client's own throw may sound late until throw prediction exists (see the M5 checklist).
+
 ### After M5 (backlog)
-- **Sound effects.** There are none yet (throws, hits, recall, explosion, pickups, UI, win and elimination).
 - **More agents.** The plan is scoped to Mr. Monopoly only. The others are listed under future agents below.
 - **Internet play without port forwarding.** Needs Unity Relay, which needs a linked Unity Cloud project.
 - Not planned for now: protection against cheating (each player controls their own movement).
