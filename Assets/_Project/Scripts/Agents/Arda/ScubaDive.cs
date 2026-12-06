@@ -8,7 +8,8 @@ namespace Overpowered
     /// Arda's Secondary (right click): he puts on a scuba mask and dives. Underwater he cannot be hurt but everyone can
     /// still see him: darker, lying flat as if swimming, with a ripple around him. He cannot attack while under.
     /// Right click again comes up early, otherwise he comes up when the time runs out, as a shark that bites everyone
-    /// around him.
+    /// around him. Underwater he swims through walls and players (but stays in the arena), and comes up in the
+    /// nearest open spot.
     /// </summary>
     public class ScubaDive : NetworkBehaviour, ISkillCooldown, IMatchReset
     {
@@ -31,6 +32,10 @@ namespace Overpowered
         private PlayerAim aim;
         private float readyAt, serverReadyAt, serverEndsAt;
         private SpriteRenderer mask, water, ripple;
+        private Collider2D bodyCollider;
+        private Rigidbody2D rb;
+        private bool needsFreeSpot;
+        private const float Clearance = 0.38f;
         private bool shown;
         private readonly System.Collections.Generic.List<Collider2D> overlaps = new System.Collections.Generic.List<Collider2D>();
         private readonly System.Collections.Generic.HashSet<Health> hitOnce = new System.Collections.Generic.HashSet<Health>();
@@ -49,6 +54,8 @@ namespace Overpowered
             health = GetComponent<Health>();
             status = GetComponent<StatusEffects>();
             aim = GetComponent<PlayerAim>();
+            bodyCollider = GetComponent<Collider2D>();
+            rb = GetComponent<Rigidbody2D>();
         }
 
         public override void OnNetworkSpawn()
@@ -67,7 +74,11 @@ namespace Overpowered
         private void OnDiving(bool was, bool now)
         {
             if (now) localEndsAt = Time.time + maxDuration;
-            if (was && !now && IsOwner) readyAt = Time.time + cooldown; // the cooldown starts when he comes up
+            if (was && !now && IsOwner)
+            {
+                readyAt = Time.time + cooldown; // the cooldown starts when he comes up
+                needsFreeSpot = true;           // he may be inside a wall or someone
+            }
         }
 
         private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.IsStunned);
@@ -80,6 +91,53 @@ namespace Overpowered
                 else if (Time.time >= readyAt && CanAct) DiveRpc();
             }
             if (IsServer && diving.Value && Time.time >= serverEndsAt) Surface(true);
+            // A trigger collider passes through walls and players, on every machine (others are not pushed by him either)
+            if (bodyCollider != null) bodyCollider.isTrigger = diving.Value;
+        }
+
+        // The owner moves him: keep him in the arena while under, and out of walls once he is up
+        private void FixedUpdate()
+        {
+            if (!IsOwner || !IsSpawned || rb == null) return;
+            if (diving.Value && Arena.Instance != null)
+            {
+                Vector2 inside = Arena.Instance.Clamp(rb.position, Clearance);
+                if (inside != rb.position) rb.position = inside;
+            }
+            if (needsFreeSpot && !diving.Value)
+            {
+                needsFreeSpot = false;
+                Vector2 free = FreeSpot(rb.position);
+                if (free != rb.position) { rb.position = free; transform.position = free; rb.linearVelocity = Vector2.zero; }
+            }
+        }
+
+        // The nearest spot around `p` where he fits: rings outward until nothing solid is there
+        private Vector2 FreeSpot(Vector2 p)
+        {
+            if (IsFree(p)) return p;
+            for (float r = 0.25f; r <= 6f; r += 0.25f)
+            {
+                int steps = Mathf.Max(8, Mathf.CeilToInt(r * 12f));
+                for (int i = 0; i < steps; i++)
+                {
+                    float a = i * Mathf.PI * 2f / steps;
+                    Vector2 q = p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    if (Arena.Instance != null && Arena.Instance.Clamp(q, Clearance) != q) continue;
+                    if (IsFree(q)) return q;
+                }
+            }
+            return p;
+        }
+
+        private bool IsFree(Vector2 p)
+        {
+            foreach (var col in Physics2D.OverlapCircleAll(p, Clearance))
+            {
+                if (col.isTrigger || col.transform.IsChildOf(transform)) continue;
+                return false; // a wall, a mountain or another player
+            }
+            return true;
         }
 
         [Rpc(SendTo.Server)]
@@ -202,6 +260,10 @@ namespace Overpowered
                 body.color = Underwater;
                 mask.flipX = left;
                 if (aim.Weapon != null) aim.Weapon.gameObject.SetActive(false);
+                // The pool is an oval stretched along his body, so it turns with him
+                var poolTurn = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                water.transform.localRotation = poolTurn;
+                ripple.transform.localRotation = poolTurn;
                 float t = Mathf.Repeat(Time.time / 0.8f, 1f);
                 water.transform.localScale = new Vector3(1.5f, 0.75f, 1f) * (1f + 0.05f * Mathf.Sin(Time.time * 5f));
                 ripple.transform.localScale = new Vector3(1.2f, 0.6f, 1f) * Mathf.Lerp(0.7f, 1.8f, t);
