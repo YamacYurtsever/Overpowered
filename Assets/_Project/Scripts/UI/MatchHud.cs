@@ -76,7 +76,7 @@ namespace Overpowered
                 case MatchState.Lobby:
                     status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S");
                     message.Text = match.PlayerCount < MatchManager.MinPlayers
-                        ? $"WAITING FOR PLAYERS ({match.PlayerCount}/{MatchManager.MinPlayers})\nPRACTICE UNTIL THEN"
+                        ? "WAITING FOR PLAYERS"
                         : host ? "PRESS ENTER TO START" : "WAITING FOR THE HOST";
                     break;
                 case MatchState.Countdown:
