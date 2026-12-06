@@ -9,7 +9,9 @@ namespace Overpowered
 
         [SerializeField] private Transform target;
         [SerializeField] private float smoothTime = 0.12f;
-        [SerializeField] private float maxShakeOffset = 0.4f;
+        [SerializeField] private float maxShakeOffset = 0.3f;
+        [Tooltip("Shake from many sources (a recall hitting lots of cards) never adds up past this.")]
+        [Range(0f, 1f)] [SerializeField] private float maxTrauma = 0.55f;
         [SerializeField] private float traumaDecay = 2.5f;
 
         private Vector3 velocity;
@@ -19,8 +21,8 @@ namespace Overpowered
 
         public void SetTarget(Transform t) => target = t;
 
-        /// <summary>Adds shake, 0..1. Trauma is squared for a punchy falloff.</summary>
-        public void Shake(float amount) => trauma = Mathf.Clamp01(trauma + amount);
+        /// <summary>Adds shake. Trauma is squared for a punchy falloff and capped at maxTrauma.</summary>
+        public void Shake(float amount) => trauma = Mathf.Min(maxTrauma, trauma + amount);
 
         private void LateUpdate()
         {

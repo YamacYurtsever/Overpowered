@@ -5,7 +5,9 @@ namespace Overpowered
     [RequireComponent(typeof(Health))]
     public class ShakeOnHit : MonoBehaviour
     {
-        [SerializeField] private float shakePerDamage = 0.02f;
+        [Tooltip("Shake = shakeScale * sqrt(damage), so big hits shake a bit more but not proportionally more.")]
+        [SerializeField] private float shakeScale = 0.06f;
+        [SerializeField] private float maxShakePerHit = 0.25f;
 
         private Health health;
         private void Awake() => health = GetComponent<Health>();
@@ -14,7 +16,7 @@ namespace Overpowered
 
         private void OnDamaged(float damage, Vector2 dir)
         {
-            if (CameraRig.Instance != null) CameraRig.Instance.Shake(damage * shakePerDamage);
+            if (CameraRig.Instance != null) CameraRig.Instance.Shake(Mathf.Min(maxShakePerHit, shakeScale * Mathf.Sqrt(damage)));
         }
     }
 }
