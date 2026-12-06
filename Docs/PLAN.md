@@ -54,6 +54,7 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 - The bag's visual size scales continuously with the money in it.
 - Movement slows proportionally: `speed = baseSpeed × lerp(1, minFactor, bagMoney / maxMoney)`.
 - No hard cap on the bag. The slowdown floors at `maxMoney`.
+- Tuning (`BagScaling`): `maxMoney` $600, speed floor 25%, weapon scale 0.4× (empty) to 2.2× (at `maxMoney`). The bag pops briefly when cards are added.
 
 ### Primary (left click)
 - Throws the next card in the bag, which is a queue. The starting order is fixed (ascending: $5, $5, $10, $10, ... $25, $25), thrown cards leave from the front, and picked-up cards join the back.

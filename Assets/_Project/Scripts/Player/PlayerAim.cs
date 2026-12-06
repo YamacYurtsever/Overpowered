@@ -14,6 +14,10 @@ namespace Overpowered
         [SerializeField] private float orbitRadius = 0.6f;
         [SerializeField] private Vector2 orbitCenterOffset = new Vector2(0f, 0.1f);
 
+        /// <summary>Uniform scale of the weapon. The orbit widens with it so a big bag does not overlap the body.</summary>
+        public float WeaponScale { get; set; } = 1f;
+        [SerializeField] private float orbitGrowthPerScale = 0.2f;
+
         public Vector2 AimDirection { get; private set; } = Vector2.right;
         public Vector2 WeaponPosition => weapon != null ? (Vector2)weapon.position : (Vector2)transform.position;
 
@@ -35,7 +39,8 @@ namespace Overpowered
 
             if (weapon != null)
             {
-                weapon.position = center + AimDirection * orbitRadius;
+                weapon.localScale = Vector3.one * WeaponScale;
+                weapon.position = center + AimDirection * (orbitRadius + orbitGrowthPerScale * (WeaponScale - 1f));
                 float angle = Mathf.Atan2(AimDirection.y, AimDirection.x) * Mathf.Rad2Deg;
                 weapon.rotation = Quaternion.Euler(0f, 0f, angle);
                 if (weaponRenderer != null) weaponRenderer.flipY = faceLeft;

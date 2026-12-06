@@ -4,6 +4,7 @@ using UnityEngine;
 namespace Overpowered
 {
     /// <summary>Hit points plus a damage event. Server-authoritative once networking lands (M3).</summary>
+    [DefaultExecutionOrder(-100)] // initialize before anything that reads Current in OnEnable
     public class Health : MonoBehaviour
     {
         [SerializeField] private float maxHealth = 100f;

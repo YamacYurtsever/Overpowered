@@ -44,6 +44,8 @@ namespace Overpowered
             return go.transform;
         }
 
+        private void Start() => Refresh();
+
         private void OnEnable()
         {
             health.Damaged += OnChanged;

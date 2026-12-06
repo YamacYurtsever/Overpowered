@@ -231,6 +231,7 @@ namespace Overpowered.EditorTools
             var aim = root.AddComponent<PlayerAim>();
             root.AddComponent<Bag>();
             var thrower = root.AddComponent<BagThrower>();
+            root.AddComponent<BagScaling>();
             root.AddComponent<DebugHud>();
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<ShakeOnHit>();
