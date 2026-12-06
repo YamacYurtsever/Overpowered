@@ -21,6 +21,8 @@ namespace Overpowered
         [SerializeField] private float cooldownTolerance = 0.08f;
 
         public float CooldownDuration => cooldown;
+        public float Range => range;
+        public float DamagePerDollar => damagePerDollar;
         public float CooldownRemaining => Mathf.Max(0f, nextThrow - Time.time);
 
         private static BagThrower announcer;

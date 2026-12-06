@@ -21,6 +21,8 @@ namespace Overpowered
         private float nextShot, serverNextShot;
 
         public float CooldownDuration => cooldown;
+        public float Range => speed / decel;
+        public float Life => life;
         public float CooldownRemaining => Mathf.Max(0f, nextShot - Time.time);
 
         private void Awake()

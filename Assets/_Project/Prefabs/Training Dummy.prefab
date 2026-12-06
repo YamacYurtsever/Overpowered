@@ -178,6 +178,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
   target: {fileID: 4399937852219519975}
   stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
+  slowColor: {r: 0.45, g: 0.8, b: 1, a: 1}
 --- !u!114 &3140431006181503626
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -256,7 +257,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 42471802
+  GlobalObjectIdHash: 1413255003
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

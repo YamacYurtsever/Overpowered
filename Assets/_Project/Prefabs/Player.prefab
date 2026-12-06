@@ -25,6 +25,7 @@ GameObject:
   - component: {fileID: 6871126173999372581}
   - component: {fileID: 1576323692729098585}
   - component: {fileID: 8768260323863979205}
+  - component: {fileID: 2299761811125708342}
   - component: {fileID: 2254531924565929636}
   - component: {fileID: 7670178423946520377}
   - component: {fileID: 3571152762079163039}
@@ -192,6 +193,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
   target: {fileID: 7860673177526497006}
   stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
+  slowColor: {r: 0.45, g: 0.8, b: 1, a: 1}
 --- !u!114 &3889871876549890940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -348,6 +350,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cbe1985ceb09d4714994aa81698d64e0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BagHud
+--- !u!114 &2299761811125708342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: afadb9d8feb6046e38a7ab796563386e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.MonopolyStats
 --- !u!114 &2254531924565929636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -417,7 +431,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1004855114
+  GlobalObjectIdHash: 3382947426
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

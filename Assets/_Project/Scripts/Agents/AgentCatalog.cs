@@ -65,6 +65,12 @@ namespace Overpowered
         string HudText { get; }
     }
 
+    /// <summary>A player component that lists the agent's numbers for the stats panel (Tab).</summary>
+    public interface IStatsInfo
+    {
+        string StatsText { get; }
+    }
+
     /// <summary>Server: called on each player's components when a match starts.</summary>
     public interface IMatchReset
     {

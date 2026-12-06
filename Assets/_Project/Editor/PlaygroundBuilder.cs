@@ -500,6 +500,7 @@ namespace Overpowered.EditorTools
             var bagSpecial = root.AddComponent<BagSpecial>();
             root.AddComponent<BagThreshold>();
             root.AddComponent<BagHud>();
+            root.AddComponent<MonopolyStats>();
 
             Set(bagSpecial, "thrownBagPrefab", special.Thrown);
             Set(bagSpecial, "droppedBagPrefab", special.Dropped);
@@ -545,6 +546,7 @@ namespace Overpowered.EditorTools
             var shooter = root.AddComponent<BubbleShooter>();
             var dash = root.AddComponent<BubbleDash>();
             var storm = root.AddComponent<BubbleStorm>();
+            root.AddComponent<MileyStats>();
 
             // Her skills check ownership themselves (the server runs the dash and the bubble hits)
             return FinishCharacter(c, "miley", pixel,

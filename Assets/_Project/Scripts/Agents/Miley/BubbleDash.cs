@@ -51,6 +51,9 @@ namespace Overpowered
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
 
         public float CooldownDuration => cooldown;
+        public float Speed => speed;
+        public float ContactDamage => contactDamage;
+        public float GraceTime => graceTime;
         public float CooldownRemaining => ownerFlying ? cooldown : Mathf.Max(0f, readyAt - Time.time);
 
         private void Awake()

@@ -57,6 +57,11 @@ namespace Overpowered
         public IEnumerable<Bubble> Bubbles => bubbles.Values;
         public double Now => NetworkManager != null ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
         public float Radius => radius;
+        public float Damage => damage;
+        public float BurstDamage => burstDamage;
+        public float BurstRadius => burstRadius;
+        public float SlowFactor => slowFactor;
+        public float SlowSeconds => slowSeconds;
 
         private void Awake()
         {

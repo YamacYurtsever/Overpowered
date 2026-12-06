@@ -50,6 +50,8 @@ namespace Overpowered
 
         // The bagless time is this skill's cooldown.
         public float CooldownDuration => returnTime;
+        public float MaxRange => maxRange;
+        public float EdgeDamage => edgeDamage;
         public float CooldownRemaining => Bag.HasBag ? 0f : localInFlight ? returnTime : Mathf.Max(0f, localReturnAt - Time.time);
 
         public float RadiusFor(int money) => radiusScale * Mathf.Sqrt(money);

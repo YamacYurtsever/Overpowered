@@ -15,7 +15,8 @@ namespace Overpowered
         [SerializeField] private float feedSeconds = 6f;
         [SerializeField] private int feedLines = 5;
 
-        private PixelText status, message, bagText, feedText;
+        private PixelText status, message, bagText, feedText, statsText;
+        private bool showStats;
         private readonly List<(string text, float until)> feed = new List<(string, float)>();
         private int spectateIndex;
         private MatchState prevState;
@@ -28,6 +29,7 @@ namespace Overpowered
             message = Make("Message", PixelText.Anchor.MiddleCenter, 8f, new Vector2(0.5f, 0.5f), new Vector2(0f, 150f), new Vector2(1700f, 300f), new Color(1f, 0.9f, 0.4f));
             bagText = Make("Bag", PixelText.Anchor.TopLeft, 5f, new Vector2(0f, 0f), new Vector2(28f, 190f), new Vector2(900f, 190f), Color.white);
             feedText = Make("Feed", PixelText.Anchor.TopRight, 3.5f, new Vector2(1f, 1f), new Vector2(-28f, -22f), new Vector2(1100f, 260f), Color.white);
+            statsText = Make("Stats", PixelText.Anchor.TopLeft, 3f, new Vector2(0f, 1f), new Vector2(28f, -70f), new Vector2(1300f, 400f), Color.white);
             bagText.GetComponent<RectTransform>().pivot = new Vector2(0f, 0f);
             MatchManager.Eliminated += OnEliminated;
         }
@@ -62,7 +64,7 @@ namespace Overpowered
             var match = MatchManager.Instance;
             if (nm == null || !nm.IsListening || match == null || !match.IsSpawned)
             {
-                status.Text = message.Text = bagText.Text = feedText.Text = "";
+                status.Text = message.Text = bagText.Text = feedText.Text = statsText.Text = "";
                 seeded = false;
                 return;
             }
@@ -70,6 +72,8 @@ namespace Overpowered
             if (Keyboard.current != null && Keyboard.current.oKey.wasPressedThisFrame) OutlineSettings.Toggle();
 
             if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame) GameAudioSettings.Muted = !GameAudioSettings.Muted;
+
+            if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame) showStats = !showStats;
 
             var local = NetPlayer.Local;
             bool amDead = local != null && local.GetComponent<Health>().IsDead;
@@ -99,7 +103,7 @@ namespace Overpowered
             switch (match.State)
             {
                 case MatchState.Lobby:
-                    status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S") + "     C: CHANGE AGENT";
+                    status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S") + "   C: CHANGE AGENT   TAB: STATS";
                     message.Text = match.PlayerCount < MatchManager.MinPlayers
                         ? "WAITING FOR PLAYERS"
                         : host ? "PRESS ENTER TO START" : "WAITING FOR THE HOST";
@@ -113,13 +117,17 @@ namespace Overpowered
                     message.Text = amDead ? (local.JoinedLate ? "MATCH IN PROGRESS\nYOU JOIN THE NEXT ROUND\nCLICK TO CHANGE WHO YOU WATCH" : "YOU ARE OUT\nCLICK TO CHANGE WHO YOU WATCH") : "";
                     break;
                 case MatchState.Ended:
-                    status.Text = "MATCH OVER     C: CHANGE AGENT";
+                    status.Text = "MATCH OVER   C: CHANGE AGENT   TAB: STATS";
                     string who = match.Winner == Health.NoAttacker ? "NOBODY WINS" : (local != null && match.Winner == local.OwnerClientId ? "YOU WIN!" : MatchManager.ColoredName(match.Winner) + " WINS!");
                     message.Text = who + "\n" + (host ? "ENTER TO PLAY AGAIN" : "WAITING FOR THE HOST");
                     break;
             }
 
-            // Bag panel
+            // Stats panel (Tab): the agent's numbers, read live from its skills
+            var stats = local != null ? local.GetComponent<IStatsInfo>() : null;
+            statsText.Text = showStats && stats != null ? stats.StatsText : "";
+
+            // Agent panel
             if (local != null && !amDead)
             {
                 var info = local.GetComponent<IHudInfo>();

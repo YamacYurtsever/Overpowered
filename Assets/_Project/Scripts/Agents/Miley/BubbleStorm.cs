@@ -22,6 +22,8 @@ namespace Overpowered
         private float readyAt, serverReadyAt;
 
         public float CooldownDuration => cooldown;
+        public int Count => count;
+        public float Life => life;
         public float CooldownRemaining => Mathf.Max(0f, readyAt - Time.time);
 
         private void Awake()
