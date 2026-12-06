@@ -172,7 +172,7 @@ Add audio to the whole game so actions are readable by ear as well as by eye. Ev
 - **Risks:** unbounded cards could mean too many sounds at once, so pickups and landings need a per-frame limit and grouping. Server-driven events arrive with a delay, so a client's own throw may sound late until throw prediction exists (see the M5 checklist).
 
 ### M7: Miley (the Bubble Agent)
-The second agent, so matches can have different characters fighting each other. Her kit, from the design doc: **Primary** throws bubbles. **Secondary** dashes through all of her own bubbles, untargetable, and damages enemies along the path. **Special** throws bubbles everywhere, damaging multiple enemies. The numbers are not designed yet, so 7.1 settles them first.
+The second agent, so matches can have different characters fighting each other. Her kit, from the design doc: **Primary** throws bubbles. **Secondary** dashes through all of her own bubbles, untargetable, and damages enemies along the path. **Special** throws bubbles everywhere, damaging multiple enemies. Some of the design is decided (see below), and 7.1 settles the numbers and the rest.
 - **Done when:** a match can mix Mr. Monopoly and Miley, both work over the network, and both feel distinct and fair.
 
 | Sub | Goal | Done when |
@@ -185,8 +185,21 @@ The second agent, so matches can have different characters fighting each other. 
 | 7.5 | **Special: bubbles everywhere.** Bubbles all over the arena or around her, damaging multiple enemies | It hits several enemies at once, looks big, and is not unbeatable |
 | 7.6 | **Balance and mixed matches.** Play Monopoly vs Miley and Miley vs Miley, fix what is unfair, check the outlines and HUD for both, and give her sounds if M6 is done | A mixed match plays start to finish and both agents win about as often as each other in testing |
 
-- **Open questions for 7.1:** Do bubbles hurt on contact, or only when popped? How many bubbles can she have out at once (the dash needs at least one, and an unlimited count would match Mr. Monopoly's cards)? Can enemies pop her bubbles? Does the dash stop at the last bubble, or return to where she started? Does she have a passive, like the bag? Does her Special need a resource, or is it a cooldown like Mr. Monopoly's? What does she use for the bubbles' owner color (the same outline system)?
-- **Risks:** the agent framework touches code that now assumes one agent, so 7.0 is the largest step. The dash moves a player, which the owner controls, so server rules for untargetable time and damage along the path must not depend on exactly where each machine thinks she is.
+- **Decided so far (design v0.1)**
+  - Bubbles are **projectiles that hurt** on contact.
+  - She can have **as many bubbles out as she wants**, but each one **disappears after a while**, so the count limits itself by time, not by a cap.
+  - A bubble's motion: it **starts fast, slows down, and lingers briefly**, then goes away. The lingering part is what the dash can use.
+  - The **Special needs no resource**, only a cooldown. It fills the arena with bubbles.
+  - The **Special and the Secondary combine**: with many bubbles out, the dash goes through all of them, so the Special sets up a very powerful dash. That combo is intended to be her strongest play.
+- **Still open for 7.1** (my suggested answers in brackets)
+  - Does a bubble disappear when it hits an enemy, or keep going? [It pops on the first enemy it hits, so each bubble is one hit.]
+  - Do bubbles hurt only while they move, or also while lingering? [Both, but weaker while lingering, so the arena is not a minefield.]
+  - Can enemies pop her bubbles? [No, so the dash stays reliable. Revisit in playtests.]
+  - The dash route: nearest bubble first, or the order she threw them? Does it end at the last bubble or return? [Nearest first, ending at the last bubble, so it is a real commitment.]
+  - How does the dash damage work with 20 or more bubbles? [Each enemy takes damage once per dash (or per bubble with a cap), so the Special plus dash is strong but cannot instantly kill someone from full health.]
+  - What is her passive, if any, and her health and speed compared to Mr. Monopoly?
+  - Does the dash use up the bubbles it passes through? [Yes, which stops two dashes in a row and gives the combo a cost.]
+- **Risks:** the Special plus dash combo can become unbeatable, so it needs a clear limit (see the open questions). The agent framework touches code that now assumes one agent, so 7.0 is the largest step. The dash moves a player, which the owner controls, so server rules for untargetable time and damage along the path must not depend on exactly where each machine thinks she is.
 - **Order:** this can come before or after M6 (sound). 7.0 is useful on its own, since every later agent needs it.
 
 ### After M5 (backlog)
