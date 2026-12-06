@@ -8,9 +8,29 @@ namespace Overpowered
     public class StatusEffects : NetworkBehaviour
     {
         private float stunUntil;
+        private float slowUntil, slowFactor = 1f;
 
         public bool IsStunned => Time.time < stunUntil;
+        public bool IsSlowed => Time.time < slowUntil;
+        /// <summary>1 normally, less while slowed. Movement multiplies its speed by this.</summary>
+        public float SpeedFactor => IsSlowed ? slowFactor : 1f;
         public event Action<float> Stunned;
+
+        /// <summary>Server only. Speed is multiplied by factor (0.5 = half speed) for the duration. The stronger slow wins, and a new hit refreshes the time.</summary>
+        public void Slow(float factor, float duration)
+        {
+            if (!IsServer || !IsSpawned) return;
+            var health = GetComponent<Health>();
+            if (health != null && health.Untargetable) return;
+            SlowRpc(factor, duration);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void SlowRpc(float factor, float duration)
+        {
+            slowFactor = IsSlowed ? Mathf.Min(slowFactor, factor) : factor;
+            slowUntil = Mathf.Max(slowUntil, Time.time + duration);
+        }
 
         /// <summary>Server only. A new stun never shortens one already running.</summary>
         public void Stun(float duration)

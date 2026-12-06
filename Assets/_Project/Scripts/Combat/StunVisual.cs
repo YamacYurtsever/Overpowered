@@ -9,6 +9,8 @@ namespace Overpowered
         [SerializeField] private SpriteRenderer target;
         [SerializeField] private Color stunColor = new Color(1f, 0.95f, 0.3f);
 
+        [SerializeField] private Color slowColor = new Color(0.45f, 0.8f, 1f);
+
         private StatusEffects status;
         private Color baseColor = Color.white;
         private bool showing;
@@ -27,6 +29,11 @@ namespace Overpowered
                 showing = true;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 22f);
                 target.color = Color.Lerp(baseColor, stunColor, 0.35f + 0.5f * pulse);
+            }
+            else if (status.IsSlowed)
+            {
+                showing = true;
+                target.color = Color.Lerp(baseColor, slowColor, 0.55f);
             }
             else if (showing)
             {

@@ -43,7 +43,7 @@ namespace Overpowered
         private void FixedUpdate()
         {
             if (Frozen) return;
-            Vector2 target = MoveInput * (baseSpeed * SpeedMultiplier);
+            Vector2 target = MoveInput * (baseSpeed * SpeedMultiplier * (status != null ? status.SpeedFactor : 1f));
             rb.linearVelocity = Vector2.MoveTowards(rb.linearVelocity, target, acceleration * Time.fixedDeltaTime);
         }
     }

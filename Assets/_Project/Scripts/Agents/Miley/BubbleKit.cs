@@ -21,6 +21,10 @@ namespace Overpowered
         [Tooltip("Damage to enemies near a bubble that Miley's dash pops.")]
         [SerializeField] private float burstDamage = 10f;
         [SerializeField] private float burstRadius = 1f;
+        [Tooltip("Enemies a bubble touches move at this fraction of their speed...")]
+        [SerializeField] private float slowFactor = 0.55f;
+        [Tooltip("...for this many seconds.")]
+        [SerializeField] private float slowSeconds = 1.5f;
 
         public class Bubble
         {
@@ -188,9 +192,16 @@ namespace Overpowered
                 if (target == null || target == health || target.IsDead || target.Untargetable) continue;
                 Vector2 away = (Vector2)target.transform.position - pos;
                 target.TakeDamage(damage, away.sqrMagnitude > 0.0001f ? away.normalized : b.dir, OwnerClientId);
+                SlowTarget(target);
                 Pop(b.id, false);
                 return;
             }
+        }
+
+        private void SlowTarget(Health target)
+        {
+            var status = target.GetComponent<StatusEffects>();
+            if (status != null) status.Slow(slowFactor, slowSeconds);
         }
 
         // ---------- popping ----------
@@ -212,6 +223,7 @@ namespace Overpowered
                     if (target == null || target == health || target.IsDead || !hitOnce.Add(target)) continue;
                     Vector2 away = (Vector2)target.transform.position - pos;
                     target.TakeDamage(burstDamage, away.sqrMagnitude > 0.0001f ? away.normalized : Vector2.up, OwnerClientId);
+                    SlowTarget(target);
                 }
             }
             PoppedRpc(id, pos, burst);

@@ -216,6 +216,7 @@ The second agent, so matches can have different characters fighting each other. 
 |---|---|
 | Health / speed | 120 / 5.5 (Mr. Monopoly 150 / 5, slowed by his bag) |
 | Bubble (LMB, hold) | every 0.28 s, starts at 14 units/s and slows (range about 4.4 units), radius 0.32, 9 damage, lives 3.5 s, stops at walls |
+| Slow | any bubble hit (including a dash burst) slows the enemy to 55% speed for 1.5 s, refreshed by each hit |
 | Bubble Dash (RMB) | needs at least one bubble, 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 6 damage to each enemy flown through (once per dash), each bubble reached pops in a burst: 10 damage within 1 unit. Flies over walls between bubbles |
 | Bubble Storm (Space) | 12 s cooldown, 20 bubbles in a ring at 7 to 17 units/s, slower decay (so they spread further), live 5 to 5.6 s |
 | Passive | none |
