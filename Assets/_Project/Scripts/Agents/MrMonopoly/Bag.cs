@@ -24,7 +24,7 @@ namespace Overpowered
     /// The starting order is fixed, ascending by value. Unbounded for now.
     /// The server owns the queue. Everyone sees count, money and the next card, so the bag can scale for all.
     /// </summary>
-    public class Bag : NetworkBehaviour
+    public class Bag : NetworkBehaviour, IMatchReset
     {
         [SerializeField] private int startPerValue = 2;
 
@@ -66,6 +66,8 @@ namespace Overpowered
         }
 
         // Everything below changes the bag, so it only works on the server.
+
+        public void ResetForMatch() => ResetToStart();
 
         public void ResetToStart()
         {

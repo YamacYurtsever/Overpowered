@@ -33,14 +33,28 @@ namespace Overpowered
         {
             LocalName = Clean(SavedName);
             NetworkManager.Singleton.OnClientDisconnectCallback += OnDisconnected;
+            NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
+            NetworkManager.Singleton.ConnectionApprovalCallback = Approve;
 
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-name" && i + 1 < args.Length) LocalName = Clean(args[i + 1]);
+                else if (args[i] == "-agent" && i + 1 < args.Length) AgentCatalog.Selected = AgentCatalog.IndexOf(args[i + 1].ToLowerInvariant());
                 else if (args[i] == "-host") StartHost();
                 else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : "127.0.0.1");
             }
+        }
+
+        // Every connection is accepted. The first byte of its data is the agent it wants to play.
+        private void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            int index = request.Payload != null && request.Payload.Length > 0 ? request.Payload[0] : 0;
+            var agent = AgentCatalog.Get(index);
+            response.Approved = true;
+            response.CreatePlayerObject = true;
+            if (agent != null && agent.prefab != null) response.PlayerPrefabHash = agent.prefab.GetComponent<NetworkObject>().PrefabIdHash;
+            response.Pending = false;
         }
 
         private void OnDestroy()
@@ -72,6 +86,7 @@ namespace Overpowered
         private void Update()
         {
             if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame
+                && !CharacterSelect.IsOpen && !CharacterSelect.ClosedThisFrame
                 && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening) Leave();
 
             if (Time.unscaledTime < nextReport || !System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-netlog")) return;
@@ -81,6 +96,8 @@ namespace Overpowered
             var sb = new System.Text.StringBuilder("NETLOG");
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
                 sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
+            foreach (var p in NetPlayer.All) sb.Append($" || agent o={p.OwnerClientId} {p.AgentId}");
+            sb.Append($" || bubbles={BubbleKit.TotalCount}");
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
             sb.Append($" || groundCards={GroundCard.All.Count} outlines={OutlineSettings.Enabled}");
@@ -105,6 +122,7 @@ namespace Overpowered
         {
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
             utp.SetConnectionData(ip, port, "0.0.0.0");
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = new[] { (byte)AgentCatalog.Selected };
 
             // Test options: -lag <ms> and -loss <percent> make this machine's connection worse (development builds and the Editor only)
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

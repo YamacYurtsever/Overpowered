@@ -12,6 +12,9 @@ namespace Overpowered
         [SerializeField] private Animator animator;
 
         public float SpeedMultiplier { get; set; } = 1f;
+        public float BaseSpeed => baseSpeed;
+        /// <summary>While true input is ignored and this does not touch the velocity (a skill is moving the player).</summary>
+        public bool Frozen { get; set; }
         public Vector2 MoveInput { get; private set; }
 
         private Rigidbody2D rb;
@@ -27,7 +30,7 @@ namespace Overpowered
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null || MatchManager.Locked || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
+            if (kb == null || Frozen || MatchManager.Locked || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
 
             float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
@@ -39,6 +42,7 @@ namespace Overpowered
 
         private void FixedUpdate()
         {
+            if (Frozen) return;
             Vector2 target = MoveInput * (baseSpeed * SpeedMultiplier);
             rb.linearVelocity = Vector2.MoveTowards(rb.linearVelocity, target, acceleration * Time.fixedDeltaTime);
         }

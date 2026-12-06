@@ -16,6 +16,8 @@ namespace Overpowered
         public void Stun(float duration)
         {
             if (!IsServer || !IsSpawned) return;
+            var health = GetComponent<Health>();
+            if (health != null && health.Untargetable) return;
             StunRpc(duration);
         }
 

@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53812351fc05440b8a8ea0496f8aceae, type: 3}
+  m_Name: Agents
+  m_EditorClassIdentifier: Overpowered::Overpowered.AgentCatalog
+  agents:
+  - id: monopoly
+    displayName: MR. MONOPOLY
+    tagline: MONEY IS POWER. AND WEIGHT.
+    prefab: {fileID: 222145467211472588, guid: c48b3332789ee4bcf8dafbe7538c37cb, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 0d137774218328444b05ae7cb2f696f6, type: 3}
+    - {fileID: 21300000, guid: 7c523d640f393c7458abc1b52b33cb11, type: 3}
+    run:
+    - {fileID: 21300000, guid: 96f884faa79154d4ebae8f9e7995d6f1, type: 3}
+    - {fileID: 21300000, guid: 4dd41f94c08dc094d8aaaa8f24b4d8ba, type: 3}
+    - {fileID: 21300000, guid: de183295c532cf348925cfd3cb936afd, type: 3}
+    icons:
+    - {fileID: 21300000, guid: f34e7fd2a19c64834bb14502a1b77a0a, type: 3}
+    - {fileID: 21300000, guid: ec5337f6db8334f01bf1ec5ded216a8c, type: 3}
+    - {fileID: 21300000, guid: f8e86f43be96047aeb534ba5a1ff5e70, type: 3}
+    skillNames:
+    - THROW CARDS
+    - RECALL
+    - MONEY BOMB
+    skillText:
+    - 'THROW CARDS FROM
+
+      YOUR BAG'
+    - 'PULL YOUR CARDS
+
+      BACK AND STUN'
+    - 'THROW THE BAG.
+
+      BIG BAG, BIG BOOM'
+    health: 150
+    speed: 5
+    accent: {r: 0.45, g: 0.82, b: 0.45, a: 1}
+  - id: miley
+    displayName: MILEY
+    tagline: FAST, FRAGILE AND BUBBLY
+    prefab: {fileID: 2405367913624273684, guid: e35605fdeda3e42cf8528a15a63fa52d, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 377f2c01f51f44f2eb82964985a8882c, type: 3}
+    - {fileID: 21300000, guid: e0b7982facdf64b35aebdb357cc17d0e, type: 3}
+    run:
+    - {fileID: 21300000, guid: 3414b9351fce94e63bdd432dd3230cf2, type: 3}
+    - {fileID: 21300000, guid: 578e27d42f1654c5ebe09c7484ce1310, type: 3}
+    - {fileID: 21300000, guid: c03723ec20abd474daeda7e1163c74ff, type: 3}
+    icons:
+    - {fileID: 21300000, guid: a0ba0a92df25041efaf958971d235b3a, type: 3}
+    - {fileID: 21300000, guid: db1f253f6e715427e9eb14dea69fbd53, type: 3}
+    - {fileID: 21300000, guid: 7e8d5f8e11fbb4a2fb918840e808bd58, type: 3}
+    skillNames:
+    - BUBBLES
+    - BUBBLE DASH
+    - BUBBLE STORM
+    skillText:
+    - 'BUBBLES SLOW DOWN
+
+      AND LINGER'
+    - 'FLY THROUGH YOUR
+
+      BUBBLES. UNTOUCHABLE'
+    - 'BUBBLES EVERYWHERE.
+
+      THEN DASH!'
+    health: 120
+    speed: 5.5
+    accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}

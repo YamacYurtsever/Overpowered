@@ -76,7 +76,7 @@ namespace Overpowered
             {
                 p.SetJoinedLate(false);
                 p.GetComponent<Health>().ResetHealth();
-                p.GetComponent<Bag>().ResetToStart();
+                foreach (var r in p.GetComponents<IMatchReset>()) r.ResetForMatch();
                 p.RespawnAtSpawnPoint();
             }
             winner.Value = Health.NoAttacker;

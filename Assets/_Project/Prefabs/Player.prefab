@@ -14,16 +14,17 @@ GameObject:
   - component: {fileID: 2332958966018568272}
   - component: {fileID: 748441995840356426}
   - component: {fileID: 243343258034236587}
+  - component: {fileID: 3545879884197533058}
+  - component: {fileID: 5721668416976925696}
+  - component: {fileID: 3889871876549890940}
+  - component: {fileID: 3291834636180287799}
   - component: {fileID: 4669652568244989724}
   - component: {fileID: 7820867536661070550}
   - component: {fileID: 312467348605611167}
   - component: {fileID: 9186845694480501041}
   - component: {fileID: 6871126173999372581}
   - component: {fileID: 1576323692729098585}
-  - component: {fileID: 3545879884197533058}
-  - component: {fileID: 5721668416976925696}
-  - component: {fileID: 3889871876549890940}
-  - component: {fileID: 3291834636180287799}
+  - component: {fileID: 8768260323863979205}
   - component: {fileID: 2254531924565929636}
   - component: {fileID: 7670178423946520377}
   - component: {fileID: 3571152762079163039}
@@ -164,6 +165,62 @@ MonoBehaviour:
   orbitRadius: 0.6
   orbitCenterOffset: {x: 0, y: 0.1}
   orbitGrowthPerScale: 0.2
+--- !u!114 &3545879884197533058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7f274e755b424e8da666711ffccba08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StatusEffects
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &5721668416976925696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21a4efff442064751ad8b707d08c39d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
+  target: {fileID: 7860673177526497006}
+  stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
+--- !u!114 &3889871876549890940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c4c6ab89c2ba4a8fb32dce8f8f6c745, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.HitFlash
+  target: {fileID: 7860673177526497006}
+  duration: 0.1
+--- !u!114 &3291834636180287799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09ad679f7e22248298701db5f77ded15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.ShakeOnHit
+  ShowTopMostFoldoutHeaderGroup: 1
+  shakeScale: 0.06
+  maxShakePerHit: 0.25
 --- !u!114 &4669652568244989724
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279,7 +336,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.BagThreshold
   threshold: 500
   glow: {r: 1, g: 0.85, b: 0.25, a: 1}
---- !u!114 &3545879884197533058
+--- !u!114 &8768260323863979205
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -288,53 +345,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 222145467211472588}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7f274e755b424e8da666711ffccba08, type: 3}
+  m_Script: {fileID: 11500000, guid: cbe1985ceb09d4714994aa81698d64e0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.StatusEffects
-  ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &5721668416976925696
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222145467211472588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 21a4efff442064751ad8b707d08c39d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
-  target: {fileID: 7860673177526497006}
-  stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
---- !u!114 &3889871876549890940
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222145467211472588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4c4c6ab89c2ba4a8fb32dce8f8f6c745, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.HitFlash
-  target: {fileID: 7860673177526497006}
-  duration: 0.1
---- !u!114 &3291834636180287799
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222145467211472588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 09ad679f7e22248298701db5f77ded15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.ShakeOnHit
-  ShowTopMostFoldoutHeaderGroup: 1
-  shakeScale: 0.06
-  maxShakePerHit: 0.25
+  m_EditorClassIdentifier: Overpowered::Overpowered.BagHud
 --- !u!114 &2254531924565929636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -404,7 +417,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2518895092
+  GlobalObjectIdHash: 1004855114
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -484,6 +497,11 @@ MonoBehaviour:
   - {fileID: 9186845694480501041}
   - {fileID: 6871126173999372581}
   animator: {fileID: 1951525325593547129}
+  agentId: monopoly
+  skills:
+  - {fileID: 7820867536661070550}
+  - {fileID: 9186845694480501041}
+  - {fileID: 6871126173999372581}
 --- !u!1 &5550186302619845094
 GameObject:
   m_ObjectHideFlags: 0

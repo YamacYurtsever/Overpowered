@@ -35,6 +35,9 @@ namespace Overpowered.EditorTools
             var thrown = BuildCards(cardSet.Get(5), out var ground);
             var special = BuildSpecialAssets(weaponSprite);
             var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
+            var miley = BuildMiley(pixel, controller);
+            BuildCatalog(player, miley);
+            var agentList = BuildAgentPrefabList(miley);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -79,7 +82,8 @@ namespace Overpowered.EditorTools
             var nmGo = new GameObject("Network Manager");
             var nm = nmGo.AddComponent<Unity.Netcode.NetworkManager>();
             var utp = nmGo.AddComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
-            nm.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = utp, PlayerPrefab = player };
+            nm.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = utp, PlayerPrefab = player, ConnectionApproval = true };
+            nm.NetworkConfig.Prefabs.NetworkPrefabsLists.Add(agentList); // the other agents (Mr. Monopoly is the default player prefab)
             nmGo.AddComponent<NetBootstrap>();
 
             // The match loop (server-run)
@@ -106,6 +110,8 @@ namespace Overpowered.EditorTools
             Set(menu, "pixelFont", pixelFont);
             var matchHud = hud.AddComponent<MatchHud>();
             Set(matchHud, "pixelFont", pixelFont);
+            var select = hud.AddComponent<CharacterSelect>();
+            Set(select, "pixelFont", pixelFont);
             var bar = hud.AddComponent<SkillBar>();
             var barSo = new SerializedObject(bar);
             barSo.FindProperty("whitePixel").objectReferenceValue = pixel;
@@ -113,7 +119,7 @@ namespace Overpowered.EditorTools
             var slotsProp = barSo.FindProperty("slots");
             slotsProp.arraySize = 3;
             string[] keys = { "LMB", "RMB", "SPACE" };
-            Sprite[] icons = { LoadIcon("Primary"), LoadIcon("Secondary"), LoadIcon("Special") };
+            Sprite[] icons = { LoadIcon("Skill-Primary"), LoadIcon("Skill-Secondary"), LoadIcon("Skill-Special") };
             for (int i = 0; i < 3; i++)
             {
                 var slot = slotsProp.GetArrayElementAtIndex(i);
@@ -312,9 +318,9 @@ namespace Overpowered.EditorTools
             return a;
         }
 
-        private static Sprite LoadIcon(string skill)
+        private static Sprite LoadIcon(string file)
         {
-            string path = $"Assets/_Project/Art/Icons/Skill-{skill}.png";
+            string path = $"Assets/_Project/Art/Icons/{file}.png";
             AssetDatabase.ImportAsset(path);
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.textureType = TextureImporterType.Sprite;
@@ -393,65 +399,71 @@ namespace Overpowered.EditorTools
             return thrown;
         }
 
-        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, SpecialAssets special, Sprite pixel)
+        private class Character
         {
-            var root = new GameObject("Player");
+            public GameObject Root;
+            public CircleCollider2D Collider;
+            public SpriteRenderer Body, Weapon;
+            public Animator Animator;
+            public PlayerController Move;
+            public PlayerAim Aim;
+        }
+
+        // What every agent has: body, held item, physics, health, movement, aiming and hit feedback
+        private static Character BuildCharacterBase(string name, Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, float maxHealth, float speed)
+        {
+            var c = new Character { Root = new GameObject(name) };
+            var root = c.Root;
             var rb = root.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0f;
             rb.freezeRotation = true;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
             rb.interpolation = RigidbodyInterpolation2D.Interpolate;
-            var col = root.AddComponent<CircleCollider2D>();
-            col.radius = 0.35f;
+            c.Collider = root.AddComponent<CircleCollider2D>();
+            c.Collider.radius = 0.35f;
 
             var body = new GameObject("Body");
             body.transform.SetParent(root.transform, false);
-            var bodySr = body.AddComponent<SpriteRenderer>();
-            bodySr.sprite = idle;
-            bodySr.sortingOrder = 10;
-            var anim = body.AddComponent<Animator>();
-            anim.runtimeAnimatorController = controller;
+            c.Body = body.AddComponent<SpriteRenderer>();
+            c.Body.sprite = idle;
+            c.Body.sortingOrder = 10;
+            c.Animator = body.AddComponent<Animator>();
+            c.Animator.runtimeAnimatorController = controller;
 
             var weapon = new GameObject("Weapon");
             weapon.transform.SetParent(root.transform, false);
-            var weaponSr = weapon.AddComponent<SpriteRenderer>();
-            weaponSr.sprite = weaponSprite;
-            weaponSr.sortingOrder = 11;
+            c.Weapon = weapon.AddComponent<SpriteRenderer>();
+            c.Weapon.sprite = weaponSprite;
+            c.Weapon.sortingOrder = 11;
 
             var health = root.AddComponent<Health>();
-            SetFloat(health, "maxHealth", PlayerMaxHealth);
-            var pc = root.AddComponent<PlayerController>();
-            var aim = root.AddComponent<PlayerAim>();
-            root.AddComponent<Bag>();
-            var thrower = root.AddComponent<BagThrower>();
-            root.AddComponent<BagScaling>();
-            var recall = root.AddComponent<BagRecall>();
-            var bagSpecial = root.AddComponent<BagSpecial>();
-            root.AddComponent<BagThreshold>();
+            SetFloat(health, "maxHealth", maxHealth);
+            c.Move = root.AddComponent<PlayerController>();
+            SetFloat(c.Move, "baseSpeed", speed);
+            c.Aim = root.AddComponent<PlayerAim>();
+            Set(c.Move, "animator", c.Animator);
+            Set(c.Aim, "body", c.Body);
+            Set(c.Aim, "weapon", weapon.transform);
+            Set(c.Aim, "weaponRenderer", c.Weapon);
+
             var stun = root.AddComponent<StunVisual>();
-            Set(stun, "target", bodySr);
+            Set(stun, "target", c.Body);
             var flash = root.AddComponent<HitFlash>();
+            Set(flash, "target", c.Body);
             root.AddComponent<ShakeOnHit>();
+            return c;
+        }
 
-            Set(pc, "animator", anim);
-            Set(aim, "body", bodySr);
-            Set(aim, "weapon", weapon.transform);
-            Set(aim, "weaponRenderer", weaponSr);
-            Set(bagSpecial, "thrownBagPrefab", special.Thrown);
-            Set(bagSpecial, "droppedBagPrefab", special.Dropped);
-            Set(bagSpecial, "cardSet", cardSet);
-            Set(bagSpecial, "circle", special.Circle);
-            Set(bagSpecial, "ring", special.Ring);
-            Set(thrower, "thrownPrefab", thrown);
-            Set(thrower, "cardSet", cardSet);
-            Set(flash, "target", bodySr);
-
+        // Health bar, death, respawn and networking, then save the prefab
+        private static GameObject FinishCharacter(Character c, string agentId, Sprite pixel, Behaviour[] ownerOnly, Behaviour[] disableOnDeath, MonoBehaviour[] skills, string prefabName)
+        {
+            var root = c.Root;
             var bar = root.AddComponent<HealthBar>();
             Set(bar, "pixel", pixel);
             var death = root.AddComponent<DeathEffect>();
-            SetArray(death, "disableOnDeath", pc, aim, thrower, recall, bagSpecial);
-            SetArray(death, "collidersToDisable", col);
-            SetArray(death, "visuals", bodySr, weaponSr);
+            SetArray(death, "disableOnDeath", disableOnDeath);
+            SetArray(death, "collidersToDisable", c.Collider);
+            SetArray(death, "visuals", c.Body, c.Weapon);
             Set(death, "visualRoot", root.transform);
             var rs = root.AddComponent<Respawner>();
             SetFloat(rs, "delay", 2f);
@@ -465,12 +477,162 @@ namespace Overpowered.EditorTools
             nt.SyncPositionZ = false;
             nt.Interpolate = true;
             var net = root.AddComponent<NetPlayer>();
-            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial);
-            Set(net, "animator", anim);
+            SetArray(net, "ownerOnly", ownerOnly);
+            SetArray(net, "skills", skills);
+            Set(net, "animator", c.Animator);
+            var so = new SerializedObject(net);
+            so.FindProperty("agentId").stringValue = agentId;
+            so.ApplyModifiedPropertiesWithoutUndo();
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Player.prefab");
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + prefabName + ".prefab");
             Object.DestroyImmediate(root);
             return prefab;
+        }
+
+        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, SpecialAssets special, Sprite pixel)
+        {
+            var c = BuildCharacterBase("Player", idle, weaponSprite, controller, PlayerMaxHealth, 5f);
+            var root = c.Root;
+            root.AddComponent<Bag>();
+            var thrower = root.AddComponent<BagThrower>();
+            root.AddComponent<BagScaling>();
+            var recall = root.AddComponent<BagRecall>();
+            var bagSpecial = root.AddComponent<BagSpecial>();
+            root.AddComponent<BagThreshold>();
+            root.AddComponent<BagHud>();
+
+            Set(bagSpecial, "thrownBagPrefab", special.Thrown);
+            Set(bagSpecial, "droppedBagPrefab", special.Dropped);
+            Set(bagSpecial, "cardSet", cardSet);
+            Set(bagSpecial, "circle", special.Circle);
+            Set(bagSpecial, "ring", special.Ring);
+            Set(thrower, "thrownPrefab", thrown);
+            Set(thrower, "cardSet", cardSet);
+
+            return FinishCharacter(c, "monopoly", pixel,
+                new Behaviour[] { c.Move, thrower, recall, bagSpecial },
+                new Behaviour[] { c.Move, c.Aim, thrower, recall, bagSpecial },
+                new MonoBehaviour[] { thrower, recall, bagSpecial }, "Player");
+        }
+
+        private const string MileyArt = "Assets/_Project/Art/Miley/";
+        private const float MileyHealth = 120f;
+        private const float MileySpeed = 5.5f;
+
+        private static Sprite[] MileyFrames(string folder, string prefix, int count)
+        {
+            var frames = new Sprite[count];
+            for (int i = 0; i < count; i++) frames[i] = LoadPixelSprite($"{MileyArt}{folder}/{prefix}-{i + 1}.png", 16f);
+            return frames;
+        }
+
+        private static GameObject BuildMiley(Sprite pixel, RuntimeAnimatorController baseController)
+        {
+            var idle = MileyFrames("Idle", "Miley-Idle", 2);
+            var run = MileyFrames("Running", "Miley-Running", 3);
+            var wand = LoadPixelSprite(MileyArt + "Miley Wand.png", 16f);
+            var bubble = LoadPixelSprite(MileyArt + "Bubble.png", 16f);
+            var pop = LoadPixelSprite(MileyArt + "Bubble Pop.png", 16f);
+            var controller = BuildMileyAnimator(baseController, idle, run);
+
+            // Her stats (health and speed) are set here; her skills' numbers are on the components
+            var c = BuildCharacterBase("Miley", idle[0], wand, controller, MileyHealth, MileySpeed);
+            var root = c.Root;
+            var kit = root.AddComponent<BubbleKit>();
+            Set(kit, "bubbleSprite", bubble);
+            Set(kit, "popSprite", pop);
+            Set(kit, "rimSprite", LoadPixelSprite(MileyArt + "Bubble Rim.png", 16f));
+            var shooter = root.AddComponent<BubbleShooter>();
+            var dash = root.AddComponent<BubbleDash>();
+            var storm = root.AddComponent<BubbleStorm>();
+
+            // Her skills check ownership themselves (the server runs the dash and the bubble hits)
+            return FinishCharacter(c, "miley", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { shooter, dash, storm }, "Miley");
+        }
+
+        // Her animations reuse Mr. Monopoly's controller (idle and run on a speed parameter) with her frames swapped in
+        private static RuntimeAnimatorController BuildMileyAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
+        {
+            var idleClip = MakeClip(MileyArt + "Idle/Miley Idle Animation.anim", idle, 4f);
+            var runClip = MakeClip(MileyArt + "Running/Miley Running Animation.anim", run, 6f);
+            var baseIdle = AssetDatabase.LoadAssetAtPath<AnimationClip>(Art + "Idle/Mr. Monopoly Idle Animation.anim");
+            var baseRun = AssetDatabase.LoadAssetAtPath<AnimationClip>(Art + "Running/Mr. Monopoly Running Animation.anim");
+
+            const string path = MileyArt + "Miley.overrideController";
+            AssetDatabase.DeleteAsset(path);
+            var ov = new AnimatorOverrideController(baseController);
+            ov[baseIdle] = idleClip;
+            ov[baseRun] = runClip;
+            AssetDatabase.CreateAsset(ov, path);
+            return ov;
+        }
+
+        private static AnimationClip MakeClip(string path, Sprite[] frames, float fps)
+        {
+            AssetDatabase.DeleteAsset(path);
+            var clip = new AnimationClip { frameRate = fps };
+            var keys = new ObjectReferenceKeyframe[frames.Length + 1];
+            for (int i = 0; i < frames.Length; i++) keys[i] = new ObjectReferenceKeyframe { time = i / fps, value = frames[i] };
+            keys[frames.Length] = new ObjectReferenceKeyframe { time = frames.Length / fps, value = frames[frames.Length - 1] };
+            AnimationUtility.SetObjectReferenceCurve(clip, EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite"), keys);
+            var settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = true;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
+        // The data the character select and the server read: prefabs, art, skill text, stats
+        private static void BuildCatalog(GameObject monopoly, GameObject miley)
+        {
+            const string path = "Assets/_Project/Resources/Agents.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<AgentCatalog>();
+                AssetDatabase.CreateAsset(catalog, path);
+            }
+
+            catalog.agents = new[]
+            {
+                new AgentCatalog.Agent
+                {
+                    id = "monopoly", displayName = "MR. MONOPOLY", tagline = "MONEY IS POWER. AND WEIGHT.",
+                    prefab = monopoly,
+                    idle = new[] { Load(Art + "Idle/Mr. Monopoly-Idle-1.png"), Load(Art + "Idle/Mr. Monopoly-Idle-2.png") },
+                    run = new[] { Load(Art + "Running/Mr. Monopoly-Running-1.png"), Load(Art + "Running/Mr. Monopoly-Running-2.png"), Load(Art + "Running/Mr. Monopoly-Running-3.png") },
+                    icons = new[] { LoadIcon("Skill-Primary"), LoadIcon("Skill-Secondary"), LoadIcon("Skill-Special") },
+                    skillNames = new[] { "THROW CARDS", "RECALL", "MONEY BOMB" },
+                    skillText = new[] { "THROW CARDS FROM\nYOUR BAG", "PULL YOUR CARDS\nBACK AND STUN", "THROW THE BAG.\nBIG BAG, BIG BOOM" },
+                    health = PlayerMaxHealth, speed = 5f, accent = new Color(0.45f, 0.82f, 0.45f),
+                },
+                new AgentCatalog.Agent
+                {
+                    id = "miley", displayName = "MILEY", tagline = "FAST, FRAGILE AND BUBBLY",
+                    prefab = miley,
+                    idle = MileyFrames("Idle", "Miley-Idle", 2),
+                    run = MileyFrames("Running", "Miley-Running", 3),
+                    icons = new[] { LoadIcon("Miley-Primary"), LoadIcon("Miley-Secondary"), LoadIcon("Miley-Special") },
+                    skillNames = new[] { "BUBBLES", "BUBBLE DASH", "BUBBLE STORM" },
+                    skillText = new[] { "BUBBLES SLOW DOWN\nAND LINGER", "FLY THROUGH YOUR\nBUBBLES. UNTOUCHABLE", "BUBBLES EVERYWHERE.\nTHEN DASH!" },
+                    health = MileyHealth, speed = MileySpeed, accent = new Color(0.98f, 0.5f, 0.76f),
+                },
+            };
+            EditorUtility.SetDirty(catalog);
+        }
+
+        // Netcode only spawns prefabs it knows about
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley)
+        {
+            const string path = Prefabs + "Agent Prefabs.asset";
+            AssetDatabase.DeleteAsset(path);
+            var list = ScriptableObject.CreateInstance<Unity.Netcode.NetworkPrefabsList>();
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miley });
+            AssetDatabase.CreateAsset(list, path);
+            return list;
         }
 
         private static GameObject BuildDummy(Sprite idle, Sprite pixel)

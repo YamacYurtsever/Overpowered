@@ -15,6 +15,17 @@ namespace Overpowered
         [Tooltip("Components that read local input or only make sense for the owner. Disabled on remote copies.")]
         [SerializeField] private Behaviour[] ownerOnly;
         [SerializeField] private Animator animator;
+        [Tooltip("Which agent this prefab is (an id in the agent catalog).")]
+        [SerializeField] private string agentId = "monopoly";
+        [Tooltip("Primary, Secondary and Special, in skill bar order.")]
+        [SerializeField] private MonoBehaviour[] skills;
+
+        public string AgentId => agentId;
+
+        // A player who switches agent keeps their color and place (server only)
+        private static readonly System.Collections.Generic.Dictionary<ulong, int> carriedColor = new System.Collections.Generic.Dictionary<ulong, int>();
+        private static readonly System.Collections.Generic.Dictionary<ulong, Vector2> carriedPlace = new System.Collections.Generic.Dictionary<ulong, Vector2>();
+        private readonly NetworkVariable<Vector3> startAt = new NetworkVariable<Vector3>(Vector3.zero); // z = 1 means "use this place"
 
         private static readonly Vector2[] SpawnPoints =
         {
@@ -121,7 +132,10 @@ namespace Overpowered
             if (IsServer)
             {
                 GetComponent<Health>().Died += OnDied;
-                colorIndex.Value = FreeColor();
+                colorIndex.Value = carriedColor.TryGetValue(OwnerClientId, out int kept) ? kept : FreeColor();
+                carriedColor.Remove(OwnerClientId);
+                if (carriedPlace.TryGetValue(OwnerClientId, out var place)) startAt.Value = new Vector3(place.x, place.y, 1f);
+                carriedPlace.Remove(OwnerClientId);
             }
             colorIndex.OnValueChanged += (a, b) => ApplyColor();
             if (colorIndex.Value >= 0) ApplyColor();
@@ -134,16 +148,41 @@ namespace Overpowered
             {
                 Local = this;
                 SubmitNameRpc(NetBootstrap.LocalName);
-                transform.position = SpawnPoint;
+                transform.position = startAt.Value.z > 0.5f ? (Vector3)(Vector2)startAt.Value : (Vector3)SpawnPoint;
                 if (CameraRig.Instance != null) CameraRig.Instance.SetTarget(transform);
                 var bar = FindAnyObjectByType<SkillBar>();
-                if (bar != null) bar.Bind(GetComponent<BagThrower>(), GetComponent<BagRecall>(), GetComponent<BagSpecial>());
+                var agent = AgentCatalog.Get(AgentCatalog.IndexOf(agentId));
+                if (bar != null) bar.Bind(agent != null ? agent.icons : null, skills);
             }
             else
             {
                 rb.bodyType = RigidbodyType2D.Kinematic; // the owner's physics decides where this player is; the collider stays for hits and pickups
             }
             lastPos = transform.position;
+        }
+
+        /// <summary>Ask to play a different agent. Only between rounds (the lobby, or after a match ends).</summary>
+        public void ChooseAgent(int index)
+        {
+            if (IsOwner) ChooseAgentRpc(index);
+        }
+
+        [Rpc(SendTo.Server)]
+        private void ChooseAgentRpc(int index)
+        {
+            var match = MatchManager.Instance;
+            if (match != null && match.State != MatchState.Lobby && match.State != MatchState.Ended) return;
+            var agent = AgentCatalog.Get(index);
+            if (agent == null || agent.prefab == null || agent.id == agentId) return;
+
+            ulong client = OwnerClientId;
+            Vector2 place = transform.position;
+            carriedColor[client] = colorIndex.Value;
+            carriedPlace[client] = place;
+            NetworkObject.Despawn(true); // first, so the name and color are free again
+
+            var next = Instantiate(agent.prefab, place, Quaternion.identity);
+            next.GetComponent<NetworkObject>().SpawnAsPlayerObject(client, true);
         }
 
         private void OnDied()

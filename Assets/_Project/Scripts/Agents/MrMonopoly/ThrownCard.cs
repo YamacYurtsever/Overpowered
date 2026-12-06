@@ -67,7 +67,7 @@ namespace Overpowered
             var health = other.GetComponentInParent<Health>();
             if (health != null)
             {
-                if (!Authority || health.IsDead) return; // only the server resolves hits
+                if (!Authority || health.IsDead || health.Untargetable) return; // only the server resolves hits
                 Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
                 health.TakeDamage(value * damagePerDollar, dir, AttackerId());
                 Land(other.transform);

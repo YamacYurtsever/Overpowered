@@ -173,18 +173,18 @@ Add audio to the whole game so actions are readable by ear as well as by eye. Ev
 - **Sources (original plan):** free or CC0 sound libraries, or generated retro-style sounds to match the pixel art. Check licenses before shipping anything.
 - **Risks:** unbounded cards could mean too many sounds at once, so pickups and landings need a per-frame limit and grouping. Server-driven events arrive with a delay, so a client's own throw may sound late until throw prediction exists (see the M5 checklist).
 
-### M7: Miley (the Bubble Agent)
+### M7: Miley (the Bubble Agent) (built, balance pending)
 The second agent, so matches can have different characters fighting each other. Her kit, from the design doc: **Primary** throws bubbles. **Secondary** dashes through all of her own bubbles, untargetable, and damages enemies along the path. **Special** throws bubbles everywhere, damaging multiple enemies. Some of the design is decided (see below), and 7.1 settles the numbers and the rest.
 - **Done when:** a match can mix Mr. Monopoly and Miley, both work over the network, and both feel distinct and fair.
 
 | Sub | Goal | Done when |
 |---|---|---|
-| 7.0 | **Agent framework.** So far the game assumes Mr. Monopoly. Define an agent as data (name, prefab, skills, icons, art), let each player pick one on the start screen or in the lobby, spawn the right prefab for each player, and bind the skill bar from the agent. Move anything Monopoly-specific out of shared code (the bag panel in the HUD, outline and color setup, the card ownership rules) | Two players can pick different agents and each gets the right character, skills and skill bar. Mr. Monopoly still works exactly as before |
-| 7.1 | **Design spec (v0.1).** Write her numbers the way Mr. Monopoly's were: bubble speed, range, size, damage, how long bubbles last and how many can exist, the dash's cooldown and distance and untargetable time, the Special's count and area, health, movement speed, and what her passive is (if any). Answer the open questions below | A written spec in this plan that you have approved |
-| 7.2 | **Art.** Idle and run animations, a held item (her bubble wand or similar), bubble sprites (flying, resting, popping), skill icons, and a pop effect | She looks right next to Mr. Monopoly and her bubbles read clearly on the floor |
-| 7.3 | **Primary: bubbles.** The owner asks, the server validates and resolves hits, and everyone draws the bubble from the same event (the same pattern as the cards). Bubbles stay in the arena as the dash path | Bubbles fly, hit, damage and stay or pop as designed, identical on every machine |
-| 7.4 | **Secondary: the bubble dash.** The server runs the dash through her bubbles in order, makes her untargetable during it, and damages enemies along the path. The owner moves her, so the path is sent to the owner as an instruction | The dash follows the bubbles, nothing can hit her while it runs, and enemies on the path take damage |
-| 7.5 | **Special: bubbles everywhere.** Bubbles all over the arena or around her, damaging multiple enemies | It hits several enemies at once, looks big, and is not unbeatable |
+| 7.0 ✅ | **Agent framework.** So far the game assumes Mr. Monopoly. Define an agent as data (name, prefab, skills, icons, art), let each player pick one on the start screen or in the lobby, spawn the right prefab for each player, and bind the skill bar from the agent. Move anything Monopoly-specific out of shared code (the bag panel in the HUD, outline and color setup, the card ownership rules) | Two players can pick different agents and each gets the right character, skills and skill bar. Mr. Monopoly still works exactly as before |
+| 7.1 ✅ | **Design spec (v0.1).** Write her numbers the way Mr. Monopoly's were: bubble speed, range, size, damage, how long bubbles last and how many can exist, the dash's cooldown and distance and untargetable time, the Special's count and area, health, movement speed, and what her passive is (if any). Answer the open questions below | A written spec in this plan that you have approved |
+| 7.2 ✅ | **Art.** Idle and run animations, a held item (her bubble wand or similar), bubble sprites (flying, resting, popping), skill icons, and a pop effect | She looks right next to Mr. Monopoly and her bubbles read clearly on the floor |
+| 7.3 ✅ | **Primary: bubbles.** The owner asks, the server validates and resolves hits, and everyone draws the bubble from the same event (the same pattern as the cards). Bubbles stay in the arena as the dash path | Bubbles fly, hit, damage and stay or pop as designed, identical on every machine |
+| 7.4 ✅ | **Secondary: the bubble dash.** The server runs the dash through her bubbles in order, makes her untargetable during it, and damages enemies along the path. The owner moves her, so the path is sent to the owner as an instruction | The dash follows the bubbles, nothing can hit her while it runs, and enemies on the path take damage |
+| 7.5 ✅ | **Special: bubbles everywhere.** Bubbles all over the arena or around her, damaging multiple enemies | It hits several enemies at once, looks big, and is not unbeatable |
 | 7.6 | **Balance and mixed matches.** Play Monopoly vs Miley and Miley vs Miley, fix what is unfair, check the outlines and HUD for both, and give her sounds if M6 is done | A mixed match plays start to finish and both agents win about as often as each other in testing |
 
 - **Decided so far (design v0.1)**
@@ -204,6 +204,30 @@ The second agent, so matches can have different characters fighting each other. 
 - **Still to set in 7.1:** bubble speed, deceleration, range, size, damage, how long they linger and live, the dash speed and the damage along its path, the Special's bubble count and pattern, the Special's cooldown, and the dash cooldown.
 - **Risks:** with no cap on hits, the Special plus dash combo can become unbeatable, so 7.6 must test it and tune cooldowns or bubble damage rather than add a cap. The character is named after a real person, so keep her design original (blonde hair and a bubble theme, not a likeness or any real branding), the same caution as the real-people note in the risks section. The agent framework touches code that now assumes one agent, so 7.0 is the largest step. The dash moves a player, which the owner controls, so server rules for untargetable time and damage along the path must not depend on exactly where each machine thinks she is.
 - **Order:** this can come before or after M6 (sound). 7.0 is useful on its own, since every later agent needs it.
+- **Built (7.0 to 7.5):**
+  - **Agent framework.** Agents are data in `Resources/Agents` (written by the scene builder): prefab, portrait frames, icons, skill names and text, health, speed, color. The choice travels with the connection request and the server spawns that agent's prefab. Changing agent in the lobby (or after a match) swaps the prefab on the spot and keeps your name, color and position. The skill bar, the bottom-left panel (`IHudInfo`) and the match reset (`IMatchReset`) come from the agent, so shared code no longer assumes Mr. Monopoly. Test option: `-agent miley`.
+  - **Character select.** The start screen has an AGENT row (portrait, name, tagline). Clicking it, or pressing **C** in the lobby, opens the picker: one card per agent with an animated portrait (the picked one runs), health and speed, and the three skills with icons and a short description. Esc or a click outside closes it.
+  - **Untargetable** is a server flag on `Health`: no damage, no stun, and cards fly through.
+  - **Art:** idle and run frames (blonde hair, pink top), a bubble wand, a see-through bubble whose rim is the owner's color (plain blue with outlines off), a pop effect, three skill icons. Sounds: bubble, pop, dash, storm.
+  - **Verified** with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly): six bubbles took the client from 150 to 96, Storm made 20 bubbles, the dash popped all of them and a 50-damage hit during it did nothing, the agent swap kept name, color and place, a match started with bubbles cleared, and both machines heard the same sounds with no errors. Not yet tested by hand: how the dash feels with real input and lag, and Miley vs Miley.
+- **Spec v0.1 (starting numbers, tune in 7.6):**
+
+| | Value |
+|---|---|
+| Health / speed | 120 / 5.5 (Mr. Monopoly 150 / 5, slowed by his bag) |
+| Bubble (LMB, hold) | every 0.28 s, starts at 14 units/s and slows (range about 4.4 units), radius 0.32, 9 damage, lives 3.5 s, stops at walls |
+| Bubble Dash (RMB) | needs at least one bubble, 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 6 damage to each enemy flown through (once per dash), each bubble reached pops in a burst: 10 damage within 1 unit. Flies over walls between bubbles |
+| Bubble Storm (Space) | 12 s cooldown, 20 bubbles in a ring at 7 to 17 units/s, slower decay (so they spread further), live 5 to 5.6 s |
+| Passive | none |
+
+- **7.6 (left):** play Monopoly vs Miley and Miley vs Miley and tune. Watch for: Storm plus dash killing from full health too easily (Storm bubbles that hit on the way out already do 9 each), the dash being too safe as an escape, and whether 0.28 s bubbles out-trade cards.
+
+### M8: Map design (future)
+The arena is still the M1 test room: one rectangle with two walls. Give matches real places to fight in.
+- **Done when:** there are at least two maps that play differently, the host can pick one, and both agents work on them.
+- **Ideas to decide:** size per player count (the room is 30 by 20 units now), cover that blocks cards and bubbles, chokepoints and open areas, spawn points that are fair, a look per map (floor and wall tiles, props), and whether maps have hazards or pickups (an open question in the risks section).
+- **Steps:** 8.1 a map format (built by a script or drawn with a Tilemap, see the 2D tile tools), with spawn points and bounds as data. 8.2 two or three maps. 8.3 a map choice for the host in the lobby. 8.4 playtest both agents on each.
+- **Watch:** Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
 ### After M5 (backlog)
 - **More agents.** After Miley, the others are listed under future agents below.

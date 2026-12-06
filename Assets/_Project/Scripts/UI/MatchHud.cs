@@ -92,12 +92,14 @@ namespace Overpowered
             }
 
             // Enter starts a match (host only)
-            if (host && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && match.State != MatchState.Countdown) match.StartMatch();
+            if (host && !CharacterSelect.IsOpen && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame && match.State != MatchState.Countdown) match.StartMatch();
+            if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame && !CharacterSelect.IsOpen
+                && (match.State == MatchState.Lobby || match.State == MatchState.Ended)) CharacterSelect.Open();
 
             switch (match.State)
             {
                 case MatchState.Lobby:
-                    status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S");
+                    status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S") + "     C: CHANGE AGENT";
                     message.Text = match.PlayerCount < MatchManager.MinPlayers
                         ? "WAITING FOR PLAYERS"
                         : host ? "PRESS ENTER TO START" : "WAITING FOR THE HOST";
@@ -111,7 +113,7 @@ namespace Overpowered
                     message.Text = amDead ? (local.JoinedLate ? "MATCH IN PROGRESS\nYOU JOIN THE NEXT ROUND\nCLICK TO CHANGE WHO YOU WATCH" : "YOU ARE OUT\nCLICK TO CHANGE WHO YOU WATCH") : "";
                     break;
                 case MatchState.Ended:
-                    status.Text = "MATCH OVER";
+                    status.Text = "MATCH OVER     C: CHANGE AGENT";
                     string who = match.Winner == Health.NoAttacker ? "NOBODY WINS" : (local != null && match.Winner == local.OwnerClientId ? "YOU WIN!" : MatchManager.ColoredName(match.Winner) + " WINS!");
                     message.Text = who + "\n" + (host ? "ENTER TO PLAY AGAIN" : "WAITING FOR THE HOST");
                     break;
@@ -120,11 +122,8 @@ namespace Overpowered
             // Bag panel
             if (local != null && !amDead)
             {
-                var bag = local.GetComponent<Bag>();
-                var move = local.GetComponent<PlayerController>();
-                bagText.Text = bag.HasBag
-                    ? $"BAG ${bag.Money}\n{bag.Count} CARDS  NEXT ${bag.NextValue}\nSPEED {move.SpeedMultiplier * 100f:0}%"
-                    : "NO BAG\nWALK OVER IT TO GET IT BACK";
+                var info = local.GetComponent<IHudInfo>();
+                bagText.Text = info != null ? info.HudText : "";
             }
             else bagText.Text = "";
 

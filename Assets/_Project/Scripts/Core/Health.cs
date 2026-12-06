@@ -21,6 +21,9 @@ namespace Overpowered
         public ulong LastAttacker { get; private set; } = NoAttacker;
 
         public float Max => maxHealth;
+
+        /// <summary>Server: while true nothing can hurt or stun this (Miley's dash).</summary>
+        public bool Untargetable { get; set; }
         public float Current => IsSpawned ? current.Value : maxHealth;
         public bool IsDead => IsSpawned && dead.Value;
 
@@ -59,7 +62,7 @@ namespace Overpowered
         /// <summary>Server only: clients that call this are ignored.</summary>
         public void TakeDamage(float damage, Vector2 hitDirection, ulong attacker = NoAttacker)
         {
-            if (!IsServer || !IsSpawned || dead.Value || damage <= 0f) return;
+            if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable) return;
             if (attacker != NoAttacker) LastAttacker = attacker;
             current.Value = Mathf.Max(0f, current.Value - damage);
             DamagedRpc(damage, hitDirection);
