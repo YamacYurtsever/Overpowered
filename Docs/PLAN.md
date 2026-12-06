@@ -181,7 +181,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 - No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
 
 **Secondary: scuba dive**
-- He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat as if swimming, with a water ripple around him. He cannot attack while under.
+- He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat and swimming head first toward the pointer, with a water ripple around him. He cannot attack while under.
 - Right click again comes up early; otherwise he comes up when the time runs out, as a **shark** that bites everyone around him. Dying under water ends the dive with no bite. The cooldown starts when he comes up.
 
 **Special: the driver**

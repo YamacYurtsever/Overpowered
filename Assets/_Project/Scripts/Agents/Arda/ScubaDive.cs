@@ -195,7 +195,9 @@ namespace Overpowered
             if (on)
             {
                 bool left = body.flipX;
-                body.transform.localRotation = Quaternion.Euler(0f, 0f, left ? 90f : -90f); // lying flat, head first
+                // Lying flat and swimming head first toward the pointer (everyone sees his aim)
+                Vector2 dir = aim.AimDirection;
+                body.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
                 body.transform.localPosition = new Vector3(0f, -0.15f, 0f);
                 body.color = Underwater;
                 mask.flipX = left;
