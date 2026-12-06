@@ -35,7 +35,7 @@ namespace Overpowered.EditorTools
             var thrown = BuildCards(cardSet.Get(5), out var ground);
             var special = BuildSpecialAssets(weaponSprite);
             var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
-            var dummy = BuildDummy(idle1, pixel);
+            var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -139,6 +139,8 @@ namespace Overpowered.EditorTools
             EditorBuildSettings.scenes = list.ToArray();
 
             AssetDatabase.SaveAssets();
+            // Reopen the saved scene so Netcode registers its scene objects cleanly (avoids errors on the first Play after a rebuild)
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Debug.Log("Playground built at " + ScenePath);
         }
 
@@ -203,6 +205,21 @@ namespace Overpowered.EditorTools
             var shader = Shader.Find("Overpowered/Silhouette");
             if (shader == null) { Debug.LogError("Silhouette shader not found"); return; }
             AssetDatabase.CreateAsset(new Material(shader), path);
+        }
+
+        // A plain pixel-art sprite: point filtering, no compression
+        private static Sprite LoadPixelSprite(string path, float pixelsPerUnit)
+        {
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = pixelsPerUnit;
+            imp.filterMode = FilterMode.Point;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+            return Load(path);
         }
 
         private static Sprite LoadTile(string file, float pixelsPerUnit)
@@ -470,7 +487,6 @@ namespace Overpowered.EditorTools
             body.transform.SetParent(root.transform, false);
             var sr = body.AddComponent<SpriteRenderer>();
             sr.sprite = idle;
-            sr.color = new Color(1f, 0.6f, 0.6f);
             sr.sortingOrder = 9;
 
             root.AddComponent<Health>();
