@@ -99,7 +99,7 @@ The full kit, built offline against dummies.
 |---|---|---|
 | 2.1 | **Bag and Primary:** card data with dollar values, the 10-card starting bag, queue-order throw, landing on the ground, a duplicate on enemy hit, a debug counter for ground cards | You can throw cards, hit the dummy and watch cards pile up |
 | 2.2 | **Dynamic bag scaling:** bag size and slowdown follow bag money, damage proportional to card value | Picking up and dropping cards visibly changes the bag and his speed |
-| 2.3 | **Secondary:** walk-over pickup, plus recall that flies cards back, damaging and stunning enemies in the path | A recall with 30+ cards on the ground reads as satisfying and chaotic |
+| 2.3 | **Secondary + skill bar:** walk-over pickup, plus recall that flies cards back, damaging and stunning enemies in the path, and a bottom-of-screen skill bar with a cooldown for each of the three skills (the Special slot is wired up in 2.4) | A recall with 30+ cards on the ground reads as satisfying and chaotic |
 | 2.4 | **Special:** bag throw, explosion scaled by money, bagless state, bag returns on timer or pickup, threshold effect | A full cycle works: grow the bag, explode, go bagless, recover |
 
 - **M2 done when:** the whole kit plays through against dummies and feels good.
@@ -109,7 +109,7 @@ Server-authoritative player, cards replicated as spawn events, synced ground car
 - **Done when:** two clients can fight with the full kit.
 
 ### M4: Minimal match loop
-Spawn points, win and lose detection, restart, a simple arena with walls, and the player HUD (ability cooldowns, bag money, kill feed). The test respawner from M1 is removed here.
+Spawn points, win and lose detection, restart, a simple arena with walls, and the rest of the player HUD (bag money, kill feed). The skill cooldown bar already exists from 2.3. The test respawner from M1 is removed here.
 - **Done when:** a full match plays start to finish with 2+ players.
 
 ### M5: Playtest and tune

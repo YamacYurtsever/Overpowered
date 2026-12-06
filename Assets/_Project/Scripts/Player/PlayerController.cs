@@ -15,14 +15,19 @@ namespace Overpowered
         public Vector2 MoveInput { get; private set; }
 
         private Rigidbody2D rb;
+        private StatusEffects status;
         private static readonly int SpeedParam = Animator.StringToHash("speed");
 
-        private void Awake() => rb = GetComponent<Rigidbody2D>();
+        private void Awake()
+        {
+            rb = GetComponent<Rigidbody2D>();
+            status = GetComponent<StatusEffects>();
+        }
 
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null) { MoveInput = Vector2.zero; return; }
+            if (kb == null || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
 
             float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);

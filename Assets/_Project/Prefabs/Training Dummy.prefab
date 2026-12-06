@@ -14,6 +14,8 @@ GameObject:
   - component: {fileID: 1720555509551015475}
   - component: {fileID: 3442432969589173175}
   - component: {fileID: 1848233501032485674}
+  - component: {fileID: 605340818191091065}
+  - component: {fileID: 3926572436926424806}
   - component: {fileID: 3140431006181503626}
   - component: {fileID: 7718531459834544279}
   - component: {fileID: 6220007113285625224}
@@ -145,6 +147,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.Knockback
   strengthPerDamage: 0.5
   maxStrength: 12
+--- !u!114 &605340818191091065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 413011864295683159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7f274e755b424e8da666711ffccba08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StatusEffects
+--- !u!114 &3926572436926424806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 413011864295683159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21a4efff442064751ad8b707d08c39d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
+  target: {fileID: 4399937852219519975}
+  stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
 --- !u!114 &3140431006181503626
 MonoBehaviour:
   m_ObjectHideFlags: 0

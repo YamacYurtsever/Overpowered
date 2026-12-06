@@ -1,0 +1,172 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Overpowered
+{
+    /// <summary>
+    /// Bottom-of-screen row of skill slots: icon, key, and a cooldown overlay that drains as the skill recharges.
+    /// The UI is built at runtime from the slot list. A slot with no source (a skill not built yet) shows dimmed.
+    /// </summary>
+    public class SkillBar : MonoBehaviour
+    {
+        [Serializable]
+        public class Slot
+        {
+            public string key;
+            public Sprite icon;
+            public MonoBehaviour source; // must implement ISkillCooldown, may be empty
+        }
+
+        [SerializeField] private Slot[] slots;
+        [SerializeField] private Sprite whitePixel;
+        [SerializeField] private float slotSize = 112f;
+        [SerializeField] private float spacing = 22f;
+        [SerializeField] private float bottomMargin = 46f;
+
+        private class View
+        {
+            public ISkillCooldown source;
+            public Image frame;
+            public Image icon;
+            public Image overlay;
+            public Text time;
+            public bool wasCooling;
+            public float pulse;
+        }
+
+        private View[] views;
+        private Font font;
+
+        private static readonly Color ReadyFrame = new Color(0.95f, 0.85f, 0.35f);
+        private static readonly Color CoolingFrame = new Color(0.30f, 0.30f, 0.36f);
+
+        private void Awake()
+        {
+            if (slots == null || slots.Length == 0) return; // nothing configured yet
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            var bar = new GameObject("Skill Bar", typeof(RectTransform)).GetComponent<RectTransform>();
+            bar.SetParent(transform, false);
+            bar.anchorMin = bar.anchorMax = new Vector2(0.5f, 0f);
+            bar.pivot = new Vector2(0.5f, 0f);
+            float width = slots.Length * slotSize + (slots.Length - 1) * spacing;
+            bar.sizeDelta = new Vector2(width, slotSize);
+            bar.anchoredPosition = new Vector2(0f, bottomMargin);
+
+            views = new View[slots.Length];
+            for (int i = 0; i < slots.Length; i++)
+                views[i] = Build(bar, slots[i], i * (slotSize + spacing));
+        }
+
+        private View Build(RectTransform parent, Slot slot, float x)
+        {
+            var v = new View { source = slot.source as ISkillCooldown };
+
+            var root = NewRect("Slot", parent, new Vector2(slotSize, slotSize));
+            root.anchorMin = root.anchorMax = new Vector2(0f, 0f);
+            root.pivot = Vector2.zero;
+            root.anchoredPosition = new Vector2(x, 0f);
+
+            v.frame = NewImage("Frame", root, Vector2.zero, whitePixel, ReadyFrame);
+            Stretch(v.frame.rectTransform, 0f);
+            var back = NewImage("Back", root, Vector2.zero, whitePixel, new Color(0.1f, 0.11f, 0.15f, 0.95f));
+            Stretch(back.rectTransform, 4f);
+
+            v.icon = NewImage("Icon", root, Vector2.zero, slot.icon, Color.white);
+            Stretch(v.icon.rectTransform, 16f);
+            v.icon.preserveAspect = true;
+
+            v.overlay = NewImage("Cooldown", root, Vector2.zero, whitePixel, new Color(0f, 0f, 0f, 0.65f));
+            Stretch(v.overlay.rectTransform, 4f);
+            v.overlay.type = Image.Type.Filled;
+            v.overlay.fillMethod = Image.FillMethod.Vertical;
+            v.overlay.fillOrigin = (int)Image.OriginVertical.Top;
+            v.overlay.fillAmount = 0f;
+
+            v.time = NewText("Time", root, 38, TextAnchor.MiddleCenter, Color.white);
+            Stretch(v.time.rectTransform, 0f);
+
+            // Key label sits under the slot so it never covers the icon
+            var key = NewText("Key", root, 22, TextAnchor.UpperCenter, new Color(1f, 1f, 1f, 0.95f));
+            key.text = slot.key;
+            var krt = key.rectTransform;
+            krt.anchorMin = new Vector2(0f, 0f);
+            krt.anchorMax = new Vector2(1f, 0f);
+            krt.pivot = new Vector2(0.5f, 1f);
+            krt.anchoredPosition = new Vector2(0f, -6f);
+            krt.sizeDelta = new Vector2(0f, 30f);
+            key.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+
+            if (v.source == null)
+            {
+                v.icon.color = new Color(1f, 1f, 1f, 0.35f);
+                v.frame.color = CoolingFrame;
+            }
+            return v;
+        }
+
+        private void Update()
+        {
+            if (views == null) return;
+            foreach (var v in views)
+            {
+                if (v.source == null) continue;
+
+                float remaining = v.source.CooldownRemaining;
+                float duration = Mathf.Max(0.0001f, v.source.CooldownDuration);
+                bool cooling = remaining > 0.001f;
+
+                v.overlay.fillAmount = cooling ? Mathf.Clamp01(remaining / duration) : 0f;
+                v.time.text = remaining >= 0.1f ? (remaining >= 10f ? remaining.ToString("0") : remaining.ToString("0.0")) : "";
+                v.icon.color = cooling ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
+
+                if (v.wasCooling && !cooling) v.pulse = 1f; // flash when the skill comes back
+                v.wasCooling = cooling;
+                v.pulse = Mathf.MoveTowards(v.pulse, 0f, Time.deltaTime * 4f);
+
+                Color baseFrame = cooling ? CoolingFrame : ReadyFrame;
+                v.frame.color = Color.Lerp(baseFrame, Color.white, v.pulse);
+            }
+        }
+
+        private static RectTransform NewRect(string name, Transform parent, Vector2 size)
+        {
+            var rt = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        private static Image NewImage(string name, Transform parent, Vector2 size, Sprite sprite, Color color)
+        {
+            var rt = NewRect(name, parent, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private Text NewText(string name, Transform parent, int size, TextAnchor anchor, Color color)
+        {
+            var rt = NewRect(name, parent, Vector2.zero);
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = size;
+            t.fontStyle = FontStyle.Bold;
+            t.alignment = anchor;
+            t.color = color;
+            t.raycastTarget = false;
+            return t;
+        }
+
+        private static void Stretch(RectTransform rt, float inset)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(inset, inset);
+            rt.offsetMax = new Vector2(-inset, -inset);
+        }
+    }
+}

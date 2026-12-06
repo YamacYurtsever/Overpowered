@@ -17,6 +17,9 @@ GameObject:
   - component: {fileID: 4669652568244989724}
   - component: {fileID: 7820867536661070550}
   - component: {fileID: 312467348605611167}
+  - component: {fileID: 9186845694480501041}
+  - component: {fileID: 3545879884197533058}
+  - component: {fileID: 5721668416976925696}
   - component: {fileID: 5904740868789980388}
   - component: {fileID: 3889871876549890940}
   - component: {fileID: 3291834636180287799}
@@ -207,6 +210,51 @@ MonoBehaviour:
   scaleSmoothing: 10
   popAmount: 0.15
   popDecay: 8
+--- !u!114 &9186845694480501041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eae3a77346d654ba09e8d2a8262e0850, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.BagRecall
+  cooldown: 3
+  damagePerDollar: 0.5
+  stunDuration: 1
+  startSpeed: 10
+  maxSpeed: 28
+  acceleration: 40
+  shake: 0.2
+--- !u!114 &3545879884197533058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7f274e755b424e8da666711ffccba08, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StatusEffects
+--- !u!114 &5721668416976925696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21a4efff442064751ad8b707d08c39d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
+  target: {fileID: 7860673177526497006}
+  stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
 --- !u!114 &5904740868789980388
 MonoBehaviour:
   m_ObjectHideFlags: 0

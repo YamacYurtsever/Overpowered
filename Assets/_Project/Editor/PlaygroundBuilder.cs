@@ -77,6 +77,31 @@ namespace Overpowered.EditorTools
             so.FindProperty("target").objectReferenceValue = p.transform;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // Skill bar (bottom of the screen)
+            var hud = new GameObject("HUD");
+            var canvas = hud.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = hud.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            var bar = hud.AddComponent<SkillBar>();
+            var barSo = new SerializedObject(bar);
+            barSo.FindProperty("whitePixel").objectReferenceValue = pixel;
+            var slotsProp = barSo.FindProperty("slots");
+            slotsProp.arraySize = 3;
+            string[] keys = { "LMB", "RMB / E", "SPACE" };
+            Sprite[] icons = { Load(Art + "Mr. Monopoly Primary Image.png"), Load(Art + "Mr. Monopoly Secondary Image.png"), Load(Art + "Mr. Monopoly Special Image.png") };
+            Object[] sources = { p.GetComponent<BagThrower>(), p.GetComponent<BagRecall>(), null }; // Special arrives in 2.4
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = slotsProp.GetArrayElementAtIndex(i);
+                slot.FindPropertyRelative("key").stringValue = keys[i];
+                slot.FindPropertyRelative("icon").objectReferenceValue = icons[i];
+                slot.FindPropertyRelative("source").objectReferenceValue = sources[i];
+            }
+            barSo.ApplyModifiedPropertiesWithoutUndo();
+
             Vector2[] dummyPos = { new Vector2(6, 3), new Vector2(-4, 5), new Vector2(8, -4), new Vector2(-8, -1) };
             foreach (var pos in dummyPos)
             {
@@ -232,6 +257,9 @@ namespace Overpowered.EditorTools
             root.AddComponent<Bag>();
             var thrower = root.AddComponent<BagThrower>();
             root.AddComponent<BagScaling>();
+            root.AddComponent<BagRecall>();
+            var stun = root.AddComponent<StunVisual>();
+            Set(stun, "target", bodySr);
             root.AddComponent<DebugHud>();
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<ShakeOnHit>();
@@ -280,6 +308,8 @@ namespace Overpowered.EditorTools
             root.AddComponent<Health>();
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<Knockback>();
+            var dummyStun = root.AddComponent<StunVisual>();
+            Set(dummyStun, "target", sr);
             root.AddComponent<ShakeOnHit>();
             Set(flash, "target", sr);
             var bar = root.AddComponent<HealthBar>();

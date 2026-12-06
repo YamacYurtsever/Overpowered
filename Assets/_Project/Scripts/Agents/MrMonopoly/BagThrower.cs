@@ -5,7 +5,7 @@ namespace Overpowered
 {
     /// <summary>Primary (left click): throws the next card in the bag queue.</summary>
     [RequireComponent(typeof(PlayerAim), typeof(Bag))]
-    public class BagThrower : MonoBehaviour
+    public class BagThrower : MonoBehaviour, ISkillCooldown
     {
         [SerializeField] private ThrownCard thrownPrefab;
         [SerializeField] private GroundCard groundPrefab;
@@ -15,19 +15,25 @@ namespace Overpowered
         [SerializeField] private float range = 9f;
         [SerializeField] private float damagePerDollar = 2f;
 
+        public float CooldownDuration => cooldown;
+        public float CooldownRemaining => Mathf.Max(0f, nextThrow - Time.time);
+
         private PlayerAim aim;
         private Bag bag;
+        private StatusEffects status;
         private float nextThrow;
 
         private void Awake()
         {
             aim = GetComponent<PlayerAim>();
             bag = GetComponent<Bag>();
+            status = GetComponent<StatusEffects>();
         }
 
         private void Update()
         {
             if (Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextThrow) return;
+            if (status != null && status.IsStunned) return;
             if (!bag.TryTakeNext(out int value)) return;
 
             nextThrow = Time.time + cooldown;
