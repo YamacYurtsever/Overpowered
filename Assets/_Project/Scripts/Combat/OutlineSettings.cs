@@ -15,10 +15,12 @@ namespace Overpowered
         public static event Action Changed;
 
         /// <summary>The saved choice on this machine (used on the menu, and as the starting value when hosting).</summary>
+        private static int local = -1; // read once: copies of the game on one computer share saved values live
+
         public static bool LocalPreference
         {
-            get => PlayerPrefs.GetInt(Key, 1) == 1;
-            set { PlayerPrefs.SetInt(Key, value ? 1 : 0); Changed?.Invoke(); }
+            get { if (local < 0) local = PlayerPrefs.GetInt(Key, 1); return local == 1; }
+            set { local = value ? 1 : 0; PlayerPrefs.SetInt(Key, local); Changed?.Invoke(); }
         }
 
         private static bool InGame => MatchManager.Instance != null && MatchManager.Instance.IsSpawned;
@@ -31,7 +33,7 @@ namespace Overpowered
             if (!InGame) { LocalPreference = !LocalPreference; return; }
             if (!MatchManager.Instance.IsServer) return;
             bool next = !MatchManager.Instance.OutlinesOn;
-            PlayerPrefs.SetInt(Key, next ? 1 : 0);
+            LocalPreference = next;
             MatchManager.Instance.SetOutlines(next);
         }
 

@@ -44,10 +44,18 @@ namespace Overpowered
         public static event Action SelectionChanged;
 
         /// <summary>The agent this machine plays as (saved).</summary>
+        // Read from the saved value once, then kept in memory. Two copies of the game on one computer share the saved
+        // values live, so reading them every time would make one window follow the other.
+        private static int selected = -1;
+
         public static int Selected
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt("agent", 0), 0, Mathf.Max(0, Count - 1));
-            set { PlayerPrefs.SetInt("agent", value); SelectionChanged?.Invoke(); }
+            get
+            {
+                if (selected < 0) selected = PlayerPrefs.GetInt("agent", 0);
+                return Mathf.Clamp(selected, 0, Mathf.Max(0, Count - 1));
+            }
+            set { selected = value; PlayerPrefs.SetInt("agent", value); SelectionChanged?.Invoke(); }
         }
     }
 
