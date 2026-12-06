@@ -268,11 +268,12 @@ Things we know we want but are not scheduled. None of them block playing with fr
 | Carl Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | His tiles turn into workers |
 
 **Carl Marx: the original notes.** Name: Marx. Weapon: sickle and hammer (orak ve çekiç).
-- **Passive: momentum.** Each hit gives him momentum (with a limit) that increases his attack speed.
-- **Primary: sickle and hammer.** The sickle pulls the enemy closer and damages them; the hammer knocks them back and damages them. Combo them properly: pull first, then push them while damaging them.
-- **Secondary: tiles, by weapon.** With the sickle he places a crop field tile, which gives invisibility to all players in it. With the hammer he places a train track tile; tracks connect, and any player can ride a cart quickly to an endpoint, unless they are knocked out of it. Riders also cannot use abilities while on the cart. There might be a maximum number of tiles.
+- **Passive: momentum.** Each hit gives him momentum (with a limit) that increases his attack speed. It fades when he stops hitting.
+- **Primary: sickle and hammer.** His attacks alternate between the two, so every pull is followed by a push. The sickle pulls the enemy closer and damages them; the hammer knocks them back and damages them. Combo them properly: pull first, then push them while damaging them.
+- **Secondary: tiles, by weapon.** With the sickle he places a crop field tile, which makes every player in it invisible, him and his enemies alike. With the hammer he places a train track tile; tracks connect, and any player can ride a cart quickly to an endpoint, unless they are knocked out of it. Riders also cannot use abilities while on the cart. Which tile he places follows the weapon his next attack uses. **No limit on tiles**, and they do not expire.
 - **Special: workers.** Converts all of his tiles into workers that attack the closest enemy to them. This makes walking in his crop fields more dangerous as well.
-- *Open:* how he switches between sickle and hammer (every attack, or a key), the momentum numbers and its limit, whether crop fields hide him from everyone or only from enemies (the notes say all players), and the tile limit.
+- *Decided:* the weapons alternate every attack; crop fields hide everyone; no limit on tiles; momentum fades when he stops hitting.
+- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, workers' health and damage), how a cart is boarded, and whether workers last until killed or for a set time.
 - *Also in these notes:* an early version of Miley's dash (bubbles that despawn after 3 s, and a spell that travels from the first bubble through all the others, popping them and damaging opponents while she cannot be hurt). Her built dash already does this.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
