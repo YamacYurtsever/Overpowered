@@ -51,7 +51,7 @@ namespace Overpowered
         private void Update()
         {
             if (!IsOwner || !IsSpawned || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame || Time.time < readyAt || !CanAct) return;
-            if (CharacterSelect.IsOpen || Camera.main == null || Mouse.current == null) return;
+            if (InputGate.Blocked || Camera.main == null || Mouse.current == null) return;
             readyAt = Time.time + cooldown;
             CastRpc(Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue()));
         }

@@ -39,7 +39,7 @@ namespace Overpowered
         private void Update()
         {
             if (!IsOwner || !IsSpawned || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame || Time.time < readyAt || !CanAct) return;
-            if (CharacterSelect.IsOpen) return;
+            if (InputGate.Blocked) return;
             readyAt = Time.time + cooldown;
             StormRpc();
         }

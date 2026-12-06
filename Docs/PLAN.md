@@ -222,8 +222,10 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 
 *Design (from the notes):*
 - **Primary: golf club (click).** A fast melee swing in an arc toward the mouse. Hits everyone in the arc once per swing. Melee means a hit is checked the moment of the swing on the server, with no projectile.
-- **Secondary: scuba dive.** He puts on a scuba mask and dives: untargetable, but still visible to everyone, drawn darker (unlike Memo's vanish, he can be seen and followed). When he comes up, he comes up as a **shark** and bites everyone around the spot where he surfaces.
-- **Special: the driver.** For a while his club becomes a thick driver, much larger: longer reach and much more damage. While it is active he can **hold Primary** to keep swinging it around himself in a full circle, spinning in place for as long as he holds (like Garen's spin in League of Legends). Letting go stops the spin.
+- **The swing deflects projectiles.** Cards, bubbles and verses caught in the arc are knocked back along the swing and become Arda's, so they can hit the player who shot them.
+- **No wall check on the swing** (it is not a projectile), so its reach stays short enough that it cannot hit or deflect anything on the other side of a wall or a mountain.
+- **Secondary: scuba dive.** He puts on a scuba mask and dives: untargetable, but still visible to everyone, drawn darker, with a water ripple under him and his body turned flat as if swimming (unlike Memo's vanish, he can be seen and followed). Pressing Secondary again comes up early; otherwise he comes up when the time runs out. When he comes up, he comes up as a **shark** and bites everyone around the spot where he surfaces.
+- **Special: the driver.** For a while his club becomes a thick driver, much larger: longer reach and much more damage. While it is active he can **hold Primary** to keep swinging it around himself in a full circle, spinning in place for as long as he holds (like Garen's spin in League of Legends). Letting go or being stunned stops the spin. The spin deflects projectiles too.
 
 *Starting numbers (my proposal, to change freely):*
 
@@ -236,12 +238,9 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 | Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin (hold Primary) | a full circle every 0.4 s, 12 damage per turn to each enemy in reach, 70% speed while spinning |
 
-*Open questions:*
-- Dive: does he surface by pressing Secondary again (early), or only when the time runs out? Proposal: either.
-- Can the spin be stopped by a stun (Mr. Monopoly's recall)? Proposal: yes, a stun ends it.
-- Does the swing or the spin knock projectiles away (cards, bubbles, verses)? Proposal: no, at least at first.
-- Do his swings hit through Memo's mountain? Proposal: no, a swing is blocked by walls and mountains between him and the target.
-- Is a darker sprite enough to read "can't be hurt", or should there be bubbles or a water ripple under him while diving? Proposal: a small ripple too.
+*Decided:* he can come up early, a stun ends the spin, swings deflect projectiles, a short reach instead of a wall check, and a ripple plus a swimming pose while diving.
+
+*Still open:* the exact numbers (above), and whether a deflected projectile keeps its damage or gets Arda's.
 
 ---
 

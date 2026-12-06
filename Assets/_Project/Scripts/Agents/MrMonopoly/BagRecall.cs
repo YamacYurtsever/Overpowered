@@ -44,7 +44,7 @@ namespace Overpowered
 
         private void Update()
         {
-            if (IsOwner && !MatchManager.Locked && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && CanTry())
+            if (IsOwner && !MatchManager.Locked && !InputGate.Blocked && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && CanTry())
             {
                 readyAt = Time.time + cooldown; // the owner's skill bar starts at once; the server decides for real
                 RecallRpc();

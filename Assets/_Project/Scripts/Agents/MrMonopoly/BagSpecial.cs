@@ -78,7 +78,7 @@ namespace Overpowered
         {
             if (IsServer && !Bag.HasBag && !inFlight && Time.time >= returnAt) ReturnBag();
 
-            if (IsOwner && !MatchManager.Locked && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
+            if (IsOwner && !MatchManager.Locked && !InputGate.Blocked && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
                 && Bag.HasBag && !localInFlight && Bag.Money > 0 && (status == null || !status.IsStunned)
                 && Camera.main != null && Mouse.current != null)
             {

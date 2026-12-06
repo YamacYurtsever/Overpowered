@@ -39,7 +39,7 @@ namespace Overpowered
         private void Update()
         {
             if (!IsOwner || !IsSpawned || Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextShot || !CanAct) return;
-            if (CharacterSelect.IsOpen) return;
+            if (InputGate.Blocked) return;
             nextShot = Time.time + cooldown;
             ShootRpc(aim.AimDirection, aim.WeaponPosition);
         }

@@ -44,7 +44,7 @@ namespace Overpowered
 
         private void Update()
         {
-            if (!IsOwner || MatchManager.Locked || Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextThrow) return;
+            if (!IsOwner || MatchManager.Locked || InputGate.Blocked || Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextThrow) return;
             if (status != null && status.IsStunned) return;
             if (!bag.HasBag || bag.Count == 0) return;
 

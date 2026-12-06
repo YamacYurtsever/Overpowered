@@ -30,7 +30,12 @@ namespace Overpowered
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null || Frozen || MatchManager.Locked || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
+            if (kb == null || Frozen || MatchManager.Locked || InputGate.MenuOpen || (status != null && status.IsStunned))
+            {
+                MoveInput = Vector2.zero;
+                if (animator != null) animator.SetFloat(SpeedParam, 0f);
+                return;
+            }
 
             float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);

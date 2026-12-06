@@ -51,7 +51,7 @@ namespace Overpowered
         private void Update()
         {
             if (IsOwner && IsSpawned && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame
-                && Time.time >= readyAt && CanAct && !CharacterSelect.IsOpen)
+                && Time.time >= readyAt && CanAct && !InputGate.Blocked)
             {
                 readyAt = Time.time + cooldown;
                 VanishRpc();

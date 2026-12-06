@@ -133,6 +133,7 @@ namespace Overpowered
             if (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame && Time.frameCount != openedFrame) { Close(); return; }
 
             var mouse = Mouse.current;
+            if (mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed)) InputGate.SwallowClick();
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame || Time.frameCount == openedFrame) return;
             Vector2 p = mouse.position.ReadValue();
             for (int i = 0; i < cards.Count; i++)

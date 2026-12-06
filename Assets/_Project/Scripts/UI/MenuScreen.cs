@@ -11,6 +11,9 @@ namespace Overpowered
     /// </summary>
     public class MenuScreen : MonoBehaviour
     {
+        /// <summary>True while the start menu is on screen (gameplay input is off).</summary>
+        public static bool Showing { get; private set; }
+
         [SerializeField] private Texture2D pixelFont;
 
         private NetBootstrap net;
@@ -91,6 +94,7 @@ namespace Overpowered
 
         private void OnDestroy()
         {
+            Showing = false;
             if (Keyboard.current != null) Keyboard.current.onTextInput -= OnText;
         }
 
@@ -108,6 +112,8 @@ namespace Overpowered
             var nm = NetworkManager.Singleton;
             bool online = nm != null && nm.IsListening;
             if (root != null) root.SetActive(!online && !CharacterSelect.IsOpen);
+            Showing = root != null && !online;
+            if (Showing && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) InputGate.SwallowClick();
             // A client that is still connecting sees a message instead of the menu
             connecting.Text = online && !nm.IsServer && !nm.IsConnectedClient ? "CONNECTING...\nESC TO CANCEL" : "";
             if (online || root == null) return;

@@ -72,7 +72,7 @@ namespace Overpowered
         private void Update()
         {
             if (IsOwner && IsSpawned && !ownerFlying && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame
-                && Time.time >= readyAt && CanStart && !CharacterSelect.IsOpen)
+                && Time.time >= readyAt && CanStart && !InputGate.Blocked)
             {
                 DashRpc(rb.position);
             }
