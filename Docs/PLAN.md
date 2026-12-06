@@ -265,22 +265,22 @@ Things we know we want but are not scheduled. None of them block playing with fr
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
-| Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Tracks turn into workers, crop fields burn |
+| Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Tracks explode, crop fields burn |
 
 **Marx: the original notes.** Name: Marx. Weapon: sickle and hammer (orak ve çekiç).
 - **Passive: momentum.** Each hit gives him momentum (with a limit) that increases his attack speed. It fades when he stops hitting.
 - **Primary: sickle and hammer.** His attacks alternate between the two, so every pull is followed by a push. The sickle pulls the enemy closer and damages them; the hammer knocks them back and damages them. Combo them properly: pull first, then push them while damaging them.
 - **Secondary: tiles, by weapon.** With the sickle he places a crop field tile, which works like a bush: players inside it cannot be seen from outside, him and his enemies alike, but players inside can see each other. With the hammer he places a train track tile; tracks connect, and any player can ride a cart quickly to an endpoint, unless they are knocked out of it. Riders also cannot use abilities while on the cart. Which tile he places follows the weapon his next attack uses. **No limit on tiles**, and they do not expire.
-- **Special: the revolution.** Every **train track** turns into a worker that attacks the closest enemy. Every **crop field** catches fire and burns for a while, hurting anyone standing in it except Marx, so hiding in his fields gets dangerous. A burnt field is gone. The tracks are used up too, so after a Special he starts building again.
+- **Special: the revolution.** Every **train track** explodes after a short warning flash, hurting enemies near the tracks (each enemy is hit once per Special, however many tracks are near them, so a big rail yard does not stack). Every **crop field** catches fire and burns for a while, hurting anyone standing in it except Marx, so hiding in his fields gets dangerous. A burnt field is gone. The tracks are gone too, so after a Special he starts building again.
 - *Decided:* the weapons alternate every attack; crop fields hide everyone from the outside, and those inside see each other; no limit on tiles; momentum fades when he stops hitting; the fire does not hurt Marx; burnt fields are gone.
-- *Workers (decided):* weak and killable, they last a set time (about 12 s) and disappear if Marx dies. The timer keeps the Special a big moment instead of a permanent army that grows with every cooldown.
-- *Memo's mountain and Marx's tiles (decided):* when a mountain lands it crushes every field and track under it, so it is a counter to Marx. A crushed track splits into two lines, and a cart reaching the gap stops there. Tiles cannot be placed on a standing mountain. Workers and carts go around a mountain like everyone else.
+- *Explosion instead of workers (decided):* the first idea was that tracks turn into workers (timed, killable, gone when Marx dies). Exploding tracks replaced it: one readable moment where everything he built goes off, and no worker AI to build. Starting guess: about 35 damage within 1 tile of a track.
+- *Memo's mountain and Marx's tiles (decided):* when a mountain lands it crushes every field and track under it, so it is a counter to Marx. A crushed track splits into two lines, and a cart reaching the gap stops there. Tiles cannot be placed on a standing mountain. Carts stop at a mountain like at any gap.
 - *Bushes (decided):* touching field tiles form one bush: everyone anywhere in a connected field sees each other.
 - *Proposal, tracks and carts (not agreed yet):*
   - Tiles snap to a grid of 1 by 1 cells. Holding Secondary lays the current tile under him on each new cell he walks onto; a new tile replaces whatever was in that cell.
   - A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction, a crossing or an end. The ends of a line are **stations**, drawn with a cart.
   - Stepping onto a station boards the cart, for anyone. It carries the rider along the line to the far station; at a junction it turns toward the rider's cursor. A hit knocks the rider off. Riders cannot use abilities. After getting off you must step off the station before you can board again. A closed loop has no stations, so nobody can ride it.
-- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, workers' health and damage, burn time and damage), how a cart is boarded.
+- *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, explosion damage and warning time, burn time and damage).
 - *Also in these notes:* an early version of Miley's dash (bubbles that despawn after 3 s, and a spell that travels from the first bubble through all the others, popping them and damaging opponents while she cannot be hurt). Her built dash already does this.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
