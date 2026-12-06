@@ -191,15 +191,16 @@ The second agent, so matches can have different characters fighting each other. 
   - A bubble's motion: it **starts fast, slows down, and lingers briefly**, then goes away. The lingering part is what the dash can use.
   - The **Special needs no resource**, only a cooldown. It fills the arena with bubbles.
   - The **Special and the Secondary combine**: with many bubbles out, the dash goes through all of them, so the Special sets up a very powerful dash. That combo is intended to be her strongest play.
-- **Still open for 7.1** (my suggested answers in brackets)
-  - Does a bubble disappear when it hits an enemy, or keep going? [It pops on the first enemy it hits, so each bubble is one hit.]
-  - Do bubbles hurt only while they move, or also while lingering? [Both, but weaker while lingering, so the arena is not a minefield.]
-  - Can enemies pop her bubbles? [No, so the dash stays reliable. Revisit in playtests.]
-  - The dash route: nearest bubble first, or the order she threw them? Does it end at the last bubble or return? [Nearest first, ending at the last bubble, so it is a real commitment.]
-  - How does the dash damage work with 20 or more bubbles? [Each enemy takes damage once per dash (or per bubble with a cap), so the Special plus dash is strong but cannot instantly kill someone from full health.]
-  - What is her passive, if any, and her health and speed compared to Mr. Monopoly?
-  - Does the dash use up the bubbles it passes through? [Yes, which stops two dashes in a row and gives the combo a cost.]
-- **Risks:** the Special plus dash combo can become unbeatable, so it needs a clear limit (see the open questions). The agent framework touches code that now assumes one agent, so 7.0 is the largest step. The dash moves a player, which the owner controls, so server rules for untargetable time and damage along the path must not depend on exactly where each machine thinks she is.
+- **Decided (second round)**
+  - A bubble **pops when it hits an enemy**, and the enemy takes the damage. Bubbles hurt **while lingering too, with no reduction**. Enemies can **walk into a bubble to pop it**, and they take the damage when they do.
+  - **Dash route:** from wherever she is, she always goes to the **nearest remaining bubble**, re-chosen at each step throughout the dash, and the dash **ends at the last bubble** (she does not return).
+  - The dash **pops each bubble when she reaches it**. If a bubble pops or times out while she is flying toward it, **she still flies to where it was**.
+  - **No cap on hits.** Each bubble that connects does its damage, so Special plus dash can be a kill from full health. That is intended, and 7.6 checks that it is beatable.
+  - **Passive:** none for now.
+  - **Health and speed (starting values, to be tuned):** health 120 (Mr. Monopoly has 150), movement speed 5.5 (his base is 5 and his bag slows him). She is faster and more fragile, and her bubbles are her range.
+  - **Look:** blonde hair, like Miley Cyrus. Keep the character design its own (see the risk below).
+- **Still to set in 7.1:** bubble speed, deceleration, range, size, damage, how long they linger and live, the dash speed and the damage along its path, the Special's bubble count and pattern, the Special's cooldown, and the dash cooldown.
+- **Risks:** with no cap on hits, the Special plus dash combo can become unbeatable, so 7.6 must test it and tune cooldowns or bubble damage rather than add a cap. The character is named after a real person, so keep her design original (blonde hair and a bubble theme, not a likeness or any real branding), the same caution as the real-people note in the risks section. The agent framework touches code that now assumes one agent, so 7.0 is the largest step. The dash moves a player, which the owner controls, so server rules for untargetable time and damage along the path must not depend on exactly where each machine thinks she is.
 - **Order:** this can come before or after M6 (sound). 7.0 is useful on its own, since every later agent needs it.
 
 ### After M5 (backlog)
