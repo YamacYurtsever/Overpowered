@@ -48,6 +48,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M6 Sound effects | Done |
 | M7 Miley and character select | Done |
 | M8 Map design | Future |
+| M9 Memo (third agent) | Designed, not built |
 
 ---
 
@@ -179,6 +180,42 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
+**M9: Memo (the third agent).** Weapon: the Qur'an. A different kind of kit again: a debuff that disarms one enemy, invisibility, and a mountain that changes the map for a while. Done when a match can mix all three agents, they work over the network, and Memo feels distinct and fair.
+
+| Sub | Goal | Done when |
+|---|---|---|
+| 9.1 | **Spec.** Confirm the numbers below, and the open items | A written spec you have approved |
+| 9.2 | **Art.** Idle and run frames, the held book, verse projectiles, the believer mark, a mountain (falling, landed, fading), skill icons | He looks right next to the others, and the mountain reads clearly on the floor |
+| 9.3 | **Primary: verses and believers.** Projectiles (the same pattern as bubbles), a hit counter per target, and the "cannot damage Memo" effect | A target hit enough times cannot hurt Memo for a while, and everyone sees the mark |
+| 9.4 | **Secondary: invisibility.** Enemies cannot see him. Other machines hide his sprite, name and health bar | Enemies lose sight of him for the duration, and he sees himself faded |
+| 9.5 | **Special: the mountain.** Lands with area damage and pushes people out, then stays as a solid obstacle that blocks enemy projectiles and carries his projectiles through | His projectiles come out the far side doubled and with their range reset, and the mountain goes away after its time |
+| 9.6 | **Balance and three-way matches.** Play all pairings and tune | A mixed match plays start to finish |
+
+**Decided**
+- **Primary:** verse projectiles. A target hit enough times becomes a **believer**: it **cannot damage Memo** (only him, everyone else is still hurt as normal) for a short time. The counter is per target and per Memo.
+- **Secondary:** invisibility. While it lasts, **enemies cannot see him at all**. The notes also mention speed as an alternative, which is not in v0.1.
+- **Special: the mountain.** It comes down at a spot, does **area damage and pushes everyone out of it**, then **stays for a period**.
+  - It **blocks enemy projectiles**.
+  - **His own projectiles** do not stop at it: a projectile that reaches the mountain **continues from the other side**, **duplicated**, with its **range reset**. It does not pass through the middle, it re-emerges on the far side.
+
+**Starting numbers (guesses, to confirm in 9.1)**
+
+| | Value |
+|---|---|
+| Health / speed | 130 / 5.5 |
+| Verse (LMB) | about three small projectiles per shot, a spread of a few degrees, about 5 damage each; every 0.5 s |
+| Believer | 5 hits on the same target, then 4 s where that target deals no damage to Memo; the counter resets after the effect or 6 s without a hit |
+| Invisibility (RMB) | 2 s, 8 s cooldown, breaks when he attacks or takes damage (to decide) |
+| Mountain (Space) | thrown to the cursor (range about 8), lands after a short delay, 40 damage at the center falling to 50% at the edge, radius 2.5, stays 8 s, 25 s cooldown |
+| Mountain pass-through | his projectile that touches it is doubled (two come out, a small spread), each with its full range again |
+
+**Open items to confirm**
+- Is the mountain solid for **all players** (including Memo), so people have to walk around it? I assume yes, which is why people are pushed out when it lands.
+- Does **duplication happen every time** a projectile passes through (so many passes means many projectiles), or only once per projectile? Every time is the strongest and the funniest, and I would cap it with a short projectile life.
+- Does being invisible break when he attacks? I assume yes, otherwise it is too strong with the verses.
+- Hiding him from enemies is done on each enemy's machine, so a modified client could still see him. Accepted for now, like movement.
+- Condition for a believer: "hit X amount" is assumed to be hits on the same target within a time window.
+
 ---
 
 ## 7. Future goals
@@ -194,12 +231,11 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents** (primary, secondary, special ideas). Memo's weapon is the Qur'an, from the first handwritten notes. His Secondary and Special are partly unclear in those notes.
+**More agents** (primary, secondary, special ideas). Memo has moved to M9.
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
 | Carl Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Burn his crop fields? |
-| Memo | Verse ("sure") projectiles. After a target is hit X times it becomes a "believer" and cannot deal damage for X seconds | Invisible for about 2 seconds (maybe speed instead) | Mountain: area damage that is hard to hit, protection, maybe duplicates his projectiles and extends their range, maybe damages or slows enemies around it |
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 
