@@ -100,6 +100,8 @@ namespace Overpowered.EditorTools
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
+            var menu = hud.AddComponent<MenuScreen>();
+            Set(menu, "pixelFont", pixelFont);
             var matchHud = hud.AddComponent<MatchHud>();
             Set(matchHud, "pixelFont", pixelFont);
             var bar = hud.AddComponent<SkillBar>();

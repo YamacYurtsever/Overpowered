@@ -39,7 +39,12 @@ namespace Overpowered
         public static bool Locked =>
             Instance != null && Instance.IsSpawned && (Instance.State == MatchState.Countdown || Instance.State == MatchState.Ended);
 
-        public static string NameOf(ulong clientId) => "PLAYER " + (clientId + 1);
+        public static string NameOf(ulong clientId)
+        {
+            foreach (var p in NetPlayer.All)
+                if (p.OwnerClientId == clientId) return p.Name;
+            return "PLAYER " + (clientId + 1);
+        }
 
         private void Awake() => Instance = this;
 
@@ -49,6 +54,7 @@ namespace Overpowered
             if (!IsServer || (State != MatchState.Lobby && State != MatchState.Ended)) return;
 
             if (CardWorld.Instance != null) CardWorld.Instance.Clear();
+            RemoveDummies();
             foreach (var p in NetPlayer.All)
             {
                 p.GetComponent<Health>().ResetHealth();
@@ -58,6 +64,26 @@ namespace Overpowered
             winner.Value = Health.NoAttacker;
             stateEndsAt.Value = NetworkManager.ServerTime.Time + countdownSeconds;
             state.Value = (byte)MatchState.Countdown;
+        }
+
+        // The training dummies are for the lobby only; a real match is players only
+        private void RemoveDummies()
+        {
+            foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
+            {
+                if (h.GetComponent<NetPlayer>() != null) continue;
+                var no = h.GetComponent<NetworkObject>();
+                if (no != null && no.IsSpawned) no.Despawn(false);
+            }
+            HideDummiesRpc();
+        }
+
+        // Scene objects are hidden rather than destroyed, on every machine
+        [Rpc(SendTo.Everyone)]
+        private void HideDummiesRpc()
+        {
+            foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
+                if (h.GetComponent<NetPlayer>() == null) h.gameObject.SetActive(false);
         }
 
         /// <summary>Server: a player died (called by NetPlayer).</summary>

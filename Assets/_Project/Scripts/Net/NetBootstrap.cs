@@ -5,29 +5,75 @@ using UnityEngine;
 namespace Overpowered
 {
     /// <summary>
-    /// Temporary Host / Join screen (a real menu comes later). Command line: -host, or -join &lt;ip&gt;, to skip the buttons.
+    /// Starts and stops the connection. The menu screen calls Host / Join. Command line: -host, or -join &lt;ip&gt;, plus
+    /// -name &lt;name&gt;, skip the menu. Esc leaves the game.
     /// </summary>
     public class NetBootstrap : MonoBehaviour
     {
         [SerializeField] private ushort port = 7777;
 
-        private string address = "127.0.0.1";
+        private const string NameKey = "playerName";
+
+        /// <summary>The name this machine plays under (letters, digits and a few symbols, up to 12 characters).</summary>
+        public static string LocalName { get; set; } = "PLAYER";
+
+        public static string Clean(string raw)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in raw.ToUpperInvariant())
+                if (sb.Length < 12 && (char.IsLetterOrDigit(c) && c < 128 || c == ' ' || c == '-' || c == '.' || c == '!')) sb.Append(c);
+            string result = sb.ToString().Trim();
+            return result.Length == 0 ? "PLAYER" : result;
+        }
+
+        public static string SavedName => PlayerPrefs.GetString(NameKey, "PLAYER");
+        public static void SaveName(string name) { LocalName = Clean(name); PlayerPrefs.SetString(NameKey, LocalName); }
 
         private void Start()
         {
+            LocalName = Clean(SavedName);
+            NetworkManager.Singleton.OnClientDisconnectCallback += OnDisconnected;
+
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
-                if (args[i] == "-host") StartHost();
-                else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : address);
+                if (args[i] == "-name" && i + 1 < args.Length) LocalName = Clean(args[i + 1]);
+                else if (args[i] == "-host") StartHost();
+                else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : "127.0.0.1");
             }
         }
+
+        private void OnDestroy()
+        {
+            if (NetworkManager.Singleton != null) NetworkManager.Singleton.OnClientDisconnectCallback -= OnDisconnected;
+        }
+
+        // The connection dropped (host left, kicked, or the join failed): back to the menu with a fresh scene
+        private void OnDisconnected(ulong clientId)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.IsServer || clientId != nm.LocalClientId) return;
+            BackToMenu();
+        }
+
+        /// <summary>Leave the game and return to the menu.</summary>
+        public void Leave()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsListening) nm.Shutdown();
+            BackToMenu();
+        }
+
+        private void BackToMenu() => UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
 
         private float nextReport;
 
         /// <summary>With -netlog, prints what this machine sees every 2 seconds. For automated tests.</summary>
         private void Update()
         {
+            if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame
+                && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening) Leave();
+
             if (Time.unscaledTime < nextReport || !System.Array.Exists(System.Environment.GetCommandLineArgs(), a => a == "-netlog")) return;
             nextReport = Time.unscaledTime + 2f;
             var nm = NetworkManager.Singleton;
@@ -42,13 +88,13 @@ namespace Overpowered
             Debug.Log(sb.ToString());
         }
 
-        private void StartHost()
+        public void StartHost()
         {
             Configure("0.0.0.0");
             NetworkManager.Singleton.StartHost();
         }
 
-        private void StartClient(string ip)
+        public void StartClient(string ip)
         {
             Configure(ip);
             NetworkManager.Singleton.StartClient();
@@ -70,27 +116,6 @@ namespace Overpowered
             }
             if (lag > 0 || loss > 0) utp.SetDebugSimulatorParameters(lag, lag / 5, loss);
 #endif
-        }
-
-        private void OnGUI()
-        {
-            var nm = NetworkManager.Singleton;
-            if (nm == null) return;
-
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 540f));
-            if (nm.IsListening)
-            {
-                string role = nm.IsHost ? "HOST" : "CLIENT";
-                GUI.Label(new Rect(8, 120, 300, 20), $"{role}  players: {nm.ConnectedClientsIds.Count}");
-                if (GUI.Button(new Rect(8, 142, 90, 22), "Disconnect")) nm.Shutdown();
-                return;
-            }
-
-            GUILayout.BeginArea(new Rect(240, 180, 160, 140), GUI.skin.box);
-            if (GUILayout.Button("Host")) StartHost();
-            address = GUILayout.TextField(address);
-            if (GUILayout.Button("Join")) StartClient(address);
-            GUILayout.EndArea();
         }
     }
 }

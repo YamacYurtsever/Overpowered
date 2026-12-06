@@ -25,6 +25,11 @@ namespace Overpowered
         private readonly NetworkVariable<Vector2> aim = new NetworkVariable<Vector2>(
             Vector2.right, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        private readonly NetworkVariable<Unity.Collections.FixedString32Bytes> playerName = new NetworkVariable<Unity.Collections.FixedString32Bytes>(
+            "PLAYER", NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        public string Name => playerName.Value.ToString();
+
         private PlayerAim playerAim;
 
         private Vector2 SpawnPoint => SpawnPoints[(int)(OwnerClientId % (ulong)SpawnPoints.Length)];
@@ -55,6 +60,7 @@ namespace Overpowered
             if (IsOwner)
             {
                 Local = this;
+                playerName.Value = NetBootstrap.LocalName;
                 transform.position = SpawnPoint;
                 if (CameraRig.Instance != null) CameraRig.Instance.SetTarget(transform);
                 var bar = FindAnyObjectByType<SkillBar>();

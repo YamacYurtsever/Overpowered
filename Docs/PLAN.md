@@ -142,7 +142,7 @@ Turn the offline kit into a networked one with NGO. **Done when:** a host and on
 ### M4: Minimal match loop (done)
 Spawn points, win and lose detection, restart, a simple arena with walls, and the rest of the player HUD (bag money, kill feed). The skill cooldown bar already exists from 2.3. The test respawner from M1 is removed here.
 - **Done when:** a full match plays start to finish with 2+ players.
-- **Built:** `MatchManager` (server-run): Lobby (free practice and respawn), Enter starts a 3 second countdown that resets everyone, players who die stay dead, last player alive wins, Enter plays again. Players who join mid-match watch. `MatchHud`: alive count, countdown and winner text, bag panel, kill feed with attacker tracking, and a spectator camera (click to switch). No shrinking zone, by decision. Names are just "PLAYER n". The Host / Join screen is still the temporary IMGUI one.
+- **Built:** `MatchManager` (server-run): Lobby (free practice and respawn), Enter starts a 3 second countdown that resets everyone, players who die stay dead, last player alive wins, Enter plays again. Players who join mid-match watch. `MatchHud`: alive count, countdown and winner text, bag panel, kill feed with attacker tracking, and a spectator camera (click to switch). No shrinking zone, by decision. Players have names (typed on the start screen, saved between runs, or `-name`). The start screen is a pixel-font menu (name, join address, Host / Join), Esc leaves back to it, and the training dummies exist only in the lobby (they disappear when a match starts).
 
 ### M5: Playtest and tune
 Damage constant, slowdown curve, ranges, cooldowns, juice.
