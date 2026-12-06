@@ -14,7 +14,9 @@ GameObject:
   - component: {fileID: 2332958966018568272}
   - component: {fileID: 748441995840356426}
   - component: {fileID: 243343258034236587}
-  - component: {fileID: 8605458765026130768}
+  - component: {fileID: 4669652568244989724}
+  - component: {fileID: 7820867536661070550}
+  - component: {fileID: 5904740868789980388}
   - component: {fileID: 3889871876549890940}
   - component: {fileID: 3291834636180287799}
   - component: {fileID: 2254531924565929636}
@@ -152,7 +154,7 @@ MonoBehaviour:
   weaponRenderer: {fileID: 8589433254195276221}
   orbitRadius: 0.6
   orbitCenterOffset: {x: 0, y: 0.1}
---- !u!114 &8605458765026130768
+--- !u!114 &4669652568244989724
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -161,12 +163,41 @@ MonoBehaviour:
   m_GameObject: {fileID: 222145467211472588}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e6bdeaed93460480f9f94f6e01f3e53a, type: 3}
+  m_Script: {fileID: 11500000, guid: 8949347d9202444ac95853bbf4435989, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.TestShooter
-  projectilePrefab: {fileID: 2732255043593389507, guid: 6b281003afbe043d2b24f91666436699, type: 3}
-  speed: 8
-  cooldown: 0.25
+  m_EditorClassIdentifier: Overpowered::Overpowered.Bag
+  startPerValue: 2
+--- !u!114 &7820867536661070550
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee320799151b8468a81afa96bc4e01c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.BagThrower
+  thrownPrefab: {fileID: 4855033560582934564, guid: 06e432238c8f64f6aaa2564f3df6ce3a, type: 3}
+  groundPrefab: {fileID: 8419890534463973120, guid: 7629b00c4bbde42c29aac185383cb013, type: 3}
+  cardSet: {fileID: 11400000, guid: a846b44691be54998b825be118a4f05e, type: 2}
+  cooldown: 0.3
+  throwSpeed: 12
+  range: 9
+  damagePerDollar: 2
+--- !u!114 &5904740868789980388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b5236c9acadd4799a5b5d3d3d75008f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.DebugHud
 --- !u!114 &3889871876549890940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226,7 +257,7 @@ MonoBehaviour:
   disableOnDeath:
   - {fileID: 748441995840356426}
   - {fileID: 243343258034236587}
-  - {fileID: 8605458765026130768}
+  - {fileID: 7820867536661070550}
   collidersToDisable:
   - {fileID: 9050925511356347860}
   visuals:

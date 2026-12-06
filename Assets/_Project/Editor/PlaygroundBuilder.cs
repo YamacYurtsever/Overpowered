@@ -22,12 +22,12 @@ namespace Overpowered.EditorTools
 
             var idle1 = Load(Art + "Idle/Mr. Monopoly-Idle-1.png");
             var weaponSprite = Load(Art + "Mr. Monopoly Weapon.png");
-            var projSprite = Load(Art + "Mr. Monopoly Projectile.png");
             var pixel = Load(PixelPath);
             var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Art + "Mr_ Monopoly.controller");
 
-            var projectile = BuildProjectile(projSprite);
-            var player = BuildPlayer(idle1, weaponSprite, controller, projectile, pixel);
+            var cardSet = BuildCardSet();
+            var thrown = BuildCards(cardSet.Get(5), out var ground);
+            var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, pixel);
             var dummy = BuildDummy(idle1, pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -43,8 +43,14 @@ namespace Overpowered.EditorTools
             camGo.AddComponent<AudioListener>();
             var rig = camGo.AddComponent<CameraRig>();
 
+            var environment = new GameObject("Environment").transform;
+            var characters = new GameObject("Characters").transform;
+            var dummies = new GameObject("Dummies").transform;
+            dummies.SetParent(characters);
+
             // Floor
             var floor = new GameObject("Floor");
+            floor.transform.SetParent(environment);
             var fr = floor.AddComponent<SpriteRenderer>();
             fr.sprite = pixel;
             fr.color = new Color(0.2f, 0.24f, 0.2f);
@@ -53,6 +59,7 @@ namespace Overpowered.EditorTools
 
             // Walls
             var walls = new GameObject("Walls");
+            walls.transform.SetParent(environment);
             MakeWall(walls.transform, pixel, new Vector2(0, 10.5f), new Vector2(32f, 1f));
             MakeWall(walls.transform, pixel, new Vector2(0, -10.5f), new Vector2(32f, 1f));
             MakeWall(walls.transform, pixel, new Vector2(-15.5f, 0), new Vector2(1f, 22f));
@@ -62,6 +69,7 @@ namespace Overpowered.EditorTools
 
             // Player + dummies
             var p = (GameObject)PrefabUtility.InstantiatePrefab(player);
+            p.transform.SetParent(characters);
             p.transform.position = Vector3.zero;
             rig.SetTarget(p.transform);
             // serialized target so it survives edit-time
@@ -73,6 +81,7 @@ namespace Overpowered.EditorTools
             foreach (var pos in dummyPos)
             {
                 var d = (GameObject)PrefabUtility.InstantiatePrefab(dummy);
+                d.transform.SetParent(dummies);
                 d.transform.position = pos;
             }
 
@@ -124,9 +133,57 @@ namespace Overpowered.EditorTools
             w.AddComponent<BoxCollider2D>(); // sprite is 1x1 unit, scale gives size
         }
 
-        private static TestProjectile BuildProjectile(Sprite sprite)
+        private static CardSet BuildCardSet()
         {
-            var go = new GameObject("Test Projectile");
+            var sprites = new Sprite[CardValues.All.Length];
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                string path = $"Assets/_Project/Art/Cards/Card-{CardValues.All[i]}.png";
+                AssetDatabase.ImportAsset(path);
+                var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.spritePixelsPerUnit = 48f;
+                imp.filterMode = FilterMode.Point;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.SaveAndReimport();
+                sprites[i] = Load(path);
+            }
+
+            const string setPath = "Assets/_Project/Art/Cards/Card Set.asset";
+            var set = AssetDatabase.LoadAssetAtPath<CardSet>(setPath);
+            if (set == null)
+            {
+                set = ScriptableObject.CreateInstance<CardSet>();
+                AssetDatabase.CreateAsset(set, setPath);
+            }
+            var so = new SerializedObject(set);
+            var prop = so.FindProperty("sprites");
+            prop.arraySize = sprites.Length;
+            for (int i = 0; i < sprites.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(set);
+            return set;
+        }
+
+        private static ThrownCard BuildCards(Sprite sprite, out GroundCard ground)
+        {
+            // Card lying on the floor (pickup trigger)
+            var g = new GameObject("Ground Card");
+            var gsr = g.AddComponent<SpriteRenderer>();
+            gsr.sprite = sprite;
+            gsr.sortingOrder = 2;
+            g.transform.localScale = Vector3.one * 1.5f;
+            var gcol = g.AddComponent<CircleCollider2D>();
+            gcol.isTrigger = true;
+            gcol.radius = 0.27f; // x1.5 scale = 0.4 world units
+            var gc = g.AddComponent<GroundCard>();
+            Set(gc, "sprite", gsr);
+            ground = PrefabUtility.SaveAsPrefabAsset(g, Prefabs + "Ground Card.prefab").GetComponent<GroundCard>();
+            Object.DestroyImmediate(g);
+
+            // Card in flight
+            var go = new GameObject("Thrown Card");
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingOrder = 5;
@@ -137,13 +194,14 @@ namespace Overpowered.EditorTools
             var col = go.AddComponent<CircleCollider2D>();
             col.isTrigger = true;
             col.radius = 0.15f; // x2 scale = 0.3 world units
-            var tp = go.AddComponent<TestProjectile>();
-            var prefab = PrefabUtility.SaveAsPrefabAsset(go, Prefabs + "Test Projectile.prefab");
+            var tc = go.AddComponent<ThrownCard>();
+            Set(tc, "sprite", sr);
+            var thrown = PrefabUtility.SaveAsPrefabAsset(go, Prefabs + "Thrown Card.prefab").GetComponent<ThrownCard>();
             Object.DestroyImmediate(go);
-            return prefab.GetComponent<TestProjectile>();
+            return thrown;
         }
 
-        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, TestProjectile projectile, Sprite pixel)
+        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, Sprite pixel)
         {
             var root = new GameObject("Player");
             var rb = root.AddComponent<Rigidbody2D>();
@@ -171,7 +229,9 @@ namespace Overpowered.EditorTools
             root.AddComponent<Health>();
             var pc = root.AddComponent<PlayerController>();
             var aim = root.AddComponent<PlayerAim>();
-            var shooter = root.AddComponent<TestShooter>();
+            root.AddComponent<Bag>();
+            var thrower = root.AddComponent<BagThrower>();
+            root.AddComponent<DebugHud>();
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<ShakeOnHit>();
 
@@ -179,13 +239,15 @@ namespace Overpowered.EditorTools
             Set(aim, "body", bodySr);
             Set(aim, "weapon", weapon.transform);
             Set(aim, "weaponRenderer", weaponSr);
-            Set(shooter, "projectilePrefab", projectile);
+            Set(thrower, "thrownPrefab", thrown);
+            Set(thrower, "groundPrefab", ground);
+            Set(thrower, "cardSet", cardSet);
             Set(flash, "target", bodySr);
 
             var bar = root.AddComponent<HealthBar>();
             Set(bar, "pixel", pixel);
             var death = root.AddComponent<DeathEffect>();
-            SetArray(death, "disableOnDeath", pc, aim, shooter);
+            SetArray(death, "disableOnDeath", pc, aim, thrower);
             SetArray(death, "collidersToDisable", col);
             SetArray(death, "visuals", bodySr, weaponSr);
             Set(death, "visualRoot", root.transform);

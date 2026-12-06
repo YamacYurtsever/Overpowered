@@ -56,9 +56,9 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 - No hard cap on the bag. The slowdown floors at `maxMoney`.
 
 ### Primary (left click)
-- Throws a random card from the bag.
+- Throws the next card in the bag, which is a queue. The starting order is fixed (ascending: $5, $5, $10, $10, ... $25, $25), thrown cards leave from the front, and picked-up cards join the back.
 - The card lands when it hits an enemy, hits a wall, or reaches max range.
-- If it hit an enemy, two more cards of the same value drop at that spot.
+- If it hit an enemy, one more card of the same value drops next to it, so a hit doubles the card. The number of extra cards is a tunable field (`extraCardsOnHit`).
 - Every card stays on the ground. Duplication is unlimited for now.
 
 ### Secondary
@@ -96,7 +96,7 @@ The full kit, built offline against dummies.
 
 | Sub | Goal | Done when |
 |---|---|---|
-| 2.1 | **Bag and Primary:** card data with dollar values, the 10-card starting bag, random-card throw, landing on the ground, two duplicates on enemy hit, a debug counter for ground cards | You can throw cards, hit the dummy and watch cards pile up |
+| 2.1 | **Bag and Primary:** card data with dollar values, the 10-card starting bag, queue-order throw, landing on the ground, a duplicate on enemy hit, a debug counter for ground cards | You can throw cards, hit the dummy and watch cards pile up |
 | 2.2 | **Dynamic bag scaling:** bag size and slowdown follow bag money, damage proportional to card value | Picking up and dropping cards visibly changes the bag and his speed |
 | 2.3 | **Secondary:** walk-over pickup, plus recall that flies cards back, damaging and stunning enemies in the path | A recall with 30+ cards on the ground reads as satisfying and chaotic |
 | 2.4 | **Special:** bag throw, explosion scaled by money, bagless state, bag returns on timer or pickup, threshold effect | A full cycle works: grow the bag, explode, go bagless, recover |
