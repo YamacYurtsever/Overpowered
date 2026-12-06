@@ -90,8 +90,8 @@ namespace Overpowered.EditorTools
             barSo.FindProperty("whitePixel").objectReferenceValue = pixel;
             var slotsProp = barSo.FindProperty("slots");
             slotsProp.arraySize = 3;
-            string[] keys = { "LMB", "RMB / E", "SPACE" };
-            Sprite[] icons = { Load(Art + "Mr. Monopoly Primary Image.png"), Load(Art + "Mr. Monopoly Secondary Image.png"), Load(Art + "Mr. Monopoly Special Image.png") };
+            string[] keys = { "LMB", "RMB", "SPACE" };
+            Sprite[] icons = { LoadIcon("Primary"), LoadIcon("Secondary"), LoadIcon("Special") };
             Object[] sources = { p.GetComponent<BagThrower>(), p.GetComponent<BagRecall>(), null }; // Special arrives in 2.4
             for (int i = 0; i < 3; i++)
             {
@@ -156,6 +156,19 @@ namespace Overpowered.EditorTools
             sr.color = new Color(0.35f, 0.38f, 0.45f);
             sr.sortingOrder = -5;
             w.AddComponent<BoxCollider2D>(); // sprite is 1x1 unit, scale gives size
+        }
+
+        private static Sprite LoadIcon(string skill)
+        {
+            string path = $"Assets/_Project/Art/Icons/Skill-{skill}.png";
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+            return Load(path);
         }
 
         private static CardSet BuildCardSet()
