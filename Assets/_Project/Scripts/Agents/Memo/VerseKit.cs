@@ -35,6 +35,9 @@ namespace Overpowered
             public Transform view;
             public bool gone;
             public Mountain skip; // server: the mountain it just came out of, so it does not go straight back in
+            public ulong owner;   // who it hurts for: Memo, or whoever knocked it back
+            public Health self;   // the one it never hits
+            public bool deflected;
             public Vector2 At(float age) => origin + dir * Mathf.Min(stopDist, speed * Mathf.Max(0f, age));
             public bool Done(float age) => speed * age >= stopDist;
         }
@@ -47,6 +50,7 @@ namespace Overpowered
         private Mountain launchSkip;
         private Health health;
 
+        public static readonly List<VerseKit> All = new List<VerseKit>();
         public int Count => verses.Count;
         /// <summary>Verses spawned on this machine since start (for tests).</summary>
         public static int Spawned;
@@ -59,8 +63,11 @@ namespace Overpowered
 
         private void Awake() => health = GetComponent<Health>();
 
+        public override void OnNetworkSpawn() => All.Add(this);
+
         public override void OnNetworkDespawn()
         {
+            All.Remove(this);
             foreach (var v in verses.Values) if (v.view != null) Destroy(v.view.gameObject);
             verses.Clear();
         }
@@ -93,7 +100,7 @@ namespace Overpowered
         private void Spawn(int id, Vector2 origin, Vector2 dir, float speed, float range, int gen, double born)
         {
             if (verses.ContainsKey(id)) return;
-            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born, skip = IsServer ? launchSkip : null };
+            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born, skip = IsServer ? launchSkip : null, owner = OwnerClientId, self = health };
             v.stopDist = StopDistance(origin, dir, range);
             Spawned++;
             var go = new GameObject("Verse", typeof(SpriteRenderer));
@@ -136,9 +143,9 @@ namespace Overpowered
                 if (v.Done(age)) { if (IsServer) Remove(v.id, true, pos); else if (age > v.stopDist / v.speed + 0.5f) Drop(v.id); continue; }
                 if (!IsServer || v.gone) continue;
 
-                var own = Mountain.OwnFor(pos, radius, OwnerClientId, v.skip);
+                var own = v.deflected ? null : Mountain.OwnFor(pos, radius, v.owner, v.skip);
                 if (own != null) { ThroughMountain(v, own, pos); continue; }
-                if (Mountain.Blocks(pos, radius, OwnerClientId)) { Remove(v.id, true, pos); continue; }
+                if (Mountain.Blocks(pos, radius, v.owner)) { Remove(v.id, true, pos); continue; }
                 HitCheck(v, pos);
             }
         }
@@ -160,9 +167,9 @@ namespace Overpowered
             foreach (var col in overlaps)
             {
                 var target = col.GetComponentInParent<Health>();
-                if (target == null || target == health || target.IsDead || target.Untargetable) continue;
-                target.TakeDamage(damage, v.dir, OwnerClientId);
-                CountHit(target);
+                if (target == null || target == v.self || target.IsDead || target.Untargetable) continue;
+                target.TakeDamage(damage, v.dir, v.owner);
+                if (!v.deflected) CountHit(target); // a knocked-back verse makes no believers
                 Remove(v.id, true, pos);
                 return;
             }
@@ -199,6 +206,43 @@ namespace Overpowered
             if (!target.TryGet(out var obj)) return;
             FaithHalo.Believe(obj.transform, hitsForBeliever, seconds);
             AudioManager.Play("believer", obj.transform.position, 0.9f);
+        }
+
+        // ---------- knocked back (Arda's swing) ----------
+
+        /// <summary>Server: every live verse for which `inArc` is true flies off along `outDir` with its range reset, now hurting for `by`.</summary>
+        public int DeflectWhere(System.Func<Vector2, float, bool> inArc, System.Func<Vector2, Vector2> outDir, ulong by)
+        {
+            if (!IsServer) return 0;
+            int n = 0;
+            double now = Now;
+            snapshot.Clear();
+            snapshot.AddRange(verses.Values);
+            foreach (var v in snapshot)
+            {
+                if (v.gone || v.owner == by) continue;
+                float age = (float)(now - v.born);
+                if (v.Done(age)) continue;
+                Vector2 pos = v.At(age);
+                if (!inArc(pos, radius)) continue;
+                DeflectedRpc(v.id, pos, outDir(pos), now, by);
+                n++;
+            }
+            return n;
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void DeflectedRpc(int id, Vector2 pos, Vector2 dir, double born, ulong by)
+        {
+            if (!verses.TryGetValue(id, out var v)) return;
+            v.origin = pos;
+            v.dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
+            v.born = born;
+            v.stopDist = StopDistance(pos, v.dir, v.range);
+            v.skip = null;
+            v.owner = by;
+            v.self = NetPlayer.HealthOf(by);
+            v.deflected = true;
         }
 
         // ---------- removing ----------

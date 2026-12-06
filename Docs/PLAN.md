@@ -49,7 +49,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M7 Miley and character select | Done |
 | M8 Map design | Future |
 | M9 Memo (third agent) | Done |
-| M10 Arda (fourth agent, first melee) | Designed, not built |
+| M10 Arda (fourth agent, first melee) | Done |
 
 ---
 
@@ -61,7 +61,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
 - **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, and immunity to one attacker (Memo's believers).
 - **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode.
-- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
+- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
 ---
 
@@ -74,7 +74,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - In the lobby you can move, fight dummies and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
-- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130). Dummies have 100.
+- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140). Dummies have 100.
 
 **Choosing an agent:** on the start screen, or with **C** in the lobby or after a match. The picker shows a card per agent with an animated portrait, stats and the three skills. Changing agent in the lobby swaps your character and keeps your name, color and position.
 
@@ -171,6 +171,33 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
 | Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
 
+### Arda (health 140, speed 5.5)
+
+The first melee agent: a golfer who hits fast up close, hides underwater and comes back as a shark, and can swap his club for a huge driver.
+
+**Primary: golf swing (hold)**
+- Fast swings in an arc toward the mouse. Melee: the server checks who is in the arc the moment he swings, and hits each of them once.
+- **Deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not double, and where it lands it is still its thrower's card; a deflected verse makes no believers.
+- No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
+
+**Secondary: scuba dive**
+- He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat as if swimming, with a water ripple around him. He cannot attack while under.
+- Right click again comes up early; otherwise he comes up when the time runs out, as a **shark** that bites everyone around him. Dying under water ends the dive with no bite. The cooldown starts when he comes up.
+
+**Special: the driver**
+- For a while his club becomes a thick driver: bigger swings that hit much harder.
+- While it is out, **holding Primary** past the first swing spins him in place, hitting everyone around him each turn and deflecting projectiles outward, at 70% speed. Letting go, a stun, a dive or the driver running out ends the spin.
+
+**Numbers**
+
+| | Value |
+|---|---|
+| Golf swing | every 0.35 s, a 100° arc, reach 1.6, 9 damage |
+| Dive | up to 2.5 s, 9 s cooldown from when he comes up |
+| Shark bite | 25 damage within 1.5 |
+| Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
+| Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
+
 ---
 
 ## 6. Milestones
@@ -186,6 +213,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | **M4 Match loop** | `MatchManager`, win and restart, lobby practice, late joiners watch, `MatchHud` with kill feed and spectator camera, names, pixel-font start screen |
 | **M6 Sound** | `AudioManager` (pooled one-shots, pitch wobble, distance falloff, pan, a minimum gap per sound, at most 20 at once), 26 generated retro sounds, 4 music loops, volume sliders, mute key. Levels are my best guesses and were not tuned by ear |
 | **M5 Playtest and tune** | Real two-window playtests, 150 health, and a Tab stats panel with the base values |
+| **M10 Arda** | Fourth agent and first melee one: golf swing that deflects projectiles, scuba dive and shark bite, the driver and its spin, his art and six sounds. The agent picker shrinks its cards to fit |
 | **M9 Memo** | Third agent: verses and believers, vanish, the mountain, his art and four sounds, a `-port` test option |
 | **M7 Miley** | Agent framework, character select, Miley's art, bubbles, dash, storm and slow (below) |
 
@@ -199,6 +227,9 @@ Verified with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly
 
 **M9 steps** (done): spec, art, verses and believers, vanish, the mountain and pass-through.
 Verified with the Editor as host (Memo) and the Mac app as client (Mr. Monopoly): 5 verse hits made the client a believer (the halo showed, its hits on Memo did nothing, another attacker's did, and after 4 s its hits counted again), the client drew none of Memo's sprites while he was invisible and a shot ended it, the mountain hit the client for 40 and pushed it out, and a shot of 3 verses through his mountain made 9. No errors on either machine. Not tested by hand: how it all feels, and Memo against Memo.
+
+**M10 steps** (done): art, swing and deflection (bubbles, verses and cards can now change sides), dive and shark, driver and spin.
+Verified with the Editor as host (Arda) and the Mac app as client: a swing hit for 9 and missed behind him; a bubble, a verse and a card each knocked back into their own thrower (9, 5 and 10 damage); diving blocked a 30-damage hit and his own swing; the shark bit for 25; the driver swing hit for 20; the spin kept hitting and a stun ended it. No errors on either machine. Not tested by hand: how he feels with a real mouse, Arda against Arda, and deflecting a projectile that another Arda already deflected.
 
 ### Playtest and tuning (done)
 M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miley's numbers on her skill components (all listed in the Tab panel).
@@ -215,35 +246,6 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
-**M10: Arda (the fourth agent, the first melee one).** A golfer who hits fast up close, hides underwater and comes back as a shark, and can swap his club for a huge driver. Done when he plays over the network as well as the other three and shows in the picker and the Tab panel.
-- 10.1 Spec and art: Arda, his golf club, the scuba mask, the shark, the driver, three icons.
-- 10.2 Primary: the golf swing (melee arc in front of him).
-- 10.3 Secondary: the dive and the shark bite.
-- 10.4 Special: the driver, and holding Primary to spin.
-- 10.5 Sounds, stats panel, network test.
-
-*Design (from the notes):*
-- **Primary: golf club (click).** A fast melee swing in an arc toward the mouse. Hits everyone in the arc once per swing. Melee means a hit is checked the moment of the swing on the server, with no projectile.
-- **The swing deflects projectiles.** Cards, bubbles and verses caught in the arc are knocked back along the swing and become Arda's, so they can hit the player who shot them. They keep their original damage (a deflected Money Bomb hits as hard as a thrown one).
-- **No wall check on the swing** (it is not a projectile), so its reach stays short enough that it cannot hit or deflect anything on the other side of a wall or a mountain.
-- **Secondary: scuba dive.** He puts on a scuba mask and dives: untargetable, but still visible to everyone, drawn darker, with a water ripple under him and his body turned flat as if swimming (unlike Memo's vanish, he can be seen and followed). Pressing Secondary again comes up early; otherwise he comes up when the time runs out. When he comes up, he comes up as a **shark** and bites everyone around the spot where he surfaces.
-- **Special: the driver.** For a while his club becomes a thick driver, much larger: longer reach and much more damage. While it is active he can **hold Primary** to keep swinging it around himself in a full circle, spinning in place for as long as he holds (like Garen's spin in League of Legends). Letting go or being stunned stops the spin. The spin deflects projectiles too.
-
-*Starting numbers (my proposal, to change freely):*
-
-| | Value |
-|---|---|
-| Health, speed | 140, 5.5 |
-| Golf swing | every 0.35 s, a 100° arc, reach 1.6, 9 damage, a little knockback |
-| Dive | up to 2.5 s, 9 s cooldown, moves at normal speed underwater, cannot attack while under |
-| Shark bite | radius 1.5 around where he surfaces, 25 damage, knockback away from him |
-| Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
-| Driver spin (hold Primary) | a full circle every 0.4 s, 12 damage per turn to each enemy in reach, 70% speed while spinning |
-
-*Decided:* he can come up early, a stun ends the spin, swings deflect projectiles and they keep their original damage, a short reach instead of a wall check, and a ripple plus a swimming pose while diving.
-
-*Still open:* the exact numbers (above).
-
 ---
 
 ## 7. Future goals
@@ -259,7 +261,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents** (primary, secondary, special ideas). Memo was M9, Arda is M10.
+**More agents** (primary, secondary, special ideas). Memo was M9, Arda was M10.
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|

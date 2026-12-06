@@ -72,10 +72,17 @@ namespace Overpowered
             Text("Title", rt, "CHOOSE YOUR AGENT", 9f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 420f), new Vector2(1600f, 120f), Gold);
 
             int n = AgentCatalog.Count;
-            const float cardW = 560f, cardH = 720f, gap = 60f;
+            const float cardW = 560f, cardH = 720f, gap = 50f, maxWidth = 1840f;
             float total = n * cardW + (n - 1) * gap;
+            // The cards are laid out at full size in a row that shrinks to fit the screen when there are many agents
+            var row = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
+            row.SetParent(rt, false);
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
+            row.sizeDelta = new Vector2(total, cardH);
+            row.anchoredPosition = new Vector2(0f, -30f);
+            row.localScale = Vector3.one * Mathf.Min(1f, maxWidth / total);
             for (int i = 0; i < n; i++)
-                cards.Add(BuildCard(rt, AgentCatalog.Get(i), new Vector2(-total / 2f + cardW / 2f + i * (cardW + gap), -40f), new Vector2(cardW, cardH)));
+                cards.Add(BuildCard(row, AgentCatalog.Get(i), new Vector2(-total / 2f + cardW / 2f + i * (cardW + gap), 0f), new Vector2(cardW, cardH)));
         }
 
         private Card BuildCard(RectTransform parent, AgentCatalog.Agent a, Vector2 pos, Vector2 size)

@@ -43,7 +43,10 @@ namespace Overpowered
             {
                 if (args[i] == "-name" && i + 1 < args.Length) LocalName = Clean(args[i + 1]);
                 else if (args[i] == "-agent" && i + 1 < args.Length) AgentCatalog.Selected = AgentCatalog.IndexOf(args[i + 1].ToLowerInvariant());
-                else if (args[i] == "-host") StartHost();
+            }
+            for (int i = 0; i < args.Length; i++) // after the name and agent, so their order on the line does not matter
+            {
+                if (args[i] == "-host") StartHost();
                 else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : "127.0.0.1");
             }
         }

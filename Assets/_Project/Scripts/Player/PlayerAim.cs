@@ -19,6 +19,8 @@ namespace Overpowered
         [SerializeField] private float orbitGrowthPerScale = 0.2f;
 
         public SpriteRenderer WeaponRenderer => weaponRenderer;
+        public Transform Weapon => weapon;
+        public Vector2 OrbitCenter => (Vector2)transform.position + orbitCenterOffset;
         public SpriteRenderer Body => body;
         public Vector2 AimDirection { get; private set; } = Vector2.right;
         public Vector2 WeaponPosition => weapon != null ? (Vector2)weapon.position : (Vector2)transform.position;

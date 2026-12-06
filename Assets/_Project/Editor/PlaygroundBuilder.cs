@@ -37,8 +37,9 @@ namespace Overpowered.EditorTools
             var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
             var miley = BuildMiley(pixel, controller);
             var memo = BuildMemo(pixel, controller);
-            BuildCatalog(player, miley, memo);
-            var agentList = BuildAgentPrefabList(miley, memo);
+            var arda = BuildArda(pixel, controller);
+            BuildCatalog(player, miley, memo, arda);
+            var agentList = BuildAgentPrefabList(miley, memo, arda);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -589,6 +590,39 @@ namespace Overpowered.EditorTools
                 new MonoBehaviour[] { shooter, vanish, caster }, "Memo");
         }
 
+        private const string ArdaArt = "Assets/_Project/Art/Arda/";
+        private const float ArdaHealth = 140f;
+        private const float ArdaSpeed = 5.5f;
+
+        private static GameObject BuildArda(Sprite pixel, RuntimeAnimatorController baseController)
+        {
+            var idle = Frames(ArdaArt, "Idle", "Arda-Idle", 2);
+            var run = Frames(ArdaArt, "Running", "Arda-Running", 3);
+            var club = LoadPixelSprite(ArdaArt + "Golf Club.png", 16f);
+            var controller = BuildAnimator(baseController, ArdaArt, "Arda", idle, run);
+
+            var c = BuildCharacterBase("Arda", idle[0], club, controller, ArdaHealth, ArdaSpeed);
+            var root = c.Root;
+            var dive = root.AddComponent<ScubaDive>();
+            Set(dive, "maskSprite", LoadPixelSprite(ArdaArt + "Scuba Mask.png", 16f));
+            Set(dive, "sharkOpen", LoadPixelSprite(ArdaArt + "Shark Open.png", 16f));
+            Set(dive, "sharkBite", LoadPixelSprite(ArdaArt + "Shark Bite.png", 16f));
+            Set(dive, "circle", LoadFx("Circle.png"));
+            Set(dive, "ring", LoadFx("Ring.png"));
+            var driver = root.AddComponent<DriverClub>();
+            Set(driver, "clubSprite", club);
+            Set(driver, "driverSprite", LoadPixelSprite(ArdaArt + "Driver.png", 16f));
+            var swing = root.AddComponent<GolfSwing>();
+            Set(swing, "swooshSprite", LoadPixelSprite(ArdaArt + "Swoosh.png", 16f));
+            Set(swing, "ringSprite", LoadFx("Ring.png"));
+            root.AddComponent<ArdaStats>();
+
+            return FinishCharacter(c, "arda", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { swing, dive, driver }, "Arda");
+        }
+
         // Her animations reuse Mr. Monopoly's controller (idle and run on a speed parameter) with her frames swapped in
         private static RuntimeAnimatorController BuildMileyAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
             => BuildAnimator(baseController, MileyArt, "Miley", idle, run);
@@ -625,7 +659,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -670,18 +704,30 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "5 HITS AND THEY\nCANNOT HURT YOU", "INVISIBLE FOR 2 S.\nATTACKING ENDS IT", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
                     health = MemoHealth, speed = MemoSpeed, accent = new Color(0.95f, 0.89f, 0.63f),
                 },
+                new AgentCatalog.Agent
+                {
+                    id = "arda", displayName = "ARDA", tagline = "FORE!",
+                    prefab = arda,
+                    idle = Frames(ArdaArt, "Idle", "Arda-Idle", 2),
+                    run = Frames(ArdaArt, "Running", "Arda-Running", 3),
+                    icons = new[] { LoadIcon("Arda-Primary"), LoadIcon("Arda-Secondary"), LoadIcon("Arda-Special") },
+                    skillNames = new[] { "GOLF SWING", "SCUBA DIVE", "THE DRIVER" },
+                    skillText = new[] { "FAST SWINGS THAT\nKNOCK SHOTS BACK", "UNTOUCHABLE, THEN\nUP AS A SHARK", "A HUGE CLUB. HOLD\nCLICK TO SPIN" },
+                    health = ArdaHealth, speed = ArdaSpeed, accent = new Color(0.56f, 0.82f, 0.96f),
+                },
             };
             EditorUtility.SetDirty(catalog);
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
             var list = ScriptableObject.CreateInstance<Unity.Netcode.NetworkPrefabsList>();
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miley });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = memo });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = arda });
             AssetDatabase.CreateAsset(list, path);
             return list;
         }

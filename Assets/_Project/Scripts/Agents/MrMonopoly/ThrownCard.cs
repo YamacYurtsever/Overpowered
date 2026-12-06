@@ -26,6 +26,35 @@ namespace Overpowered
         private float maxRange;
         private Vector2 start;
         private bool landed;
+        private bool deflected;
+        private float speed;
+
+        public uint Id => id;
+        public Vector2 Position => transform.position;
+        /// <summary>Who it hurts for (the thrower, or whoever knocked it back).</summary>
+        public ulong HitterId => AttackerId();
+        public static List<ThrownCard> Flying()
+        {
+            var list = new List<ThrownCard>();
+            foreach (var c in InFlight.Values) if (c != null && !c.landed) list.Add(c);
+            return list;
+        }
+
+        /// <summary>Every machine: knocked back from `pos` along `dir` by another player. It flies its full range again and
+        /// hurts for them; where it lands it is still the thrower's card.</summary>
+        public static void Deflect(uint throwId, Vector2 pos, Vector2 dir, Transform by)
+        {
+            if (!InFlight.TryGetValue(throwId, out var c) || c == null || c.landed) return;
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
+            c.owner = by;
+            c.deflected = true;
+            c.start = pos;
+            c.transform.position = pos;
+            c.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            var rb = c.GetComponent<Rigidbody2D>();
+            rb.position = pos;
+            rb.linearVelocity = dir * c.speed;
+        }
         private bool Authority => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
         public void Launch(uint throwId, int cardValue, Transform shooter, CardSet cards, Vector2 velocity, float range, float dmgPerDollar)
@@ -41,6 +70,7 @@ namespace Overpowered
             start = transform.position;
             sprite.sprite = cards.Get(cardValue);
             GetComponent<Rigidbody2D>().linearVelocity = velocity;
+            speed = velocity.magnitude;
             InFlight[id] = this;
         }
 
@@ -106,7 +136,7 @@ namespace Overpowered
             {
                 var world = CardWorld.Instance;
                 world.Add(value, transform.position, ownerId);
-                if (enemy != null)
+                if (enemy != null && !deflected) // a knocked-back card does not double
                     for (int i = 0; i < extraCardsOnHit; i++)
                         world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter), ownerId);
                 BagThrower.AnnounceLanded(id); // tell everyone else's copy to go away

@@ -109,3 +109,35 @@ MonoBehaviour:
     health: 130
     speed: 5.5
     accent: {r: 0.95, g: 0.89, b: 0.63, a: 1}
+  - id: arda
+    displayName: ARDA
+    tagline: FORE!
+    prefab: {fileID: 3009428502083748436, guid: 11285b16c2f7341a09ddad6c04c057f6, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 2d9471b2a2e854607894276f3dc4cd0a, type: 3}
+    - {fileID: 21300000, guid: 4340126f17e3f48fb80b76bc0b3b1d30, type: 3}
+    run:
+    - {fileID: 21300000, guid: a85fbfe37008a48fda1fd9096b13baf6, type: 3}
+    - {fileID: 21300000, guid: d53568877062440d5a2c737f47af7083, type: 3}
+    - {fileID: 21300000, guid: 229803f49e01b4ddba0d190edce44f48, type: 3}
+    icons:
+    - {fileID: 21300000, guid: d17da6513674a4d99b67db8a05336d4e, type: 3}
+    - {fileID: 21300000, guid: 76fe195fd1705444a92800b9d48deb15, type: 3}
+    - {fileID: 21300000, guid: 18d854c34f8de490eb82a62d9325b841, type: 3}
+    skillNames:
+    - GOLF SWING
+    - SCUBA DIVE
+    - THE DRIVER
+    skillText:
+    - 'FAST SWINGS THAT
+
+      KNOCK SHOTS BACK'
+    - 'UNTOUCHABLE, THEN
+
+      UP AS A SHARK'
+    - 'A HUGE CLUB. HOLD
+
+      CLICK TO SPIN'
+    health: 140
+    speed: 5.5
+    accent: {r: 0.56, g: 0.82, b: 0.96, a: 1}

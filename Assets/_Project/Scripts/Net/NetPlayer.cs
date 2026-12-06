@@ -50,6 +50,13 @@ namespace Overpowered
         public int ColorIndex => colorIndex.Value;
         public Color Color => PlayerColors.Get(colorIndex.Value);
 
+        /// <summary>A player's Health by client id (null if they have no player).</summary>
+        public static Health HealthOf(ulong clientId)
+        {
+            foreach (var p in All) if (p.OwnerClientId == clientId) return p.GetComponent<Health>();
+            return null;
+        }
+
         /// <summary>The color for a player's cards and bags, by client id.</summary>
         public static Color ColorOf(ulong clientId)
         {

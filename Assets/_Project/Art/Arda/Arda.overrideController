@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Arda
+  m_Controller: {fileID: 9100000, guid: 32aa062a7e6387d47a9b450236af79fb, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 4635d09a8c1f4b149a781525b2d4942a, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 3b239ee585a3c429280f910ba0e3ab0d, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: c37ac349836a6ae4592576793a6a8c7f, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 3e80d2d35b0c540d7afdaabf106f2634, type: 2}

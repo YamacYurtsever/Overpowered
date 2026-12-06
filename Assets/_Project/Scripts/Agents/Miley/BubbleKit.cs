@@ -35,6 +35,8 @@ namespace Overpowered
             public Transform view;
             public SpriteRenderer sr, rim;
             public bool gone;
+            public ulong owner;   // who it hurts for: Miley, or whoever knocked it back
+            public Health self;   // the one it never hits
 
             public float Travel(float age) => Mathf.Min(stopDist, speed / decel * (1f - Mathf.Exp(-decel * Mathf.Max(0f, age))));
             public Vector2 PositionAt(float age) => origin + dir * Travel(age);
@@ -125,7 +127,7 @@ namespace Overpowered
         {
             if (bubbles.ContainsKey(id)) return;
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
-            var b = new Bubble { id = id, origin = origin, dir = dir, speed = speed, decel = decel, life = life, born = born };
+            var b = new Bubble { id = id, origin = origin, dir = dir, speed = speed, decel = decel, life = life, born = born, owner = OwnerClientId, self = health };
             b.stopDist = StopDistance(origin, dir, speed / decel);
 
             var go = new GameObject("Bubble", typeof(SpriteRenderer));
@@ -183,7 +185,7 @@ namespace Overpowered
 
                 if (IsServer && !b.gone)
                 {
-                    if (Mountain.Blocks(pos, radius, OwnerClientId)) Pop(b.id, false);
+                    if (Mountain.Blocks(pos, radius, b.owner)) Pop(b.id, false);
                     else HitCheck(b, pos);
                 }
             }
@@ -198,19 +200,55 @@ namespace Overpowered
             foreach (var col in overlaps)
             {
                 var target = col.GetComponentInParent<Health>();
-                if (target == null || target == health || target.IsDead || target.Untargetable) continue;
+                if (target == null || target == b.self || target.IsDead || target.Untargetable) continue;
                 Vector2 away = (Vector2)target.transform.position - pos;
-                target.TakeDamage(damage, away.sqrMagnitude > 0.0001f ? away.normalized : b.dir, OwnerClientId);
-                SlowTarget(target);
+                target.TakeDamage(damage, away.sqrMagnitude > 0.0001f ? away.normalized : b.dir, b.owner);
+                SlowTarget(target, b.owner);
                 Pop(b.id, false);
                 return;
             }
         }
 
-        private void SlowTarget(Health target)
+        private void SlowTarget(Health target) => SlowTarget(target, OwnerClientId);
+
+        private void SlowTarget(Health target, ulong by)
         {
             var status = target.GetComponent<StatusEffects>();
-            if (status != null && !target.IsImmuneTo(OwnerClientId)) status.Slow(slowFactor, slowSeconds);
+            if (status != null && !target.IsImmuneTo(by)) status.Slow(slowFactor, slowSeconds);
+        }
+
+        // ---------- knocked back (Arda's swing) ----------
+
+        /// <summary>Server: every live bubble for which `inArc` is true flies off along `outDir`, now hurting for `by`. Returns how many.</summary>
+        public int DeflectWhere(System.Func<Vector2, float, bool> inArc, System.Func<Vector2, Vector2> outDir, ulong by)
+        {
+            if (!IsServer) return 0;
+            int n = 0;
+            double now = Now;
+            snapshot.Clear();
+            snapshot.AddRange(bubbles.Values);
+            foreach (var b in snapshot)
+            {
+                if (b.gone || b.owner == by) continue;
+                Vector2 pos = b.PositionAt((float)(now - b.born));
+                if (!inArc(pos, radius)) continue;
+                DeflectedRpc(b.id, pos, outDir(pos), now, by);
+                n++;
+            }
+            return n;
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void DeflectedRpc(int id, Vector2 pos, Vector2 dir, double born, ulong by)
+        {
+            if (!bubbles.TryGetValue(id, out var b)) return;
+            b.origin = pos;
+            b.dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
+            b.born = born;
+            b.life = Mathf.Max(1.8f, b.life * 0.6f);
+            b.stopDist = StopDistance(pos, b.dir, b.speed / b.decel);
+            b.owner = by;
+            b.self = NetPlayer.HealthOf(by);
         }
 
         // ---------- popping ----------
