@@ -194,12 +194,12 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents** (primary, secondary, special ideas)
+**More agents** (primary, secondary, special ideas). Memo's weapon is the Qur'an, from the first handwritten notes. His Secondary and Special are partly unclear in those notes.
 
 | Agent | Primary | Secondary | Special |
 |---|---|---|---|
 | Carl Marx | Alternating Sickle (pull) and Hammer (push) | Weapon-dependent tiles: crop field (invisibility), train tracks (fast travel) | Burn his crop fields? |
-| Memo | Essence projectiles (invincibility?) | Invisibility or temporary speed | Mountain AoE: blocks projectiles, duplicates own projectiles, extends range |
+| Memo | Verse ("sure") projectiles. After a target is hit X times it becomes a "believer" and cannot deal damage for X seconds | Invisible for about 2 seconds (maybe speed instead) | Mountain: area damage that is hard to hit, protection, maybe duplicates his projectiles and extends their range, maybe damages or slows enemies around it |
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 
