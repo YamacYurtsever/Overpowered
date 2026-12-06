@@ -109,7 +109,7 @@ namespace Overpowered
             localInFlight = true;
             var bag = Instantiate(thrownBagPrefab, from, Quaternion.identity, SceneContainers.Projectiles);
             bag.Launch(this, money, from, to, throwSpeed, visualScale);
-            SpriteOutline.Add(bag.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
+            SpriteOutline.Add(bag.transform.Find("Visual").GetComponent<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
         }
 
         /// <summary>
