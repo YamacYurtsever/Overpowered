@@ -46,12 +46,15 @@ namespace Overpowered
 
         public void SetColor(Color c) { color = c; Sync(); }
 
+        private void OnEnable() => OutlineSettings.Changed += Sync;
+        private void OnDisable() => OutlineSettings.Changed -= Sync;
+
         private void LateUpdate() { if (follow) Sync(); }
 
         private void Sync()
         {
             if (source == null || copies == null) return;
-            bool visible = source.enabled && source.gameObject.activeInHierarchy && source.sprite != null;
+            bool visible = OutlineSettings.Enabled && source.enabled && source.gameObject.activeInHierarchy && source.sprite != null;
             var tint = new Color(color.r, color.g, color.b, color.a * source.color.a);
             foreach (var c in copies)
             {

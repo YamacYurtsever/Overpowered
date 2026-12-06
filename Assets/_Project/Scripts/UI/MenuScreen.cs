@@ -16,7 +16,8 @@ namespace Overpowered
         private NetBootstrap net;
         private GameObject root;
         private PixelText nameText, addressText, hint, connecting;
-        private RectTransform nameBox, addressBox, hostButton, joinButton;
+        private RectTransform nameBox, addressBox, hostButton, joinButton, outlineToggle;
+        private PixelText outlineText;
         private string nameValue, addressValue = "127.0.0.1";
         private int focus; // 0 name, 1 address
         private static readonly Color Panel = new Color(0.06f, 0.07f, 0.1f, 0.94f);
@@ -48,6 +49,9 @@ namespace Overpowered
             addressBox = Box("AddressBox", rt, new Vector2(0f, -150f), new Vector2(760f, 80f), Field);
             addressText = Text("AddressText", addressBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -13f), Color.white, true);
 
+            outlineText = Text("Outlines", rt, "", 4f, PixelText.Anchor.TopRight, new Vector2(200f, -100f), new Color(0.7f, 0.74f, 0.82f));
+            outlineText.GetComponent<RectTransform>().sizeDelta = new Vector2(360f, 44f);
+            outlineToggle = outlineText.GetComponent<RectTransform>();
             hostButton = Button("Host", rt, "HOST", new Vector2(-195f, -270f));
             joinButton = Button("Join", rt, "JOIN", new Vector2(195f, -270f));
 
@@ -83,6 +87,7 @@ namespace Overpowered
             bool caret = Mathf.Repeat(Time.unscaledTime, 1f) < 0.55f;
             nameText.Text = nameValue + (focus == 0 && caret ? "_" : "");
             addressText.Text = addressValue + (focus == 1 && caret ? "_" : "");
+            outlineText.Text = "COLOR OUTLINES: " + (OutlineSettings.Enabled ? "ON" : "OFF");
             nameBox.GetComponent<Image>().color = focus == 0 ? new Color(0.2f, 0.23f, 0.31f) : Field;
             addressBox.GetComponent<Image>().color = focus == 1 ? new Color(0.2f, 0.23f, 0.31f) : Field;
 
@@ -91,6 +96,7 @@ namespace Overpowered
             Vector2 p = mouse.position.ReadValue();
             if (Hit(nameBox, p)) focus = 0;
             else if (Hit(addressBox, p)) focus = 1;
+            else if (Hit(outlineToggle, p)) OutlineSettings.Toggle();
             else if (Hit(hostButton, p)) { NetBootstrap.SaveName(nameValue); net.StartHost(); }
             else if (Hit(joinButton, p)) { NetBootstrap.SaveName(nameValue); net.StartClient(addressValue.Trim()); }
         }

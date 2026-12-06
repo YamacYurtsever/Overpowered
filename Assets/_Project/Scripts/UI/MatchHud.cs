@@ -62,6 +62,8 @@ namespace Overpowered
                 return;
             }
 
+            if (Keyboard.current != null && Keyboard.current.oKey.wasPressedThisFrame) OutlineSettings.Toggle();
+
             var local = NetPlayer.Local;
             bool amDead = local != null && local.GetComponent<Health>().IsDead;
             bool host = nm.IsServer;
