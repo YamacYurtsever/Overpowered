@@ -44,7 +44,7 @@ namespace Overpowered
 
         private void Update()
         {
-            if (IsOwner && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && CanTry())
+            if (IsOwner && !MatchManager.Locked && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame && CanTry())
             {
                 readyAt = Time.time + cooldown; // the owner's skill bar starts at once; the server decides for real
                 RecallRpc();
@@ -61,7 +61,7 @@ namespace Overpowered
         [Rpc(SendTo.Server)]
         private void RecallRpc()
         {
-            if (health.IsDead || Time.time < serverReadyAt - 0.08f) return;
+            if (health.IsDead || MatchManager.Locked || Time.time < serverReadyAt - 0.08f) return;
             if (status != null && status.IsStunned) return;
             if (!Bag.HasBag || GroundCard.All.Count == 0) return;
 

@@ -76,7 +76,7 @@ namespace Overpowered
         {
             if (IsServer && !Bag.HasBag && !inFlight && Time.time >= returnAt) ReturnBag();
 
-            if (IsOwner && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
+            if (IsOwner && !MatchManager.Locked && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame
                 && Bag.HasBag && !localInFlight && Bag.Money > 0 && (status == null || !status.IsStunned)
                 && Camera.main != null && Mouse.current != null)
             {
@@ -88,7 +88,7 @@ namespace Overpowered
         [Rpc(SendTo.Server)]
         private void ThrowRpc(Vector2 mouse, Vector2 from)
         {
-            if (health.IsDead || !Bag.HasBag || inFlight || Bag.Money <= 0) return;
+            if (health.IsDead || MatchManager.Locked || !Bag.HasBag || inFlight || Bag.Money <= 0) return;
             if (status != null && status.IsStunned) return;
 
             from = Vector2.ClampMagnitude(from - (Vector2)transform.position, 2f) + (Vector2)transform.position;
@@ -169,7 +169,7 @@ namespace Overpowered
                 Vector2 away = (Vector2)target.transform.position - position;
                 float dist = away.magnitude;
                 float falloff = Mathf.Lerp(1f, edgeDamage, Mathf.Clamp01(dist / radius));
-                target.TakeDamage(damage * falloff, dist > 0.01f ? away / dist : Vector2.up);
+                target.TakeDamage(damage * falloff, dist > 0.01f ? away / dist : Vector2.up, OwnerClientId);
             }
 
             ExplodedRpc(position, money);

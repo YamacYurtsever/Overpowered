@@ -21,7 +21,11 @@ namespace Overpowered
 
         private void OnDied()
         {
-            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer) StartCoroutine(Respawn());
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            // In a real match players stay dead; only the lobby (practice) and dummies respawn
+            bool isPlayer = GetComponent<NetPlayer>() != null;
+            if (isPlayer && MatchManager.Instance != null && MatchManager.Instance.State != MatchState.Lobby) return;
+            StartCoroutine(Respawn());
         }
 
         private IEnumerator Respawn()

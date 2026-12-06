@@ -86,7 +86,7 @@ namespace Overpowered
             if (health == null || health.IsDead || !alreadyHit.Add(health)) return;
 
             Vector2 dir = ((Vector2)health.transform.position - (Vector2)transform.position).normalized;
-            health.TakeDamage(Value * recall.DamagePerDollar, dir);
+            health.TakeDamage(Value * recall.DamagePerDollar, dir, recall.OwnerClientId);
             var status = health.GetComponent<StatusEffects>();
             if (status != null) status.Stun(recall.StunDuration);
         }

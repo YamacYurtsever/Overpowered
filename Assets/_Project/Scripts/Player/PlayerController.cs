@@ -27,7 +27,7 @@ namespace Overpowered
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb == null || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
+            if (kb == null || MatchManager.Locked || (status != null && status.IsStunned)) { MoveInput = Vector2.zero; return; }
 
             float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
             float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);

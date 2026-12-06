@@ -38,6 +38,7 @@ namespace Overpowered
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
             sb.Append($" || groundCards={GroundCard.All.Count}");
+            if (MatchManager.Instance != null) sb.Append($" || match={MatchManager.Instance.State} alive={MatchManager.Instance.Alive} winner={MatchManager.Instance.Winner}");
             Debug.Log(sb.ToString());
         }
 

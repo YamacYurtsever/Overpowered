@@ -62,6 +62,12 @@ namespace Overpowered
             cards.Add(new GroundCardData { id = ++nextId, value = value, position = position });
         }
 
+        /// <summary>Server: clears the floor (new match).</summary>
+        public void Clear()
+        {
+            if (IsServer) cards.Clear();
+        }
+
         /// <summary>Server: a card was picked up.</summary>
         public void Remove(uint id)
         {

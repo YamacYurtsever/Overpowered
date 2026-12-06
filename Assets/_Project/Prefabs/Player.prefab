@@ -22,7 +22,6 @@ GameObject:
   - component: {fileID: 1576323692729098585}
   - component: {fileID: 3545879884197533058}
   - component: {fileID: 5721668416976925696}
-  - component: {fileID: 5904740868789980388}
   - component: {fileID: 3889871876549890940}
   - component: {fileID: 3291834636180287799}
   - component: {fileID: 2254531924565929636}
@@ -307,19 +306,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.StunVisual
   target: {fileID: 7860673177526497006}
   stunColor: {r: 1, g: 0.95, b: 0.3, a: 1}
---- !u!114 &5904740868789980388
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222145467211472588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3b5236c9acadd4799a5b5d3d3d75008f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.DebugHud
-  pixelFont: {fileID: 2800000, guid: c3dc851ed440247d19b79c99e9e07131, type: 3}
 --- !u!114 &3889871876549890940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -418,7 +404,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3308473750
+  GlobalObjectIdHash: 1194800658
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -497,7 +483,6 @@ MonoBehaviour:
   - {fileID: 7820867536661070550}
   - {fileID: 9186845694480501041}
   - {fileID: 6871126173999372581}
-  - {fileID: 5904740868789980388}
   animator: {fileID: 1951525325593547129}
 --- !u!1 &5550186302619845094
 GameObject:

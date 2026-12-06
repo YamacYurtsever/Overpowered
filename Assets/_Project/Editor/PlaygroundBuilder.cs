@@ -80,6 +80,11 @@ namespace Overpowered.EditorTools
             nm.NetworkConfig = new Unity.Netcode.NetworkConfig { NetworkTransport = utp, PlayerPrefab = player };
             nmGo.AddComponent<NetBootstrap>();
 
+            // The match loop (server-run)
+            var matchGo = new GameObject("Match Manager");
+            matchGo.AddComponent<Unity.Netcode.NetworkObject>();
+            matchGo.AddComponent<MatchManager>();
+
             // The cards on the floor (server-owned list, drawn by everyone)
             var worldGo = new GameObject("Card World");
             worldGo.AddComponent<Unity.Netcode.NetworkObject>();
@@ -95,6 +100,8 @@ namespace Overpowered.EditorTools
             scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
+            var matchHud = hud.AddComponent<MatchHud>();
+            Set(matchHud, "pixelFont", pixelFont);
             var bar = hud.AddComponent<SkillBar>();
             var barSo = new SerializedObject(bar);
             barSo.FindProperty("whitePixel").objectReferenceValue = pixel;
@@ -391,8 +398,6 @@ namespace Overpowered.EditorTools
             root.AddComponent<BagThreshold>();
             var stun = root.AddComponent<StunVisual>();
             Set(stun, "target", bodySr);
-            var debugHud = root.AddComponent<DebugHud>();
-            Set(debugHud, "pixelFont", pixelFont);
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<ShakeOnHit>();
 
@@ -428,7 +433,7 @@ namespace Overpowered.EditorTools
             nt.SyncPositionZ = false;
             nt.Interpolate = true;
             var net = root.AddComponent<NetPlayer>();
-            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial, debugHud);
+            SetArray(net, "ownerOnly", pc, thrower, recall, bagSpecial);
             Set(net, "animator", anim);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Player.prefab");

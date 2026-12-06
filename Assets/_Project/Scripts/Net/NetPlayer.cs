@@ -10,6 +10,7 @@ namespace Overpowered
     public class NetPlayer : NetworkBehaviour
     {
         public static NetPlayer Local { get; private set; }
+        public static readonly System.Collections.Generic.List<NetPlayer> All = new System.Collections.Generic.List<NetPlayer>();
 
         [Tooltip("Components that read local input or only make sense for the owner. Disabled on remote copies.")]
         [SerializeField] private Behaviour[] ownerOnly;
@@ -44,6 +45,8 @@ namespace Overpowered
 
         public override void OnNetworkSpawn()
         {
+            All.Add(this);
+            if (IsServer) GetComponent<Health>().Died += OnDied;
             var rb = GetComponent<Rigidbody2D>();
             playerAim = GetComponent<PlayerAim>();
             playerAim.Remote = !IsOwner;
@@ -64,8 +67,12 @@ namespace Overpowered
             lastPos = transform.position;
         }
 
+        private void OnDied() => MatchManager.Instance?.PlayerDied(this);
+
         public override void OnNetworkDespawn()
         {
+            All.Remove(this);
+            if (IsServer) GetComponent<Health>().Died -= OnDied;
             if (Local == this) Local = null;
         }
 

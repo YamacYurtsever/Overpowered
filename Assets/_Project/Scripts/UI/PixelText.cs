@@ -10,7 +10,7 @@ namespace Overpowered
     [RequireComponent(typeof(CanvasRenderer))]
     public class PixelText : MaskableGraphic
     {
-        public enum Anchor { TopLeft, TopCenter, MiddleCenter }
+        public enum Anchor { TopLeft, TopCenter, MiddleCenter, TopRight }
 
         [SerializeField] private Texture2D atlas;
         [SerializeField, TextArea] private string text = "";
@@ -56,7 +56,7 @@ namespace Overpowered
                 {
                     string line = lines[li];
                     float width = line.Length * CellW * pixelSize - pixelSize;
-                    float x = anchor == Anchor.TopLeft ? r.xMin : r.center.x - width * 0.5f;
+                    float x = anchor == Anchor.TopLeft ? r.xMin : anchor == Anchor.TopRight ? r.xMax - width : r.center.x - width * 0.5f;
                     float yTop = top - li * lineH;
 
                     foreach (char raw in line)

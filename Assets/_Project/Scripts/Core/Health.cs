@@ -16,6 +16,10 @@ namespace Overpowered
         private readonly NetworkVariable<float> current = new NetworkVariable<float>(100f);
         private readonly NetworkVariable<bool> dead = new NetworkVariable<bool>(false);
 
+        public const ulong NoAttacker = ulong.MaxValue;
+        /// <summary>Server: client id of whoever last hurt this (for the kill feed).</summary>
+        public ulong LastAttacker { get; private set; } = NoAttacker;
+
         public float Max => maxHealth;
         public float Current => IsSpawned ? current.Value : maxHealth;
         public bool IsDead => IsSpawned && dead.Value;
@@ -50,9 +54,10 @@ namespace Overpowered
         }
 
         /// <summary>Server only: clients that call this are ignored.</summary>
-        public void TakeDamage(float damage, Vector2 hitDirection)
+        public void TakeDamage(float damage, Vector2 hitDirection, ulong attacker = NoAttacker)
         {
             if (!IsServer || !IsSpawned || dead.Value || damage <= 0f) return;
+            if (attacker != NoAttacker) LastAttacker = attacker;
             current.Value = Mathf.Max(0f, current.Value - damage);
             DamagedRpc(damage, hitDirection);
             if (current.Value <= 0f) dead.Value = true;
@@ -68,6 +73,7 @@ namespace Overpowered
         public void ResetHealth()
         {
             if (!IsServer) return;
+            LastAttacker = NoAttacker;
             current.Value = maxHealth;
             dead.Value = false;
         }

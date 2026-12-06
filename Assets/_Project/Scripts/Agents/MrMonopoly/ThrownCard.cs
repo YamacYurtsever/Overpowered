@@ -65,13 +65,19 @@ namespace Overpowered
             {
                 if (!Authority || health.IsDead) return; // only the server resolves hits
                 Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
-                health.TakeDamage(value * damagePerDollar, dir);
+                health.TakeDamage(value * damagePerDollar, dir, AttackerId());
                 Land(other.transform);
             }
             else if (!other.isTrigger)
             {
                 Land(null); // wall
             }
+        }
+
+        private ulong AttackerId()
+        {
+            var no = owner != null ? owner.GetComponent<NetworkObject>() : null;
+            return no != null ? no.OwnerClientId : Health.NoAttacker;
         }
 
         private void Land(Transform enemy)

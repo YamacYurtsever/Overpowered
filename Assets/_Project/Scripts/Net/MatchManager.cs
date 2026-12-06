@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Overpowered
+{
+    public enum MatchState : byte { Lobby, Countdown, Playing, Ended }
+
+    /// <summary>
+    /// The match loop, run by the server: Lobby, countdown, fight, winner, and back again.
+    /// Last player alive wins. A match needs 2+ players to end; with one player it is just practice.
+    /// In the lobby you can fight and respawn freely.
+    /// </summary>
+    public class MatchManager : NetworkBehaviour
+    {
+        public static MatchManager Instance { get; private set; }
+
+        [SerializeField] private float countdownSeconds = 3f;
+
+        private readonly NetworkVariable<byte> state = new NetworkVariable<byte>((byte)MatchState.Lobby);
+        private readonly NetworkVariable<double> stateEndsAt = new NetworkVariable<double>(0);
+        private readonly NetworkVariable<int> alive = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<ulong> winner = new NetworkVariable<ulong>(Health.NoAttacker);
+
+        private readonly HashSet<NetPlayer> roundPlayers = new HashSet<NetPlayer>();
+        private int startedCount;
+
+        public MatchState State => (MatchState)state.Value;
+        public int Alive => alive.Value;
+        public int PlayerCount => NetPlayer.All.Count;
+        public ulong Winner => winner.Value;
+        public float CountdownLeft => Mathf.Max(0f, (float)(stateEndsAt.Value - NetworkManager.ServerTime.Time));
+
+        /// <summary>Raised on every machine when a player is eliminated: victim id, attacker id (or none).</summary>
+        public static event Action<ulong, ulong> Eliminated;
+
+        /// <summary>True while players must not act: during the countdown and after the match ends.</summary>
+        public static bool Locked =>
+            Instance != null && Instance.IsSpawned && (Instance.State == MatchState.Countdown || Instance.State == MatchState.Ended);
+
+        public static string NameOf(ulong clientId) => "PLAYER " + (clientId + 1);
+
+        private void Awake() => Instance = this;
+
+        /// <summary>Server: start (or restart) a match.</summary>
+        public void StartMatch()
+        {
+            if (!IsServer || (State != MatchState.Lobby && State != MatchState.Ended)) return;
+
+            if (CardWorld.Instance != null) CardWorld.Instance.Clear();
+            foreach (var p in NetPlayer.All)
+            {
+                p.GetComponent<Health>().ResetHealth();
+                p.GetComponent<Bag>().ResetToStart();
+                p.RespawnAtSpawnPoint();
+            }
+            winner.Value = Health.NoAttacker;
+            stateEndsAt.Value = NetworkManager.ServerTime.Time + countdownSeconds;
+            state.Value = (byte)MatchState.Countdown;
+        }
+
+        /// <summary>Server: a player died (called by NetPlayer).</summary>
+        public void PlayerDied(NetPlayer victim)
+        {
+            if (!IsServer) return;
+            ulong by = victim.GetComponent<Health>().LastAttacker;
+            EliminatedRpc(victim.OwnerClientId, by == victim.OwnerClientId ? Health.NoAttacker : by);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void EliminatedRpc(ulong victim, ulong attacker) => Eliminated?.Invoke(victim, attacker);
+
+        private void Update()
+        {
+            if (!IsServer) return;
+
+            int count = 0;
+            NetPlayer last = null;
+            foreach (var p in NetPlayer.All)
+                if (!p.GetComponent<Health>().IsDead) { count++; last = p; }
+            if (alive.Value != count) alive.Value = count;
+
+            if (State == MatchState.Countdown && NetworkManager.ServerTime.Time >= stateEndsAt.Value)
+            {
+                roundPlayers.Clear();
+                foreach (var p in NetPlayer.All) roundPlayers.Add(p);
+                startedCount = roundPlayers.Count;
+                state.Value = (byte)MatchState.Playing;
+            }
+            else if (State == MatchState.Playing)
+            {
+                // Someone who joined mid-match watches from the sidelines
+                foreach (var p in NetPlayer.All)
+                    if (roundPlayers.Add(p)) p.GetComponent<Health>().TakeDamage(1e9f, Vector2.zero);
+
+                if (startedCount >= 2 && count <= 1)
+                {
+                    winner.Value = last != null ? last.OwnerClientId : Health.NoAttacker;
+                    state.Value = (byte)MatchState.Ended;
+                }
+            }
+        }
+    }
+}
