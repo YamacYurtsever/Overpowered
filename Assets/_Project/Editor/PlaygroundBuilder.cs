@@ -12,6 +12,7 @@ namespace Overpowered.EditorTools
         private const string Art = "Assets/_Project/Art/Mr. Monopoly/";
         private const string Prefabs = "Assets/_Project/Prefabs/";
         private const string ScenePath = "Assets/_Project/Scenes/Playground.unity";
+        private const float PlayerMaxHealth = 150f; // dummies keep the default 100
         private static Texture2D pixelFont;
         private const string PixelPath = "Assets/_Project/Art/Pixel.png";
 
@@ -400,7 +401,8 @@ namespace Overpowered.EditorTools
             weaponSr.sprite = weaponSprite;
             weaponSr.sortingOrder = 11;
 
-            root.AddComponent<Health>();
+            var health = root.AddComponent<Health>();
+            SetFloat(health, "maxHealth", PlayerMaxHealth);
             var pc = root.AddComponent<PlayerController>();
             var aim = root.AddComponent<PlayerAim>();
             root.AddComponent<Bag>();

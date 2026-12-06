@@ -220,6 +220,7 @@ The second agent, so matches can have different characters fighting each other. 
 
 ### Lobby and ownership rules (after M4)
 - A match needs 2 players to start. Hosting alone and not pressing Enter is solo practice (combat, dummies, respawn all work in the lobby). Names are unique (a number is added to a duplicate). Someone joining mid-round spectates ("you join the next round") and is included when the host restarts.
+- Players have 150 health (dummies 100). Tune `PlayerMaxHealth` in the scene builder.
 - Cards belong to the player who threw them (the duplicate from a hit too). Only the owner can pick a card up or recall it. A dead or departed player's cards are removed 3 seconds later.
 - The host decides whether outlines show, for everyone (the menu switch and the O key set it; clients cannot change it during a game).
 - Each player has a color (8 in the palette, lowest free one assigned by the server). It shows as an outline around the character, bag, thrown bag, dropped bag and their cards, and colors their name in the kill feed and winner text.
