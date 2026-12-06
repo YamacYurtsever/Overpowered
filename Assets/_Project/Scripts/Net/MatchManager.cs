@@ -24,6 +24,19 @@ namespace Overpowered
         private readonly NetworkVariable<int> alive = new NetworkVariable<int>(0);
         private readonly NetworkVariable<ulong> winner = new NetworkVariable<ulong>(Health.NoAttacker);
 
+        // The host decides whether the color outlines show, for everyone
+        private readonly NetworkVariable<bool> outlines = new NetworkVariable<bool>(true);
+        public bool OutlinesOn => outlines.Value;
+
+        public void SetOutlines(bool on) { if (IsServer) outlines.Value = on; }
+
+        public override void OnNetworkSpawn()
+        {
+            outlines.OnValueChanged += (a, b) => OutlineSettings.Notify();
+            if (IsServer) outlines.Value = OutlineSettings.LocalPreference;
+            OutlineSettings.Notify();
+        }
+
         private readonly HashSet<NetPlayer> roundPlayers = new HashSet<NetPlayer>();
         private int startedCount;
 

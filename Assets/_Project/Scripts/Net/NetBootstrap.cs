@@ -83,7 +83,7 @@ namespace Overpowered
                 sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");
-            sb.Append($" || groundCards={GroundCard.All.Count}");
+            sb.Append($" || groundCards={GroundCard.All.Count} outlines={OutlineSettings.Enabled}");
             if (MatchManager.Instance != null) sb.Append($" || match={MatchManager.Instance.State} alive={MatchManager.Instance.Alive} winner={MatchManager.Instance.Winner}");
             Debug.Log(sb.ToString());
         }
