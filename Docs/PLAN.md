@@ -147,6 +147,20 @@ Spawn points, win and lose detection, restart, a simple arena with walls, and th
 ### M5: Playtest and tune
 Damage constant, slowdown curve, ranges, cooldowns, juice.
 - **Done when:** the kit feels good with real players.
+- **Order:** rebuild the player so every machine runs the same version, play real matches (two windows, or a friend with port 7777 forwarded), then tune what they show.
+- **Playtest checklist**
+  - **Throw lag:** a client sees its own card only after the round trip. If it feels bad, add local prediction for the owner's throw.
+  - **Speed trick:** throwing the bag ahead of you is faster than walking. If too strong, add a short slow after picking the bag back up, or a longer return timer.
+  - **Snowballing:** whether doubling plus uncapped money lets one player run away with the match.
+  - **Recall and Special:** damage, stun and blast radius feel fair.
+  - **Readability:** the color outlines in a busy fight with many cards on the floor, and draw cost of a very large pile.
+- **Tuning knobs that already exist:** `BagScaling` (slowdown and size), damage per dollar, cooldowns, `BagRecall` and `BagSpecial` settings.
+
+### After M5 (backlog)
+- **Sound effects.** There are none yet (throws, hits, recall, explosion, pickups, UI, win and elimination).
+- **More agents.** The plan is scoped to Mr. Monopoly only. The others are listed under future agents below.
+- **Internet play without port forwarding.** Needs Unity Relay, which needs a linked Unity Cloud project.
+- Not planned for now: protection against cheating (each player controls their own movement).
 
 ---
 
