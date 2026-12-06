@@ -38,7 +38,7 @@ namespace Overpowered
 
         private View[] views;
 
-        private static readonly Color ReadyFrame = new Color(0.95f, 0.85f, 0.35f);
+        private static readonly Color ReadyFrame = new Color(0.74f, 0.76f, 0.80f);
         private static readonly Color CoolingFrame = new Color(0.30f, 0.30f, 0.36f);
 
         /// <summary>Points the slots at a player's skills (called when the local player spawns).</summary>
