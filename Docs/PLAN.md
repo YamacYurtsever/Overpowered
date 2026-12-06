@@ -277,10 +277,12 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - *Explosion instead of workers (decided):* the first idea was that tracks turn into workers (timed, killable, gone when Marx dies). Exploding tracks replaced it: one readable moment where everything he built goes off, and no worker AI to build. Starting guess: about 35 damage within 1 tile of a track.
 - *Memo's mountain and Marx's tiles (decided):* when a mountain lands it crushes every field and track under it, so it is a counter to Marx. A crushed track splits into two lines, and a cart reaching the gap stops there. Tiles cannot be placed on a standing mountain. Carts stop at a mountain like at any gap.
 - *Bushes (decided):* touching field tiles form one bush: everyone anywhere in a connected field sees each other.
-- *Proposal, tracks and carts (not agreed yet):*
-  - Tiles snap to a grid of 1 by 1 cells. Holding Secondary lays the current tile under him on each new cell he walks onto; a new tile replaces whatever was in that cell.
-  - A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction, a crossing or an end. The ends of a line are **stations**, drawn with a cart.
-  - Stepping onto a station boards the cart, for anyone. It carries the rider along the line to the far station; at a junction it turns toward the rider's cursor. A hit knocks the rider off. Riders cannot use abilities. After getting off you must step off the station before you can board again. A closed loop has no stations, so nobody can ride it.
+- *Tracks and carts (decided):*
+  - Tiles snap to a grid of 1 by 1 cells. Holding Secondary lays the current tile on each new cell he walks onto. A cell that already has a tile is skipped: tiles never replace each other.
+  - A track connects to tracks in the four cells next to it (not diagonally) and draws itself as a straight, a corner, a junction or an end. **No loops:** a track tile that would close a loop is not placed, so every line has ends.
+  - There are no waiting carts. **Touching a track starts a ride**: a cart appears under you and carries you along the line to its end, in the direction you were looking. At a junction it turns toward your cursor. Anyone can ride, enemies included.
+  - A hit knocks the rider off. Riders cannot use abilities.
+- *Proposal (not agreed yet):* you board only when you step onto a track from off the tracks. So arriving at an end, being knocked off onto a track, or Marx standing on the track he is laying does not start a new ride: you have to step off the tracks first. A side effect: walking across a line always starts a ride, so a line is something to go around or ride, never to step over.
 - *Still open:* the numbers (momentum per hit, its cap and how fast it fades, pull and push strength, tile size, cart speed, explosion damage and warning time, burn time and damage).
 - *Also in these notes:* an early version of Miley's dash (bubbles that despawn after 3 s, and a spell that travels from the first bubble through all the others, popping them and damaging opponents while she cannot be hurt). Her built dash already does this.
 
