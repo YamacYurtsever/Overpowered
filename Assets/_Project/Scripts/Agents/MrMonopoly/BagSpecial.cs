@@ -102,7 +102,7 @@ namespace Overpowered
 
             int money = Bag.Money;
             float visualScale = aim.WeaponScale;
-            carried = Bag.TakeAll();
+            carried = Bag.KeepBest(Bag.TakeAll(), Bag.StartCount); // the blast uses all the money; only the best cards come back
             inFlight = true;
             ThrownRpc(from, to, money, visualScale);
         }
@@ -211,7 +211,7 @@ namespace Overpowered
             SpriteOutline.Add(dropped.GetComponentInChildren<SpriteRenderer>(), NetPlayer.ColorOf(OwnerClientId), true, 0.018f);
         }
 
-        /// <summary>Server: the bag comes back with exactly the cards it had when it was thrown.</summary>
+        /// <summary>Server: the bag comes back with its best cards (at most as many as it started with).</summary>
         public void ReturnBag()
         {
             if (!IsServer || Bag.HasBag) return;

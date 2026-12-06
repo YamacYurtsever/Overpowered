@@ -98,7 +98,7 @@ Three skills each: Primary (left click), Secondary (right click), Special (space
 - Starts with 10 cards: 2× each of $5, $10, $15, $20, $25. Damage is proportional to a card's value: throw `value × 2`, recall `value × 0.5`.
 - The bag's size grows with its money, uncapped: `scale = 0.4 + 0.0367 × sqrt(money)`.
 - Movement slows with money, uncapped: `speed = baseSpeed / (1 + (money / 500) ^ 1.3)`, with a 3% floor. About 83% at the starting $150, 50% at $500, 29% at $1,000, 14% at $2,000.
-- No cap on the bag or its effects. Tuning lives on `BagScaling` (`slowdownScale`, `slowdownSharpness`, `sizeGrowth`).
+- No cap on the bag or its effects, except that a money bomb sends it back with at most its starting number of cards (see Special). Tuning lives on `BagScaling` (`slowdownScale`, `slowdownSharpness`, `sizeGrowth`).
 
 **Primary: throw cards**
 - Throws the next card from the bag, which is a queue: it starts ascending ($5, $5, $10, ...), thrown cards leave from the front, picked-up cards join the back.
@@ -111,7 +111,7 @@ Three skills each: Primary (left click), Secondary (right click), Special (space
 **Special: money bomb**
 - Lobs the whole bag at the cursor (range 1.5 to 9). It flies over everything and explodes where it lands. It always lands on the nearest walkable spot, so it can be picked up again.
 - Blast radius `0.12 × sqrt(money)`, damage `5 × sqrt(money)` falling to 50% at the edge. The owner is not hurt.
-- He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with exactly the cards it held. That bagless time is the Special's cooldown.
+- He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
 - At $500 or more the bag glows gold, with a small screen shake as it crosses the threshold.
 
 ### Miley (health 120, speed 5.5)

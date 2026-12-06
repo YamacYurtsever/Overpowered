@@ -38,6 +38,8 @@ namespace Overpowered
         public int Money => info.Value.money;
         /// <summary>Value of the card the next throw will use, or 0 when the bag is empty.</summary>
         public int NextValue => info.Value.next;
+        /// <summary>How many cards the bag starts with. Also the most it keeps after a Special.</summary>
+        public int StartCount => startPerValue * CardValues.All.Length;
         public event Action Changed;
 
         private void Awake() => health = GetComponent<Health>();
@@ -86,6 +88,16 @@ namespace Overpowered
             cards.Clear();
             Publish(false);
             return contents;
+        }
+
+        /// <summary>The `keep` most valuable cards, in ascending order like a fresh bag. The rest are spent.</summary>
+        public static int[] KeepBest(int[] contents, int keep)
+        {
+            var sorted = new List<int>(contents);
+            sorted.Sort((a, b) => b.CompareTo(a));
+            if (sorted.Count > keep) sorted.RemoveRange(keep, sorted.Count - keep);
+            sorted.Reverse();
+            return sorted.ToArray();
         }
 
         /// <summary>The bag comes back holding exactly `contents`.</summary>

@@ -35,7 +35,7 @@ namespace Overpowered
                     "[#f2d95a]SECONDARY[/]  RECALL\n" +
                     $"  DAMAGE {recall.DamagePerDollar:0.#} PER $1   STUN {recall.StunDuration:0.#} S   COOLDOWN {recall.CooldownDuration:0.#} S\n" +
                     "[#f2d95a]SPECIAL[/]  MONEY BOMB\n" +
-                    $"  RANGE UP TO {special.MaxRange:0}   BAG BACK AFTER {special.CooldownDuration:0} S\n" +
+                    $"  RANGE UP TO {special.MaxRange:0}   BAG BACK AFTER {special.CooldownDuration:0} S WITH ITS BEST {bag.StartCount} CARDS\n" +
                     $"  WITH YOUR ${money}: RADIUS {special.RadiusFor(money):0.0}  DAMAGE {special.DamageFor(money):0}";
             }
         }
