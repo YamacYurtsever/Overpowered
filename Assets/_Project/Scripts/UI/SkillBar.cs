@@ -28,6 +28,7 @@ namespace Overpowered
         private class View
         {
             public ISkillCooldown source;
+            public ISkillAvailable available;
             public Image frame;
             public Image icon;
             public Image overlay;
@@ -37,6 +38,8 @@ namespace Overpowered
         }
 
         private View[] views;
+        private Health ownerHealth;
+        private StatusEffects ownerStatus;
 
         private static readonly Color ReadyFrame = new Color(0.74f, 0.76f, 0.80f);
         private static readonly Color CoolingFrame = new Color(0.30f, 0.30f, 0.36f);
@@ -45,9 +48,13 @@ namespace Overpowered
         public void Bind(Sprite[] icons, params MonoBehaviour[] sources)
         {
             if (views == null) return;
+            var first = sources.Length > 0 ? sources[0] : null;
+            ownerHealth = first != null ? first.GetComponent<Health>() : null;
+            ownerStatus = first != null ? first.GetComponent<StatusEffects>() : null;
             for (int i = 0; i < views.Length; i++)
             {
                 views[i].source = i < sources.Length ? sources[i] as ISkillCooldown : null;
+                views[i].available = i < sources.Length ? sources[i] as ISkillAvailable : null;
                 if (icons != null && i < icons.Length && icons[i] != null) views[i].icon.sprite = icons[i];
                 views[i].icon.color = views[i].source != null ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             }
@@ -119,6 +126,8 @@ namespace Overpowered
         private void Update()
         {
             if (views == null) return;
+            // Nothing can be used while dead or stunned
+            bool canAct = (ownerHealth == null || !ownerHealth.IsDead) && (ownerStatus == null || !ownerStatus.IsStunned);
             foreach (var v in views)
             {
                 if (v.source == null) continue;
@@ -126,16 +135,19 @@ namespace Overpowered
                 float remaining = v.source.CooldownRemaining;
                 float duration = Mathf.Max(0.0001f, v.source.CooldownDuration);
                 bool cooling = remaining > 0.001f;
+                bool blocked = !canAct || (v.available != null && !v.available.Available); // e.g. no cards to recall
+                bool dark = cooling || blocked;
 
-                v.overlay.fillAmount = cooling ? Mathf.Clamp01(remaining / duration) : 0f;
+                // Unusable reads like a full cooldown with no timer
+                v.overlay.fillAmount = cooling ? Mathf.Clamp01(remaining / duration) : blocked ? 1f : 0f;
                 v.time.Text = remaining >= 0.1f ? (remaining >= 10f ? remaining.ToString("0") : remaining.ToString("0.0")) : "";
-                v.icon.color = cooling ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
+                v.icon.color = dark ? new Color(1f, 1f, 1f, 0.6f) : Color.white;
 
-                if (v.wasCooling && !cooling) v.pulse = 1f; // flash when the skill comes back
-                v.wasCooling = cooling;
+                if (v.wasCooling && !dark) v.pulse = 1f; // flash when the skill comes back
+                v.wasCooling = dark;
                 v.pulse = Mathf.MoveTowards(v.pulse, 0f, Time.deltaTime * 4f);
 
-                Color baseFrame = cooling ? CoolingFrame : ReadyFrame;
+                Color baseFrame = dark ? CoolingFrame : ReadyFrame;
                 v.frame.color = Color.Lerp(baseFrame, Color.white, v.pulse);
             }
         }

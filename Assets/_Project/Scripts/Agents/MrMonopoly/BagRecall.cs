@@ -9,8 +9,15 @@ namespace Overpowered
     /// damaging and stunning each enemy it passes through. (The walk-over pickup lives on GroundCard.)
     /// </summary>
     [RequireComponent(typeof(Bag))]
-    public class BagRecall : NetworkBehaviour, ISkillCooldown
+    public class BagRecall : NetworkBehaviour, ISkillCooldown, ISkillAvailable
     {
+        // A card that lands just after a recall started (one that was still in the air) joins it
+        private static readonly System.Collections.Generic.Dictionary<ulong, (BagRecall recall, float at)> recent =
+            new System.Collections.Generic.Dictionary<ulong, (BagRecall, float)>();
+
+        public static BagRecall RecentFor(ulong owner) =>
+            recent.TryGetValue(owner, out var r) && r.recall != null && Time.time - r.at < 0.6f ? r.recall : null;
+
         [SerializeField] private float cooldown = 3f;
         [SerializeField] private float damagePerDollar = 0.5f;
         [SerializeField] private float stunDuration = 1f;
@@ -34,6 +41,8 @@ namespace Overpowered
         public bool OwnerDead => health != null && health.IsDead;
         public float CooldownDuration => cooldown;
         public float CooldownRemaining => Mathf.Max(0f, readyAt - Time.time);
+        public bool Available => Bag.HasBag && HasCardsOut;
+        private bool HasCardsOut => GroundCard.CountOwnedBy(OwnerClientId) > 0 || ThrownCard.CountOwnedBy(OwnerClientId) > 0;
 
         private void Awake()
         {
@@ -55,7 +64,7 @@ namespace Overpowered
         {
             if (Time.time < readyAt) return false;
             if (status != null && status.IsStunned) return false;
-            return Bag.HasBag && GroundCard.CountOwnedBy(OwnerClientId) > 0;
+            return Bag.HasBag && HasCardsOut;
         }
 
         [Rpc(SendTo.Server)]
@@ -63,9 +72,10 @@ namespace Overpowered
         {
             if (health.IsDead || MatchManager.Locked || Time.time < serverReadyAt - 0.08f) return;
             if (status != null && status.IsStunned) return;
-            if (!Bag.HasBag || GroundCard.CountOwnedBy(OwnerClientId) == 0) return;
+            if (!Bag.HasBag || !HasCardsOut) return;
 
             serverReadyAt = Time.time + cooldown;
+            ThrownCard.LandAllOwnedBy(OwnerClientId); // cards still in the air drop and come back too
             StartedRpc();
         }
 
@@ -73,6 +83,7 @@ namespace Overpowered
         [Rpc(SendTo.Everyone)]
         private void StartedRpc()
         {
+            recent[OwnerClientId] = (this, Time.time);
             foreach (var card in GroundCard.All.ToArray())
                 if (card.OwnerId == OwnerClientId) card.BeginRecall(this); // your own cards only
             AudioManager.Play("recall", transform.position, 0.9f);

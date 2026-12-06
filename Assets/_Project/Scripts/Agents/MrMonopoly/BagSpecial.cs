@@ -11,7 +11,7 @@ namespace Overpowered
     /// The bagless time is the Special's cooldown, so it cannot be chained.
     /// </summary>
     [RequireComponent(typeof(Bag), typeof(PlayerAim))]
-    public class BagSpecial : NetworkBehaviour, ISkillCooldown
+    public class BagSpecial : NetworkBehaviour, ISkillCooldown, ISkillAvailable
     {
         [Header("Throw")]
         [SerializeField] private float minRange = 1.5f;
@@ -73,6 +73,8 @@ namespace Overpowered
         {
             if (aim.WeaponRenderer != null && !health.IsDead) aim.WeaponRenderer.enabled = Bag.HasBag;
         }
+
+        public bool Available => Bag.HasBag && !localInFlight && Bag.Money > 0;
 
         private void Update()
         {

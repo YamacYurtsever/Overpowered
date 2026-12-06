@@ -50,6 +50,8 @@ namespace Overpowered
             availableAt = Time.time + pickupDelay;
             baseScale = transform.localScale;
             popTimer = pop ? 0.15f : 0f;
+            var joining = BagRecall.RecentFor(owner); // it was in the air when the recall started
+            if (joining != null) BeginRecall(joining);
         }
 
         /// <summary>Sends this card flying back to the owner's bag. It hurts and stuns enemies on the way (server decides).</summary>

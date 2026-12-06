@@ -53,6 +53,21 @@ namespace Overpowered
 
         private void OnDestroy() => InFlight.Remove(id);
 
+        /// <summary>This player's cards still in the air (on this machine).</summary>
+        public static int CountOwnedBy(ulong owner)
+        {
+            int n = 0;
+            foreach (var c in InFlight.Values) if (c != null && !c.landed && c.ownerId == owner) n++;
+            return n;
+        }
+
+        /// <summary>Server: every card of this player still in the air drops where it is (so a recall can take it).</summary>
+        public static void LandAllOwnedBy(ulong owner)
+        {
+            foreach (var c in new List<ThrownCard>(InFlight.Values))
+                if (c != null && !c.landed && c.ownerId == owner) c.Land(null);
+        }
+
         private void Update()
         {
             if (landed || Vector2.Distance(start, transform.position) < maxRange) return;

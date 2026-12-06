@@ -7,3 +7,13 @@ namespace Overpowered
         float CooldownRemaining { get; }
     }
 }
+
+namespace Overpowered
+{
+    /// <summary>A skill that can be unusable for a reason other than its cooldown (no cards on the ground, no bubbles...).
+    /// The skill bar shows it dark while it is not available.</summary>
+    public interface ISkillAvailable
+    {
+        bool Available { get; }
+    }
+}

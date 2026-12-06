@@ -9,7 +9,7 @@ namespace Overpowered
     /// The owner asks, the server checks (cooldown, stun, bag) and takes the card, then tells everyone to draw the throw.
     /// </summary>
     [RequireComponent(typeof(PlayerAim), typeof(Bag))]
-    public class BagThrower : NetworkBehaviour, ISkillCooldown
+    public class BagThrower : NetworkBehaviour, ISkillCooldown, ISkillAvailable
     {
         [SerializeField] private ThrownCard thrownPrefab;
         [SerializeField] private CardSet cardSet;
@@ -41,6 +41,8 @@ namespace Overpowered
             status = GetComponent<StatusEffects>();
             health = GetComponent<Health>();
         }
+
+        public bool Available => bag.HasBag && bag.Count > 0;
 
         private void Update()
         {
