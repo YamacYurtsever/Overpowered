@@ -1,0 +1,41 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Overpowered
+{
+    /// <summary>Top-down WASD movement. SpeedMultiplier is where the bag slowdown plugs in (M2.2).</summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    public class PlayerController : MonoBehaviour
+    {
+        [SerializeField] private float baseSpeed = 5f;
+        [SerializeField] private float acceleration = 60f;
+        [SerializeField] private Animator animator;
+
+        public float SpeedMultiplier { get; set; } = 1f;
+        public Vector2 MoveInput { get; private set; }
+
+        private Rigidbody2D rb;
+        private static readonly int SpeedParam = Animator.StringToHash("speed");
+
+        private void Awake() => rb = GetComponent<Rigidbody2D>();
+
+        private void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) { MoveInput = Vector2.zero; return; }
+
+            float x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
+            float y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
+            MoveInput = Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+
+            if (animator != null)
+                animator.SetFloat(SpeedParam, MoveInput.sqrMagnitude);
+        }
+
+        private void FixedUpdate()
+        {
+            Vector2 target = MoveInput * (baseSpeed * SpeedMultiplier);
+            rb.linearVelocity = Vector2.MoveTowards(rb.linearVelocity, target, acceleration * Time.fixedDeltaTime);
+        }
+    }
+}
