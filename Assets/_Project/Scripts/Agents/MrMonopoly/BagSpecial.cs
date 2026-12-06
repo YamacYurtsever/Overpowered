@@ -16,6 +16,8 @@ namespace Overpowered
         [SerializeField] private float minRange = 1.5f;
         [SerializeField] private float maxRange = 9f;
         [SerializeField] private float throwSpeed = 14f;
+        [Tooltip("The bag always lands this far clear of walls and the arena edge, so it can be walked over again.")]
+        [SerializeField] private float landingClearance = 0.6f;
 
         [Header("Blast (grows with the square root of the bag's money)")]
         [SerializeField] private float radiusScale = 0.12f;
@@ -75,6 +77,7 @@ namespace Overpowered
             Vector2 mouse = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
             Vector2 to = from + Vector2.ClampMagnitude(mouse - from, maxRange);
             if ((to - from).magnitude < minRange) to = from + aim.AimDirection * minRange;
+            to = FindReachable(to); // it may fly over walls, but it never lands where it cannot be picked up again
 
             int money = Bag.Money;
             float visualScale = aim.WeaponScale;
@@ -85,6 +88,46 @@ namespace Overpowered
             bag.Launch(this, money, from, to, throwSpeed, visualScale);
             inFlight = true;
             return true;
+        }
+
+        /// <summary>
+        /// Moves a landing point to the nearest spot the owner can walk to: inside the arena and not inside a wall.
+        /// The bag still flies over walls, but it lands beside them.
+        /// </summary>
+        public Vector2 FindReachable(Vector2 point)
+        {
+            var arena = Arena.Instance;
+            if (arena != null) point = arena.Clamp(point, landingClearance);
+
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                bool moved = false;
+                foreach (var col in Physics2D.OverlapCircleAll(point, landingClearance))
+                {
+                    if (col.isTrigger || col.attachedRigidbody != null) continue; // only static, solid things (walls)
+                    point = PushOut(point, col.bounds, landingClearance);
+                    moved = true;
+                    break;
+                }
+                if (arena != null) point = arena.Clamp(point, landingClearance);
+                if (!moved) break;
+            }
+            return point;
+        }
+
+        /// <summary>Moves a point out of a box, grown by `radius`, through whichever side is closest.</summary>
+        private static Vector2 PushOut(Vector2 p, Bounds b, float radius)
+        {
+            float toLeft = p.x - (b.min.x - radius);
+            float toRight = (b.max.x + radius) - p.x;
+            float toBottom = p.y - (b.min.y - radius);
+            float toTop = (b.max.y + radius) - p.y;
+            float best = Mathf.Min(Mathf.Min(toLeft, toRight), Mathf.Min(toBottom, toTop));
+
+            if (best == toLeft) return new Vector2(b.min.x - radius - 0.01f, p.y);
+            if (best == toRight) return new Vector2(b.max.x + radius + 0.01f, p.y);
+            if (best == toBottom) return new Vector2(p.x, b.min.y - radius - 0.01f);
+            return new Vector2(p.x, b.max.y + radius + 0.01f);
         }
 
         /// <summary>Called by the thrown bag when it touches the floor.</summary>

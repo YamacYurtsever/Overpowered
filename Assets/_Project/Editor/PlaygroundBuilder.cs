@@ -49,6 +49,7 @@ namespace Overpowered.EditorTools
             var rig = camGo.AddComponent<CameraRig>();
 
             var environment = new GameObject("Environment").transform;
+            environment.gameObject.AddComponent<Arena>(); // walkable area (default matches the border walls)
             var characters = new GameObject("Characters").transform;
             var dummies = new GameObject("Dummies").transform;
             dummies.SetParent(characters);

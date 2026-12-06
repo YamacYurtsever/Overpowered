@@ -247,6 +247,7 @@ MonoBehaviour:
   minRange: 1.5
   maxRange: 9
   throwSpeed: 14
+  landingClearance: 0.6
   radiusScale: 0.12
   damageScale: 5
   edgeDamage: 0.5
