@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: 7820867536661070550}
   - component: {fileID: 312467348605611167}
   - component: {fileID: 9186845694480501041}
+  - component: {fileID: 6871126173999372581}
+  - component: {fileID: 1576323692729098585}
   - component: {fileID: 3545879884197533058}
   - component: {fileID: 5721668416976925696}
   - component: {fileID: 5904740868789980388}
@@ -203,10 +205,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91c9191d2458d4d278788dd6cd3aeeb0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BagScaling
-  maxMoney: 600
-  minSpeedFactor: 0.25
+  slowdownScale: 500
+  slowdownSharpness: 1.3
+  minSpeed: 0.03
   emptyScale: 0.4
-  fullScale: 2.2
+  sizeGrowth: 0.0367
   scaleSmoothing: 10
   popAmount: 0.15
   popDecay: 8
@@ -229,6 +232,45 @@ MonoBehaviour:
   maxSpeed: 28
   acceleration: 40
   shake: 0.2
+--- !u!114 &6871126173999372581
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e84f5d5b3ff241e1a6c6b4d817da9ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.BagSpecial
+  minRange: 1.5
+  maxRange: 9
+  throwSpeed: 14
+  radiusScale: 0.12
+  damageScale: 5
+  edgeDamage: 0.5
+  shake: 0.35
+  returnTime: 6
+  thrownBagPrefab: {fileID: 4323979315260739681, guid: 397a03015373742a5a675689dccdeae3, type: 3}
+  droppedBagPrefab: {fileID: 2250494509075103010, guid: 305c6ff9597b54ffa96b49c2f880b1b3, type: 3}
+  cardSet: {fileID: 11400000, guid: a846b44691be54998b825be118a4f05e, type: 2}
+  circle: {fileID: 21300000, guid: 961c9a5397a6d4b9ab9b13f8efc4db5a, type: 3}
+  ring: {fileID: 21300000, guid: a5ac113755ce04de3b598bb30754e545, type: 3}
+--- !u!114 &1576323692729098585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef6b83fc724024b92b78e82f1d8e6fd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Overpowered::Overpowered.BagThreshold
+  threshold: 500
+  glow: {r: 1, g: 0.85, b: 0.25, a: 1}
 --- !u!114 &3545879884197533058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -293,7 +335,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ad679f7e22248298701db5f77ded15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.ShakeOnHit
-  shakePerDamage: 0.02
+  shakeScale: 0.06
+  maxShakePerHit: 0.25
 --- !u!114 &2254531924565929636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -327,6 +370,8 @@ MonoBehaviour:
   - {fileID: 748441995840356426}
   - {fileID: 243343258034236587}
   - {fileID: 7820867536661070550}
+  - {fileID: 9186845694480501041}
+  - {fileID: 6871126173999372581}
   collidersToDisable:
   - {fileID: 9050925511356347860}
   visuals:

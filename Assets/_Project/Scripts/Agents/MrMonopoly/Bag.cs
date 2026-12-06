@@ -15,6 +15,8 @@ namespace Overpowered
         private readonly Queue<int> cards = new Queue<int>();
         private Health health;
 
+        /// <summary>False while the bag is away after a Special. No throwing, recalling or picking up then.</summary>
+        public bool HasBag { get; private set; } = true;
         public int Count => cards.Count;
         public int Money { get; private set; }
         /// <summary>Value of the card the next throw will use, or 0 when the bag is empty.</summary>
@@ -36,15 +38,29 @@ namespace Overpowered
             foreach (int v in CardValues.All)
                 for (int i = 0; i < startPerValue; i++) start.Add(v);
 
+            HasBag = true;
             cards.Clear();
             Money = 0;
             foreach (int v in start) { cards.Enqueue(v); Money += v; }
             Changed?.Invoke();
         }
 
+        /// <summary>The bag comes back with the starting cards.</summary>
+        public void GiveBack() => ResetToStart();
+
+        /// <summary>The bag leaves (thrown by the Special). Everything in it goes with it.</summary>
+        public void Clear()
+        {
+            HasBag = false;
+            cards.Clear();
+            Money = 0;
+            Changed?.Invoke();
+        }
+
         /// <summary>Puts a card at the back of the queue.</summary>
         public void Add(int value)
         {
+            if (!HasBag) return;
             cards.Enqueue(value);
             Money += value;
             Changed?.Invoke();
@@ -54,7 +70,7 @@ namespace Overpowered
         public bool TryTakeNext(out int value)
         {
             value = 0;
-            if (cards.Count == 0) return false;
+            if (!HasBag || cards.Count == 0) return false;
             value = cards.Dequeue();
             Money -= value;
             Changed?.Invoke();

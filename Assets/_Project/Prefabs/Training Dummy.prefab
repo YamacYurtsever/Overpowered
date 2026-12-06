@@ -185,7 +185,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ad679f7e22248298701db5f77ded15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.ShakeOnHit
-  shakePerDamage: 0.02
+  shakeScale: 0.06
+  maxShakePerHit: 0.25
 --- !u!114 &7718531459834544279
 MonoBehaviour:
   m_ObjectHideFlags: 0

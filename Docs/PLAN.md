@@ -66,17 +66,16 @@ Unity 6 (6000.6.12f1), Visual Studio Code + GitHub Copilot, Aseprite + PixelLab,
 - **Active (right click):** every card on the ground flies back to him, damaging and stunning any enemy in its path. Only cards already on the ground are recalled, not cards in flight.
 
 ### Special (space)
-- Throws the whole bag. It explodes on contact with the floor, scattering money.
-- Explosion size and damage scale with the money in the bag.
-- He is bagless afterward: he can move but cannot use Primary or Secondary.
-- The bag returns after a timer or when he walks over it, with the starting 10 cards.
-- A visual effect plays when the bag's money passes a threshold.
+- Lobs the whole bag at the cursor (range 1.5 to 9 units). It flies over everything and explodes where it lands, scattering bills.
+- Blast radius and damage scale with the square root of the bag's money, uncapped: radius `0.12 × sqrt(money)`, damage `5 × sqrt(money)`, falling to 50% at the edge. The owner is not hurt.
+- He is bagless afterward: he can move but cannot throw, recall or pick up cards.
+- The empty bag lies where it landed. It comes back after 6 seconds, or when he walks over it, with the starting 10 cards. The bagless time is the Special's cooldown, so it cannot be chained.
+- At $500 or more the bag in his hands glows gold, with a small screen shake as it crosses the threshold.
 
 ### Working defaults (tunable)
 - Slowdown reaches its floor at around 40 cards.
 - Scattered money is visual and damaging, not collectable.
 - Recall damage per card is its dollar value × `k`.
-- Threshold effect is a placeholder glow and screenshake at $500.
 
 ---
 
@@ -102,6 +101,7 @@ The full kit, built offline against dummies.
 | 2.4 | **Special:** bag throw, explosion scaled by money, bagless state, bag returns on timer or pickup, threshold effect | A full cycle works: grow the bag, explode, go bagless, recover |
 
 - **M2 done when:** the whole kit plays through against dummies and feels good.
+- **Status:** 2.1 to 2.4 are built. What remains is playtesting and tuning the numbers.
 
 ### M3: Networking
 Server-authoritative player, cards replicated as spawn events, synced ground cards and bag state.

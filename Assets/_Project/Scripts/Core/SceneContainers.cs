@@ -7,9 +7,11 @@ namespace Overpowered
     {
         private static Transform projectiles;
         private static Transform groundCards;
+        private static Transform fx;
 
         public static Transform Projectiles => Get(ref projectiles, "Projectiles");
         public static Transform GroundCards => Get(ref groundCards, "Ground Cards");
+        public static Transform Fx => Get(ref fx, "Effects");
 
         private static Transform Get(ref Transform cache, string name)
         {

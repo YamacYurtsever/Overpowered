@@ -34,6 +34,7 @@ namespace Overpowered
         {
             if (Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextThrow) return;
             if (status != null && status.IsStunned) return;
+            if (!bag.HasBag) return;
             if (!bag.TryTakeNext(out int value)) return;
 
             nextThrow = Time.time + cooldown;

@@ -27,7 +27,8 @@ namespace Overpowered.EditorTools
 
             var cardSet = BuildCardSet();
             var thrown = BuildCards(cardSet.Get(5), out var ground);
-            var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, pixel);
+            var special = BuildSpecialAssets(weaponSprite);
+            var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
             var dummy = BuildDummy(idle1, pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -92,7 +93,7 @@ namespace Overpowered.EditorTools
             slotsProp.arraySize = 3;
             string[] keys = { "LMB", "RMB", "SPACE" };
             Sprite[] icons = { LoadIcon("Primary"), LoadIcon("Secondary"), LoadIcon("Special") };
-            Object[] sources = { p.GetComponent<BagThrower>(), p.GetComponent<BagRecall>(), null }; // Special arrives in 2.4
+            Object[] sources = { p.GetComponent<BagThrower>(), p.GetComponent<BagRecall>(), p.GetComponent<BagSpecial>() };
             for (int i = 0; i < 3; i++)
             {
                 var slot = slotsProp.GetArrayElementAtIndex(i);
@@ -156,6 +157,61 @@ namespace Overpowered.EditorTools
             sr.color = new Color(0.35f, 0.38f, 0.45f);
             sr.sortingOrder = -5;
             w.AddComponent<BoxCollider2D>(); // sprite is 1x1 unit, scale gives size
+        }
+
+        private class SpecialAssets
+        {
+            public ThrownBag Thrown;
+            public DroppedBag Dropped;
+            public Sprite Circle, Ring;
+        }
+
+        private static Sprite LoadFx(string file)
+        {
+            string path = "Assets/_Project/Art/Fx/" + file;
+            AssetDatabase.ImportAsset(path);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = 64f; // a 64px circle is exactly 1 world unit wide
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+            return Load(path);
+        }
+
+        private static SpecialAssets BuildSpecialAssets(Sprite bagSprite)
+        {
+            var a = new SpecialAssets { Circle = LoadFx("Circle.png"), Ring = LoadFx("Ring.png") };
+
+            // The bag in the air: a ground shadow plus a visual that is lifted along an arc
+            var tb = new GameObject("Thrown Bag");
+            var shadow = new GameObject("Shadow", typeof(SpriteRenderer));
+            shadow.transform.SetParent(tb.transform, false);
+            shadow.transform.localScale = new Vector3(0.55f, 0.22f, 1f);
+            var ssr = shadow.GetComponent<SpriteRenderer>();
+            ssr.sprite = a.Circle; ssr.color = new Color(0f, 0f, 0f, 0.35f); ssr.sortingOrder = 3;
+            var vis = new GameObject("Visual", typeof(SpriteRenderer));
+            vis.transform.SetParent(tb.transform, false);
+            var vsr = vis.GetComponent<SpriteRenderer>();
+            vsr.sprite = bagSprite; vsr.sortingOrder = 16;
+            var thrownComp = tb.AddComponent<ThrownBag>();
+            Set(thrownComp, "visual", vis.transform);
+            a.Thrown = PrefabUtility.SaveAsPrefabAsset(tb, Prefabs + "Thrown Bag.prefab").GetComponent<ThrownBag>();
+            Object.DestroyImmediate(tb);
+
+            // The empty bag on the floor
+            var db = new GameObject("Dropped Bag");
+            var dsr = db.AddComponent<SpriteRenderer>();
+            dsr.sprite = bagSprite; dsr.sortingOrder = 4;
+            db.transform.localScale = Vector3.one * 1.1f;
+            var col = db.AddComponent<CircleCollider2D>();
+            col.isTrigger = true; col.radius = 0.5f;
+            var droppedComp = db.AddComponent<DroppedBag>();
+            Set(droppedComp, "sprite", dsr);
+            a.Dropped = PrefabUtility.SaveAsPrefabAsset(db, Prefabs + "Dropped Bag.prefab").GetComponent<DroppedBag>();
+            Object.DestroyImmediate(db);
+            return a;
         }
 
         private static Sprite LoadIcon(string skill)
@@ -239,7 +295,7 @@ namespace Overpowered.EditorTools
             return thrown;
         }
 
-        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, Sprite pixel)
+        private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, SpecialAssets special, Sprite pixel)
         {
             var root = new GameObject("Player");
             var rb = root.AddComponent<Rigidbody2D>();
@@ -270,7 +326,9 @@ namespace Overpowered.EditorTools
             root.AddComponent<Bag>();
             var thrower = root.AddComponent<BagThrower>();
             root.AddComponent<BagScaling>();
-            root.AddComponent<BagRecall>();
+            var recall = root.AddComponent<BagRecall>();
+            var bagSpecial = root.AddComponent<BagSpecial>();
+            root.AddComponent<BagThreshold>();
             var stun = root.AddComponent<StunVisual>();
             Set(stun, "target", bodySr);
             root.AddComponent<DebugHud>();
@@ -281,6 +339,11 @@ namespace Overpowered.EditorTools
             Set(aim, "body", bodySr);
             Set(aim, "weapon", weapon.transform);
             Set(aim, "weaponRenderer", weaponSr);
+            Set(bagSpecial, "thrownBagPrefab", special.Thrown);
+            Set(bagSpecial, "droppedBagPrefab", special.Dropped);
+            Set(bagSpecial, "cardSet", cardSet);
+            Set(bagSpecial, "circle", special.Circle);
+            Set(bagSpecial, "ring", special.Ring);
             Set(thrower, "thrownPrefab", thrown);
             Set(thrower, "groundPrefab", ground);
             Set(thrower, "cardSet", cardSet);
@@ -289,7 +352,7 @@ namespace Overpowered.EditorTools
             var bar = root.AddComponent<HealthBar>();
             Set(bar, "pixel", pixel);
             var death = root.AddComponent<DeathEffect>();
-            SetArray(death, "disableOnDeath", pc, aim, thrower);
+            SetArray(death, "disableOnDeath", pc, aim, thrower, recall, bagSpecial);
             SetArray(death, "collidersToDisable", col);
             SetArray(death, "visuals", bodySr, weaponSr);
             Set(death, "visualRoot", root.transform);

@@ -49,7 +49,7 @@ namespace Overpowered
         {
             if (Time.time < readyAt) return false;
             if (status != null && status.IsStunned) return false;
-            if (GroundCard.All.Count == 0) return false;
+            if (!Bag.HasBag || GroundCard.All.Count == 0) return false;
 
             readyAt = Time.time + cooldown;
             foreach (var card in GroundCard.All.ToArray()) card.BeginRecall(this);

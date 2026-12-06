@@ -93,6 +93,7 @@ namespace Overpowered
             if (bag == null) return;
             var health = bag.GetComponent<Health>();
             if (health != null && health.IsDead) return;
+            if (!bag.HasBag) return;
 
             bag.Add(Value);
             Destroy(gameObject);
