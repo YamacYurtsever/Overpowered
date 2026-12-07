@@ -12,6 +12,7 @@ namespace Overpowered
     /// (refreshed every few seconds), with Host and Refresh under it. Click a lobby to join it; a locked one asks for
     /// its password. Host opens a small form: the lobby's name and an optional password (8 or more characters).
     /// Click a field to type in it (Tab switches, Enter confirms, Esc goes back). Hidden once a connection starts.
+    /// The desktop app also lists LAN games on the local network (tagged LAN, first), and its host form can make one.
     /// </summary>
     public class MenuScreen : MonoBehaviour
     {
@@ -40,7 +41,11 @@ namespace Overpowered
         private RectTransform switchTrack, switchKnob;
 
         // The lobby column
-        private GameObject listGroup, formGroup, lobbyFieldGroup;
+        private GameObject listGroup, formGroup, lobbyFieldGroup, passGroup;
+        private RectTransform lanToggle, lanTrack, lanKnob;
+        private PixelText lanText;
+        private bool lanMode;
+        private readonly List<OnlineLobby.Entry> shown = new List<OnlineLobby.Entry>(); // LAN games, then online lobbies
         private readonly RectTransform[] rowRects = new RectTransform[Rows];
         private readonly Image[] rowBg = new Image[Rows];
         private readonly PixelText[] rowName = new PixelText[Rows], rowInfo = new PixelText[Rows], rowTag = new PixelText[Rows], rowCount = new PixelText[Rows];
@@ -161,12 +166,23 @@ namespace Overpowered
             lobbyBox = Box("LobbyBox", lobbyFieldGroup.transform, new Vector2(R, 150f), new Vector2(760f, 76f), Field);
             lobbyText = Text("LobbyText", lobbyBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -11f), Color.white, true);
 
-            Text("PassLabel", g, "PASSWORD", 4f, PixelText.Anchor.TopLeft, new Vector2(R - 130f, 56f), Muted);
-            passBox = Box("PassBox", g, new Vector2(R, 10f), new Vector2(760f, 76f), Field);
+            passGroup = new GameObject("PasswordField", typeof(RectTransform));
+            passGroup.transform.SetParent(g, false);
+            Text("PassLabel", passGroup.transform, "PASSWORD", 4f, PixelText.Anchor.TopLeft, new Vector2(R - 130f, 56f), Muted);
+            passBox = Box("PassBox", passGroup.transform, new Vector2(R, 10f), new Vector2(760f, 76f), Field);
             passText = Text("PassText", passBox, "", 5f, PixelText.Anchor.TopLeft, new Vector2(0f, -11f), Color.white, true);
             formHint = Text("Hint", g, "", 3f, PixelText.Anchor.TopLeft, new Vector2(R - 130f, -48f), Dim);
             formHint.GetComponent<RectTransform>().sizeDelta = new Vector2(760f, 60f);
             formHint.GetComponent<RectTransform>().anchoredPosition = new Vector2(R, -76f); // its top sits 18 below the password box
+
+            // Desktop only: host on the local network instead of online
+            lanToggle = Box("LanRow", g, new Vector2(R, -240f), new Vector2(760f, 64f), Color.clear);
+            Text("LanLabel", lanToggle, "LOCAL NETWORK ONLY", 4f, PixelText.Anchor.TopLeft, Vector2.zero, Color.white)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-130f + 14f, -16f);
+            lanTrack = Box("Track", lanToggle, new Vector2(290f, 0f), new Vector2(128f, 48f), Color.gray);
+            lanKnob = Box("Knob", lanTrack, Vector2.zero, new Vector2(36f, 36f), Color.white);
+            lanText = Text("OnOff", lanTrack, "", 3f, PixelText.Anchor.MiddleCenter, Vector2.zero, Color.white);
+            lanToggle.gameObject.SetActive(!BrowserSupport.IsBrowser);
 
             backButton = Button("Back", g, "BACK", new Vector2(R - 195f, -370f));
             okButton = Button("Ok", g, "CREATE", new Vector2(R + 195f, -370f));
@@ -217,7 +233,7 @@ namespace Overpowered
         {
             if (mode == Mode.List) focus = Focus.Name;
             else if (mode == Mode.Password) focus = focus == Focus.Password ? Focus.Name : Focus.Password;
-            else focus = focus == Focus.Name ? Focus.LobbyName : focus == Focus.LobbyName ? Focus.Password : Focus.Name;
+            else focus = focus == Focus.Name ? Focus.LobbyName : focus == Focus.LobbyName && !lanMode ? Focus.Password : Focus.Name;
         }
 
         private void Update()
@@ -287,7 +303,7 @@ namespace Overpowered
 
             float wheel = mouse.scroll.ReadValue().y;
             if (mode == Mode.List && wheel != 0f)
-                scroll = Mathf.Clamp(scroll + (wheel < 0f ? 1 : -1), 0, Mathf.Max(0, lobbies.Count - Rows));
+                scroll = Mathf.Clamp(scroll + (wheel < 0f ? 1 : -1), 0, Mathf.Max(0, shown.Count - Rows));
 
             if (!mouse.leftButton.wasPressedThisFrame) return;
             if (Hit(agentRow, p)) CharacterSelect.Open();
@@ -322,9 +338,9 @@ namespace Overpowered
             for (int i = 0; i < Rows; i++)
             {
                 int index = scroll + i;
-                if (index >= lobbies.Count || !Hit(rowRects[i], p)) continue;
+                if (index >= shown.Count || !Hit(rowRects[i], p)) continue;
                 AudioManager.PlayUI("ui_click");
-                var e = lobbies[index];
+                var e = shown[index];
                 if (e.OtherVersion) SetStatus("THAT LOBBY RUNS ANOTHER VERSION OF THE GAME", true);
                 else if (e.Full) SetStatus("THAT LOBBY IS FULL", true);
                 else if (e.Locked)
@@ -345,6 +361,13 @@ namespace Overpowered
             if (Hit(backButton, p)) { AudioManager.PlayUI("ui_click"); Back(); }
             else if (Hit(okButton, p)) { AudioManager.PlayUI("ui_click"); Confirm(); }
             else if (mode == Mode.HostForm && Hit(lobbyBox, p)) { focus = Focus.LobbyName; AudioManager.PlayUI("ui_click", 0.6f); }
+            else if (mode == Mode.HostForm && Hit(lanToggle, p))
+            {
+                lanMode = !lanMode;
+                if (lanMode && focus == Focus.Password) focus = Focus.LobbyName;
+                AudioManager.PlayUI("ui_click");
+                SetStatus("", false);
+            }
             else if (Hit(passBox, p)) { focus = Focus.Password; AudioManager.PlayUI("ui_click", 0.6f); }
         }
 
@@ -376,7 +399,6 @@ namespace Overpowered
                 lobbies = found;
                 listError = null;
                 loadedOnce = true;
-                scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, lobbies.Count - Rows));
             }
             catch (Exception e)
             {
@@ -391,6 +413,13 @@ namespace Overpowered
         {
             string lobbyName = lobbyValue.Trim().ToUpperInvariant();
             if (lobbyName.Length == 0) { SetStatus("GIVE THE LOBBY A NAME", true); return; }
+            if (lanMode)
+            {
+                NetBootstrap.SaveName(nameValue);
+                if (net.StartLan(lobbyName)) { mode = Mode.List; SetStatus("", false); }
+                else SetStatus("COULD NOT START A LAN GAME", true);
+                return;
+            }
             if (passValue.Length > 0 && passValue.Length < OnlineLobby.MinPassword)
             {
                 SetStatus($"THE PASSWORD NEEDS {OnlineLobby.MinPassword} OR MORE CHARACTERS", true);
@@ -419,6 +448,7 @@ namespace Overpowered
         private async void Join(OnlineLobby.Entry entry, string password)
         {
             NetBootstrap.SaveName(nameValue);
+            if (entry.Lan) { net.StartClient(entry.Address, entry.Port); SetStatus("", false); return; }
             busy = true;
             SetStatus("JOINING " + entry.Name + "...", false);
             try
@@ -473,16 +503,20 @@ namespace Overpowered
             statusText.Text = status;
             statusText.color = statusError ? Bad : Gold;
 
+            shown.Clear();
+            shown.AddRange(LanDiscovery.Games);
+            shown.AddRange(lobbies);
+            scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, shown.Count - Rows));
             if (mode == Mode.List)
             {
-                listHeader.Text = lobbies.Count > Rows ? $"{lobbies.Count} LOBBIES, SCROLL FOR MORE" : "";
+                listHeader.Text = shown.Count > Rows ? $"{shown.Count} LOBBIES, SCROLL FOR MORE" : "";
                 for (int i = 0; i < Rows; i++)
                 {
                     int index = scroll + i;
-                    bool has = index < lobbies.Count;
+                    bool has = index < shown.Count;
                     rowRects[i].gameObject.SetActive(has);
                     if (!has) continue;
-                    var e = lobbies[index];
+                    var e = shown[index];
                     bool closed = e.Full || e.OtherVersion;
                     rowBg[i].color = closed ? new Color(0.1f, 0.11f, 0.15f) : Field;
                     rowName[i].Text = e.Name;
@@ -490,20 +524,29 @@ namespace Overpowered
                     rowInfo[i].Text = e.Host.Length > 0 ? "HOST: " + e.Host : "";
                     rowCount[i].Text = (e.MatchOn ? "IN MATCH  " : "") + $"{e.Players}/{e.Max}";
                     rowCount[i].color = closed ? Dim : Color.white;
-                    rowTag[i].Text = e.OtherVersion ? "OTHER VERSION" : e.Full ? "FULL" : e.Locked ? "LOCKED" : "";
+                    rowTag[i].Text = e.OtherVersion ? "OTHER VERSION" : e.Full ? "FULL" : e.Locked ? "LOCKED" : e.Lan ? "LAN" : "";
                     rowTag[i].color = e.OtherVersion || e.Full ? Dim : Gold;
                 }
-                emptyText.Text = lobbies.Count > 0 ? "" : listError ?? (loadedOnce ? "NO LOBBIES YET.\nHOST ONE!" : "LOOKING FOR LOBBIES...");
+                emptyText.Text = shown.Count > 0 ? "" : listError ?? (loadedOnce ? "NO LOBBIES YET.\nHOST ONE!" : "LOOKING FOR LOBBIES...");
                 emptyText.color = listError != null ? Bad : Dim;
             }
             else
             {
                 bool hosting = mode == Mode.HostForm;
+                bool lan = hosting && lanMode;
                 lobbyFieldGroup.SetActive(hosting);
-                formTitle.Text = hosting ? "HOST A LOBBY" : joinTarget.Name;
-                formHint.Text = hosting ? $"EMPTY: ANYONE CAN JOIN. OR {OnlineLobby.MinPassword}+ CHARACTERS.\nLOCKED LOBBIES STILL SHOW IN THE LIST."
+                passGroup.SetActive(!lan);
+                formTitle.Text = !hosting ? joinTarget.Name : lan ? "HOST A LAN GAME" : "HOST A LOBBY";
+                formHint.GetComponent<RectTransform>().anchoredPosition = new Vector2(R, lan ? 64f : -76f); // under the last field shown
+                formHint.Text = lan ? "ONLY THE DESKTOP GAME ON THIS NETWORK (SAME WI-FI)\nSEES IT. NO INTERNET NEEDED, NO PASSWORD."
+                              : hosting ? $"EMPTY: ANYONE CAN JOIN. OR {OnlineLobby.MinPassword}+ CHARACTERS.\nLOCKED LOBBIES STILL SHOW IN THE LIST."
                                           + (BrowserSupport.IsBrowser ? "\nKEEP THIS TAB VISIBLE WHILE YOU HOST." : "")
                                         : "LOCKED. ASK THE HOST FOR THE PASSWORD.";
+                lanTrack.GetComponent<Image>().color = lanMode ? new Color(0.3f, 0.65f, 0.3f) : new Color(0.25f, 0.27f, 0.33f);
+                lanKnob.anchoredPosition = new Vector2(lanMode ? 40f : -40f, 0f);
+                lanText.Text = lanMode ? "ON" : "OFF";
+                lanText.GetComponent<RectTransform>().anchoredPosition = new Vector2(lanMode ? -22f : 22f, 0f);
+                lanToggle.gameObject.SetActive(hosting && !BrowserSupport.IsBrowser);
                 okLabel.Text = hosting ? "CREATE" : "JOIN";
             }
         }

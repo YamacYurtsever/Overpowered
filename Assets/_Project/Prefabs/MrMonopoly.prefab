@@ -175,7 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f78783e908dd547568af621813bc165a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.PlayerController
-  baseSpeed: 5
+  baseSpeed: 5.5
   acceleration: 60
   animator: {fileID: 1951525325593547129}
 --- !u!114 &243343258034236587

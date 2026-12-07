@@ -59,10 +59,15 @@ namespace Overpowered
 
         private static bool lobbyArgsUsed;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { lobbyArgsUsed = false; IsSolo = false; } // once per launch, and once per Play session in the Editor
+        private static void ResetStatics() { lobbyArgsUsed = false; IsSolo = false; IsLan = false; } // once per launch, and once per Play session in the Editor
 
         /// <summary>This game is solo practice (PLAY SOLO): nobody else can join, so there is no waiting for players.</summary>
         public static bool IsSolo { get; private set; }
+
+        /// <summary>This machine hosts a LAN game (announced on the local network by LanDiscovery).</summary>
+        public static bool IsLan { get; private set; }
+        public static string LanName { get; private set; } = "";
+        public static ushort LanPort { get; private set; }
 
         /// <summary>The menu's browser path marks a solo game it started through a lobby.</summary>
         public static void MarkSolo() => IsSolo = true;
@@ -110,6 +115,14 @@ namespace Overpowered
             if (request.Payload != null && request.Payload.Length > 1)
                 OnlineLobby.RegisterConnection(request.ClientNetworkId, System.Text.Encoding.UTF8.GetString(request.Payload, 1, request.Payload.Length - 1));
             var agent = AgentCatalog.Get(index);
+            // A LAN game has no lobby service to keep it at 8: the host turns away the ninth
+            if (IsLan && NetworkManager.Singleton.ConnectedClientsIds.Count >= OnlineLobby.MaxPlayers)
+            {
+                response.Approved = false;
+                response.Reason = "FULL";
+                response.Pending = false;
+                return;
+            }
             response.Approved = true;
             response.CreatePlayerObject = true;
             if (agent != null && agent.prefab != null) response.PlayerPrefabHash = agent.prefab.GetComponent<NetworkObject>().PrefabIdHash;
@@ -242,12 +255,26 @@ namespace Overpowered
             Debug.Log(sb.ToString());
         }
 
-        /// <summary>Direct IP host (LAN tests and -host).</summary>
-        public void StartHost()
+        /// <summary>-host: a LAN game under this player's name.</summary>
+        public void StartHost() => StartLan(LocalName + "'S GAME");
+
+        /// <summary>Hosts a LAN game: other desktop copies on the local network see it in their list and connect
+        /// straight to this computer (no internet needed). The next port is tried if another copy uses one.</summary>
+        public bool StartLan(string gameName)
         {
             Prepare();
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetConnectionData("0.0.0.0", port, "0.0.0.0");
-            NetworkManager.Singleton.StartHost();
+            var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            for (ushort p = port; p < port + 5; p++)
+            {
+                utp.SetConnectionData("0.0.0.0", p, "0.0.0.0");
+                if (!NetworkManager.Singleton.StartHost()) continue;
+                IsLan = true;
+                LanName = gameName;
+                LanPort = p;
+                return true;
+            }
+            Debug.LogWarning("[LAN] could not start");
+            return false;
         }
 
         /// <summary>Playing alone on the desktop: a host only this computer can reach (works offline). The next port
@@ -266,10 +293,13 @@ namespace Overpowered
         }
 
         /// <summary>Direct IP join (LAN tests and -join).</summary>
-        public void StartClient(string ip)
+        public void StartClient(string ip) => StartClient(ip, port);
+
+        /// <summary>Joins a LAN game from the list (or a direct IP).</summary>
+        public void StartClient(string ip, ushort gamePort)
         {
             Prepare();
-            NetworkManager.Singleton.GetComponent<UnityTransport>().SetConnectionData(ip, port, "0.0.0.0");
+            NetworkManager.Singleton.GetComponent<UnityTransport>().SetConnectionData(ip, gamePort, "0.0.0.0");
             NetworkManager.Singleton.StartClient();
         }
 
@@ -278,6 +308,7 @@ namespace Overpowered
         public void Prepare()
         {
             IsSolo = false;
+            IsLan = false;
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
 #if UNITY_WEBGL && !UNITY_EDITOR
             utp.UseWebSockets = true; // a browser can only reach Relay over secure WebSockets
