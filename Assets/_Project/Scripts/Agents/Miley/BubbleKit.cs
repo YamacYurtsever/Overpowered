@@ -30,7 +30,9 @@ namespace Overpowered
         {
             public int id;
             public Vector2 origin, dir;
-            public float speed, decel, stopDist, life;
+            public float speed, decel, life;
+            public ProjectilePath path;  // straight, bouncing off the center mirror, until a wall or its reach
+            public int bouncesShown;
             public double born;
             public Transform view;
             public SpriteRenderer sr, rim;
@@ -38,8 +40,9 @@ namespace Overpowered
             public ulong owner;   // who it hurts for: Miley, or whoever knocked it back
             public Health self;   // the one it never hits
 
-            public float Travel(float age) => Mathf.Min(stopDist, speed / decel * (1f - Mathf.Exp(-decel * Mathf.Max(0f, age))));
-            public Vector2 PositionAt(float age) => origin + dir * Travel(age);
+            public float Travel(float age) => Mathf.Min(path.Length, speed / decel * (1f - Mathf.Exp(-decel * Mathf.Max(0f, age))));
+            public Vector2 PositionAt(float age) => path.PointAt(Travel(age));
+            public bool Bounced(float age) => path.BouncedBy(Travel(age)); // after a bounce it can hurt whoever fired it
         }
 
         /// <summary>Every kit in the game (for the test log).</summary>
@@ -128,7 +131,7 @@ namespace Overpowered
             if (bubbles.ContainsKey(id)) return;
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             var b = new Bubble { id = id, origin = origin, dir = dir, speed = speed, decel = decel, life = life, born = born, owner = OwnerClientId, self = health };
-            b.stopDist = StopDistance(origin, dir, speed / decel);
+            b.path = BuildPath(origin, dir, speed / decel);
 
             var go = new GameObject("Bubble", typeof(SpriteRenderer));
             go.transform.SetParent(SceneContainers.Projectiles, false);
@@ -147,17 +150,9 @@ namespace Overpowered
             bubbles[id] = b;
         }
 
-        // How far a bubble can go before it touches a wall (walls are solid colliders with no rigidbody)
-        private float StopDistance(Vector2 origin, Vector2 dir, float max)
-        {
-            float best = max;
-            foreach (var hit in Physics2D.CircleCastAll(origin, radius * 0.8f, dir, max))
-            {
-                if (hit.collider.isTrigger || hit.collider.attachedRigidbody != null) continue;
-                best = Mathf.Min(best, hit.distance);
-            }
-            return best;
-        }
+        // Where a bubble goes before it touches a wall (walls are solid colliders with no rigidbody); the center mirror bounces it
+        private ProjectilePath BuildPath(Vector2 origin, Vector2 dir, float max) =>
+            ProjectilePath.Build(origin, dir, max, radius * 0.8f);
 
         // ---------- every frame ----------
 
@@ -176,6 +171,8 @@ namespace Overpowered
                 if (age >= b.life) { scratch.Add(b.id); continue; }
                 Vector2 pos = b.PositionAt(age);
                 b.view.position = pos;
+                int bounces = b.path.BouncesBehind(b.Travel(age));
+                for (; b.bouncesShown < bounces; ) CenterMirror.BounceFx(b.path.BouncePoint(++b.bouncesShown)); // every machine, on its own
                 // A slow wobble while resting, and a fade at the end of its life
                 float wobble = 1f + 0.05f * Mathf.Sin((float)now * 6f + b.id);
                 b.view.localScale = Vector3.one * radius * 2.3f * wobble;
@@ -195,12 +192,13 @@ namespace Overpowered
         // Server: an enemy touching the bubble pops it and takes the damage
         private void HitCheck(Bubble b, Vector2 pos)
         {
+            bool bounced = b.Bounced((float)(Now - b.born)); // after a bounce it can hurt whoever fired it
             overlaps.Clear();
             Physics2D.OverlapCircle(pos, radius, ContactFilter2D.noFilter, overlaps);
             foreach (var col in overlaps)
             {
                 var target = col.GetComponentInParent<Health>();
-                if (target == null || target == b.self || target.IsDead || target.Untargetable) continue;
+                if (target == null || (target == b.self && !bounced) || target.IsDead || target.Untargetable) continue;
                 Vector2 away = (Vector2)target.transform.position - pos;
                 target.TakeDamage(damage, away.sqrMagnitude > 0.0001f ? away.normalized : b.dir, b.owner);
                 SlowTarget(target, b.owner);
@@ -246,7 +244,8 @@ namespace Overpowered
             b.dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             b.born = born;
             b.life = Mathf.Max(1.8f, b.life * 0.6f);
-            b.stopDist = StopDistance(pos, b.dir, b.speed / b.decel);
+            b.path = BuildPath(pos, b.dir, b.speed / b.decel);
+            b.bouncesShown = 0;
             b.owner = by;
             b.self = NetPlayer.HealthOf(by);
         }

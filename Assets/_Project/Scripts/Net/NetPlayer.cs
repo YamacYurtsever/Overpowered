@@ -29,7 +29,7 @@ namespace Overpowered
 
         private static readonly Vector2[] SpawnPoints =
         {
-            new Vector2(-10f, -6f), new Vector2(10f, 6f), new Vector2(-10f, 6f), new Vector2(10f, -6f),
+            new Vector2(-14f, 0f), new Vector2(14f, 0f), new Vector2(0f, 14f), new Vector2(0f, -14f),
         };
 
         // The owner writes its aim direction, everyone else reads it to flip the body and swing the bag

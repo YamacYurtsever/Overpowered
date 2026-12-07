@@ -79,7 +79,7 @@ MonoBehaviour:
     accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}
   - id: memo
     displayName: MEMO
-    tagline: UNSEEN, UNMOVED
+    tagline: FAITH MOVES MOUNTAINS
     prefab: {fileID: 3712288341316742656, guid: 638daa07b929a4769811aec8cdcfcd88, type: 3}
     idle:
     - {fileID: 21300000, guid: 47b9ffdd0d8444f649db0f05f83dfd67, type: 3}
@@ -94,15 +94,15 @@ MonoBehaviour:
     - {fileID: 21300000, guid: e12f5a6e3fca54a389aba3f08f3d06a0, type: 3}
     skillNames:
     - VERSES
-    - VANISH
+    - FERVOR
     - MOUNTAIN
     skillText:
     - '9 HITS AND THEY
 
       CANNOT HURT YOU'
-    - 'INVISIBLE FOR 2 S.
+    - 'FASTER, HARDER RED
 
-      ATTACKING ENDS IT'
+      VERSES FOR 2 S'
     - 'AREA DAMAGE. YOUR
 
       VERSES GO THROUGH'

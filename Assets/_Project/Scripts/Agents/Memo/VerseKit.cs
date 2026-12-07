@@ -13,6 +13,8 @@ namespace Overpowered
     public class VerseKit : NetworkBehaviour, IMatchReset
     {
         [SerializeField] private Sprite verseSprite;
+        [Tooltip("Verses made stronger by Fervor.")]
+        [SerializeField] private Sprite redVerseSprite;
         [SerializeField] private Sprite ringSprite;
         [SerializeField] private float radius = 0.18f;
         [SerializeField] private float damage = 5f;
@@ -20,7 +22,7 @@ namespace Overpowered
         [SerializeField] private int hitsForBeliever = 9;
         [Tooltip("Hits further apart than this start the count again.")]
         [SerializeField] private float hitWindow = 6f;
-        [SerializeField] private float believerSeconds = 4f;
+        [SerializeField] private float believerSeconds = 2.5f;
         [Header("Through his mountain")]
         [SerializeField] private float exitSpread = 9f;
         [Tooltip("A verse can be doubled this many times (1 becomes up to 2^n).")]
@@ -30,7 +32,9 @@ namespace Overpowered
         {
             public int id, gen;
             public Vector2 origin, dir;
-            public float speed, range, stopDist;
+            public float speed, range;
+            public ProjectilePath path;  // flies straight, bouncing off the center mirror, until a wall or its range
+            public int bouncesShown;
             public double born;
             public Transform view;
             public bool gone;
@@ -38,8 +42,11 @@ namespace Overpowered
             public ulong owner;   // who it hurts for: Memo, or whoever knocked it back
             public Health self;   // the one it never hits
             public bool deflected;
-            public Vector2 At(float age) => origin + dir * Mathf.Min(stopDist, speed * Mathf.Max(0f, age));
-            public bool Done(float age) => speed * age >= stopDist;
+            public float dmg = 1f; // damage scale: more than 1 for Fervor's red verses
+            public float Traveled(float age) => speed * Mathf.Max(0f, age);
+            public Vector2 At(float age) => path.PointAt(Traveled(age));
+            public Vector2 Heading(float age) => path.DirAt(Traveled(age));
+            public bool Done(float age) => speed * age >= path.Length;
         }
 
         private readonly Dictionary<int, Verse> verses = new Dictionary<int, Verse>();
@@ -75,56 +82,49 @@ namespace Overpowered
         // ---------- launching ----------
 
         /// <summary>Server: a fan of verses.</summary>
-        public void Launch(Vector2 origin, Vector2 dir, int count, float spreadDegrees, float speed, float range, int gen = 0, Mountain skip = null)
+        public void Launch(Vector2 origin, Vector2 dir, int count, float spreadDegrees, float speed, float range, int gen = 0, Mountain skip = null, float damageScale = 1f)
         {
             if (!IsServer) return;
             int first = nextId;
             nextId += count;
             launchSkip = skip; // the host runs the launch message right away, so its copies pick this up
-            LaunchedRpc(first, count, origin, dir, spreadDegrees, speed, range, gen, Now);
+            LaunchedRpc(first, count, origin, dir, spreadDegrees, speed, range, gen, Now, damageScale);
             launchSkip = null;
         }
 
         [Rpc(SendTo.Everyone)]
-        private void LaunchedRpc(int first, int count, Vector2 origin, Vector2 dir, float spread, float speed, float range, int gen, double born)
+        private void LaunchedRpc(int first, int count, Vector2 origin, Vector2 dir, float spread, float speed, float range, int gen, double born, float damageScale)
         {
             float baseAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             for (int i = 0; i < count; i++)
             {
                 float a = (baseAngle + (count == 1 ? 0f : Mathf.Lerp(-spread, spread, i / (float)(count - 1)))) * Mathf.Deg2Rad;
-                Spawn(first + i, origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed, range, gen, born);
+                Spawn(first + i, origin, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), speed, range, gen, born, damageScale);
             }
             AudioManager.Play("verse_shoot", origin, gen == 0 ? 0.55f : 0.35f, gen == 0 ? 1f : 1.15f, 0.08f);
         }
 
-        private void Spawn(int id, Vector2 origin, Vector2 dir, float speed, float range, int gen, double born)
+        private void Spawn(int id, Vector2 origin, Vector2 dir, float speed, float range, int gen, double born, float damageScale)
         {
             if (verses.ContainsKey(id)) return;
-            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born, skip = IsServer ? launchSkip : null, owner = OwnerClientId, self = health };
-            v.stopDist = StopDistance(origin, dir, range);
+            var v = new Verse { id = id, gen = gen, origin = origin, dir = dir, speed = speed, range = range, born = born, skip = IsServer ? launchSkip : null, owner = OwnerClientId, self = health, dmg = damageScale };
+            v.path = BuildPath(origin, dir, range);
             Spawned++;
             var go = new GameObject("Verse", typeof(SpriteRenderer));
             go.transform.SetParent(SceneContainers.Projectiles, false);
             go.transform.position = origin;
-            go.transform.localScale = Vector3.one * radius * 5f;
+            bool strong = damageScale > 1.01f && redVerseSprite != null;
+            go.transform.localScale = Vector3.one * radius * (strong ? 6f : 5f);
             var sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = verseSprite;
+            sr.sprite = strong ? redVerseSprite : verseSprite;
             sr.sortingOrder = 6;
             v.view = go.transform;
             verses[id] = v;
         }
 
-        // Walls stop a verse; mountains are handled while it flies (his own lets it through)
-        private float StopDistance(Vector2 origin, Vector2 dir, float max)
-        {
-            float best = max;
-            foreach (var hit in Physics2D.CircleCastAll(origin, radius * 0.8f, dir, max))
-            {
-                if (hit.collider.isTrigger || hit.collider.attachedRigidbody != null || hit.collider.GetComponent<Mountain>() != null) continue;
-                best = Mathf.Min(best, hit.distance);
-            }
-            return best;
-        }
+        // Walls stop a verse and the center mirror bounces it; mountains are handled while it flies (his own lets it through)
+        private ProjectilePath BuildPath(Vector2 origin, Vector2 dir, float max) =>
+            ProjectilePath.Build(origin, dir, max, radius * 0.8f, c => c.GetComponent<Mountain>() != null);
 
         // ---------- flight ----------
 
@@ -140,35 +140,39 @@ namespace Overpowered
                 float age = (float)(now - v.born);
                 Vector2 pos = v.At(age);
                 v.view.position = pos;
-                if (v.Done(age)) { if (IsServer) Remove(v.id, true, pos); else if (age > v.stopDist / v.speed + 0.5f) Drop(v.id); continue; }
+                int bounces = v.path.BouncesBehind(v.Traveled(age));
+                for (; v.bouncesShown < bounces; ) CenterMirror.BounceFx(v.path.BouncePoint(++v.bouncesShown)); // every machine, on its own
+                if (v.Done(age)) { if (IsServer) Remove(v.id, true, pos); else if (age > v.path.Length / v.speed + 0.5f) Drop(v.id); continue; }
                 if (!IsServer || v.gone) continue;
 
                 var own = v.deflected ? null : Mountain.OwnFor(pos, radius, v.owner, v.skip);
-                if (own != null) { ThroughMountain(v, own, pos); continue; }
+                if (own != null) { ThroughMountain(v, own, pos, v.Heading(age)); continue; }
                 if (Mountain.Blocks(pos, radius, v.owner)) { Remove(v.id, true, pos); continue; }
-                HitCheck(v, pos);
+                HitCheck(v, pos, age);
             }
         }
 
         // Server: comes out of the far side doubled, each with its full range again
-        private void ThroughMountain(Verse v, Mountain m, Vector2 pos)
+        private void ThroughMountain(Verse v, Mountain m, Vector2 pos, Vector2 heading)
         {
             Remove(v.id, false, pos);
             int gen = v.gen + 1;
-            Vector2 exit = m.ExitPoint(pos, v.dir, radius + 0.1f);
-            if (gen > maxGenerations) Launch(exit, v.dir, 1, 0f, v.speed, v.range, gen, m);
-            else Launch(exit, v.dir, 2, exitSpread, v.speed, v.range, gen, m);
+            Vector2 exit = m.ExitPoint(pos, heading, radius + 0.1f);
+            if (gen > maxGenerations) Launch(exit, heading, 1, 0f, v.speed, v.range, gen, m, v.dmg);
+            else Launch(exit, heading, 2, exitSpread, v.speed, v.range, gen, m, v.dmg);
         }
 
-        private void HitCheck(Verse v, Vector2 pos)
+        private void HitCheck(Verse v, Vector2 pos, float age)
         {
+            Vector2 heading = v.Heading(age);
+            bool bounced = v.path.BouncedBy(v.Traveled(age)); // after a bounce it can hurt whoever fired it
             overlaps.Clear();
             Physics2D.OverlapCircle(pos, radius, ContactFilter2D.noFilter, overlaps);
             foreach (var col in overlaps)
             {
                 var target = col.GetComponentInParent<Health>();
-                if (target == null || target == v.self || target.IsDead || target.Untargetable) continue;
-                target.TakeDamage(damage, v.dir, v.owner);
+                if (target == null || (target == v.self && !bounced) || target.IsDead || target.Untargetable) continue;
+                target.TakeDamage(damage * v.dmg, heading, v.owner);
                 if (!v.deflected) CountHit(target); // a knocked-back verse makes no believers
                 Remove(v.id, true, pos);
                 return;
@@ -244,7 +248,8 @@ namespace Overpowered
             v.origin = pos;
             v.dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             v.born = born;
-            v.stopDist = StopDistance(pos, v.dir, v.range);
+            v.path = BuildPath(pos, v.dir, v.range);
+            v.bouncesShown = 0;
             v.skip = null;
             v.owner = by;
             v.self = NetPlayer.HealthOf(by);

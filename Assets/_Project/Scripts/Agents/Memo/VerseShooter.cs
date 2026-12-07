@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Overpowered
 {
-    /// <summary>Memo's Primary (left click, hold): a small fan of verses toward the mouse. Shooting ends his invisibility.</summary>
+    /// <summary>Memo's Primary (left click, hold): a small fan of verses toward the mouse. During Fervor they come faster and hit harder.</summary>
     public class VerseShooter : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float cooldown = 0.5f;
@@ -14,13 +14,15 @@ namespace Overpowered
         [SerializeField] private float range = 8f;
 
         private VerseKit kit;
-        private Vanish vanish;
+        private Fervor fervor;
         private PlayerAim aim;
         private Health health;
         private StatusEffects status;
         private float nextShot, serverNextShot;
 
         public float CooldownDuration => cooldown;
+        /// <summary>Seconds between volleys right now (shorter during Fervor).</summary>
+        public float CurrentInterval => fervor != null && fervor.Active ? Mathf.Min(cooldown, fervor.FireInterval) : cooldown;
         public float CooldownRemaining => Mathf.Max(0f, nextShot - Time.time);
         public int Count => count;
         public float Range => range;
@@ -28,7 +30,7 @@ namespace Overpowered
         private void Awake()
         {
             kit = GetComponent<VerseKit>();
-            vanish = GetComponent<Vanish>();
+            fervor = GetComponent<Fervor>();
             aim = GetComponent<PlayerAim>();
             health = GetComponent<Health>();
             status = GetComponent<StatusEffects>();
@@ -40,7 +42,7 @@ namespace Overpowered
         {
             if (!IsOwner || !IsSpawned || Mouse.current == null || !Mouse.current.leftButton.isPressed || Time.time < nextShot || !CanAct) return;
             if (InputGate.Blocked) return;
-            nextShot = Time.time + cooldown;
+            nextShot = Time.time + CurrentInterval;
             ShootRpc(aim.AimDirection, aim.WeaponPosition);
         }
 
@@ -48,10 +50,10 @@ namespace Overpowered
         private void ShootRpc(Vector2 dir, Vector2 origin)
         {
             if (!CanAct || Time.time < serverNextShot - 0.08f) return;
-            serverNextShot = Time.time + cooldown;
+            serverNextShot = Time.time + CurrentInterval;
             origin = Vector2.ClampMagnitude(origin - (Vector2)transform.position, 1.5f) + (Vector2)transform.position;
-            if (vanish != null) vanish.Break();
-            kit.Launch(origin, dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, count, spread, speed, range);
+            float scale = fervor != null && fervor.Active ? fervor.DamageScale : 1f;
+            kit.Launch(origin, dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right, count, spread, speed, range, 0, null, scale);
         }
 
         public void ResetCooldown() { nextShot = 0f; serverNextShot = 0f; }

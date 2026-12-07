@@ -73,6 +73,7 @@ namespace Overpowered
             if (CardWorld.Instance != null) CardWorld.Instance.Clear();
             if (TileWorld.Instance != null) TileWorld.Instance.Clear();
             if (BreakableWalls.Instance != null) BreakableWalls.Instance.Clear(); // broken walls stand again
+            if (ZamzamWells.Instance != null) ZamzamWells.Instance.ResetAll(); // every well is ready
             RemoveDummies();
             foreach (var p in NetPlayer.All)
             {

@@ -30,7 +30,6 @@ namespace Overpowered
 
         private Health health;
         private StatusEffects status;
-        private Vanish vanish;
         private float readyAt, serverReadyAt;
         private readonly List<Collider2D> overlaps = new List<Collider2D>();
         private readonly HashSet<Health> hitOnce = new HashSet<Health>();
@@ -50,7 +49,6 @@ namespace Overpowered
         {
             health = GetComponent<Health>();
             status = GetComponent<StatusEffects>();
-            vanish = GetComponent<Vanish>();
         }
 
         private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
@@ -71,7 +69,8 @@ namespace Overpowered
             Vector2 from = transform.position;
             Vector2 at = from + Vector2.ClampMagnitude(target - from, range);
             if (Arena.Instance != null) at = Arena.Instance.Clamp(at, solidRadius + 0.3f);
-            if (vanish != null) vanish.Break();
+            at = ZamzamWells.PushOut(CenterMirror.PushOut(at, solidRadius), solidRadius); // not on the center or a well
+            if (Arena.Instance != null) at = Arena.Instance.Clamp(at, solidRadius + 0.3f);
             CastedRpc(at, NetworkManager.ServerTime.Time + fallTime, ++nextId);
         }
 

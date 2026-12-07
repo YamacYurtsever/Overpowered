@@ -12,7 +12,7 @@ namespace Overpowered
     {
         [SerializeField] private Sprite clubSprite;
         [SerializeField] private Sprite driverSprite;
-        [SerializeField] private float duration = 7f;
+        [SerializeField] private float duration = 6f;
         [SerializeField] private float cooldown = 22f;
 
         private readonly NetworkVariable<bool> active = new NetworkVariable<bool>(false);

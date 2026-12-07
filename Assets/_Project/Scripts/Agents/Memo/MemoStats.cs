@@ -9,7 +9,7 @@ namespace Overpowered
         private PlayerController move;
         private VerseKit kit;
         private VerseShooter shooter;
-        private Vanish vanish;
+        private Fervor fervor;
         private MountainCaster caster;
 
         private void Awake()
@@ -18,7 +18,7 @@ namespace Overpowered
             move = GetComponent<PlayerController>();
             kit = GetComponent<VerseKit>();
             shooter = GetComponent<VerseShooter>();
-            vanish = GetComponent<Vanish>();
+            fervor = GetComponent<Fervor>();
             caster = GetComponent<MountainCaster>();
         }
 
@@ -28,14 +28,14 @@ namespace Overpowered
             "[#f2d95a]PRIMARY[/]  VERSES\n" +
             $"  {shooter.Count} PER SHOT   DAMAGE {kit.Damage:0} EACH   RANGE {shooter.Range:0}   EVERY {shooter.CooldownDuration:0.0#} S\n" +
             $"  {kit.HitsForBeliever} HITS IN {kit.HitWindow:0} S: A BELIEVER CANNOT HURT YOU FOR {kit.BelieverSeconds:0} S\n" +
-            "[#f2d95a]SECONDARY[/]  VANISH\n" +
-            $"  INVISIBLE {vanish.Duration:0.#} S   COOLDOWN {vanish.CooldownDuration:0} S   ATTACKING OR A HIT ENDS IT\n" +
+            "[#f2d95a]SECONDARY[/]  FERVOR\n" +
+            $"  {fervor.Duration:0.#} S   EVERY {fervor.FireInterval:0.0#} S   DAMAGE x{fervor.DamageScale:0.#} (RED)   SPEED {fervor.SpeedFactor * 100f:0}%   COOLDOWN {fervor.CooldownDuration:0} S\n" +
             "[#f2d95a]SPECIAL[/]  MOUNTAIN\n" +
             $"  RANGE {caster.Range:0}   DAMAGE {caster.BlastDamage:0} (RADIUS {caster.BlastRadius:0.#})   STANDS {caster.Life:0} S   COOLDOWN {caster.CooldownDuration:0} S\n" +
             $"  YOUR VERSES COME OUT THE OTHER SIDE DOUBLED, RANGE RESET";
 
         public string HudText =>
-            vanish.Invisible ? "INVISIBLE" :
-            vanish.CooldownRemaining > 0f ? $"VANISH IN {vanish.CooldownRemaining:0.0}" : "VANISH READY";
+            fervor.Active ? "FERVOR" :
+            fervor.CooldownRemaining > 0f ? $"FERVOR IN {fervor.CooldownRemaining:0.0}" : "FERVOR READY";
     }
 }

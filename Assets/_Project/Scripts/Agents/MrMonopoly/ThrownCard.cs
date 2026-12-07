@@ -21,6 +21,8 @@ namespace Overpowered
         private uint id;
         private int value;
         private Transform owner;
+        private Transform thrower;   // who threw it (the owner changes when Arda knocks it back)
+        private bool bounced;        // it has hit the center mirror: it can now hurt whoever it came from
         private ulong ownerId = Health.NoAttacker;
         private float damagePerDollar;
         private float maxRange;
@@ -62,6 +64,7 @@ namespace Overpowered
             id = throwId;
             value = cardValue;
             owner = shooter;
+            thrower = shooter;
             var shooterObject = shooter.GetComponent<NetworkObject>();
             if (shooterObject != null) ownerId = shooterObject.OwnerClientId;
             SpriteOutline.Add(sprite, NetPlayer.ColorOf(ownerId), false, 0.018f);
@@ -107,7 +110,8 @@ namespace Overpowered
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (landed) return;
-            if (owner != null && other.transform.IsChildOf(owner)) return;
+            if (!bounced && owner != null && other.transform.IsChildOf(owner)) return;
+            if (CenterMirror.IsMirror(other)) { Bounce(other.GetComponent<CenterMirror>()); return; }
 
             var health = other.GetComponentInParent<Health>();
             if (health != null)
@@ -123,6 +127,28 @@ namespace Overpowered
             }
         }
 
+        // The center mirror: the card flies off the way a ball would, with whatever range it had left
+        private void Bounce(CenterMirror mirror)
+        {
+            var rb = GetComponent<Rigidbody2D>();
+            Vector2 pos = rb.position;
+            Vector2 n = mirror.NormalAt(pos);
+            Vector2 v = rb.linearVelocity;
+            if (Vector2.Dot(v, n) >= 0f) return; // already flying away from it
+            v = Vector2.Reflect(v, n);
+            var b = mirror.Bounds;
+            pos = Mathf.Abs(n.x) > 0.5f ? new Vector2(b.center.x + n.x * (b.extents.x + 0.2f), pos.y) : new Vector2(pos.x, b.center.y + n.y * (b.extents.y + 0.2f));
+
+            maxRange = Mathf.Max(0.1f, maxRange - Vector2.Distance(start, pos));
+            start = pos;
+            bounced = true;
+            transform.position = pos;
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg - 90f);
+            rb.position = pos;
+            rb.linearVelocity = v;
+            CenterMirror.BounceFx(pos);
+        }
+
         private ulong AttackerId()
         {
             var no = owner != null ? owner.GetComponent<NetworkObject>() : null;
@@ -136,7 +162,7 @@ namespace Overpowered
             {
                 var world = CardWorld.Instance;
                 world.Add(value, transform.position, ownerId);
-                if (enemy != null && !deflected) // a knocked-back card does not multiply
+                if (enemy != null && !deflected && !(thrower != null && enemy.IsChildOf(thrower))) // a knocked-back card, or one that came back to its thrower, does not multiply
                     for (int i = 0; i < extraCardsOnHit; i++)
                         world.Add(value, (Vector2)enemy.position + Random.insideUnitCircle.normalized * Random.Range(0.3f, duplicateScatter), ownerId);
                 BagThrower.AnnounceLanded(id); // tell everyone else's copy to go away

@@ -7,7 +7,8 @@ namespace Overpowered
     /// <summary>
     /// Riding Marx's tracks, for every agent. Stepping onto the end of a line from off the tracks puts a cart under you
     /// and carries you along the line to another end; at a junction it turns toward your cursor. A hit (or a pull or
-    /// push) knocks you off, and so does a gap in the line. Riders cannot use abilities.
+    /// push) knocks you off, and so does a gap in the line, or anything that blocks the cart (a player, a wall, a
+    /// mountain) for a moment. Riders cannot use abilities.
     /// Movement is owner-authoritative, so the rider's own machine runs the ride; everyone else only knows they ride.
     /// </summary>
     public class CartRider : NetworkBehaviour
@@ -32,6 +33,9 @@ namespace Overpowered
         // the owner's ride
         private Vector2Int at, next;
         private bool lastWasTrack, frozeMove;
+        private Vector2 sentTo;   // where the last step asked the body to go
+        private float blockedFor; // how long the body has been falling short of it
+        private const float BlockedDrop = 0.12f;
         private readonly List<Vector2Int> options = new List<Vector2Int>();
 
         public bool Riding => riding.Value;
@@ -125,11 +129,22 @@ namespace Overpowered
             riding.Value = true;
             if (move != null) { frozeMove = !move.Frozen; move.Frozen = true; }
             rb.linearVelocity = Vector2.zero;
+            sentTo = rb.position;
+            blockedFor = 0f;
             AudioManager.Play("tile_track", rb.position, 0.6f, 0.8f);
         }
 
         private void Ride(TileWorld world)
         {
+            // Something in the way (a player, a dummy, a wall, a mountain) stops the body short of where the cart
+            // sent it; if that lasts a moment, they get off rather than push against it forever
+            if ((rb.position - sentTo).sqrMagnitude > 0.05f * 0.05f)
+            {
+                blockedFor += Time.fixedDeltaTime;
+                if (blockedFor >= BlockedDrop) { Drop(); return; }
+            }
+            else blockedFor = 0f;
+
             float step = speed * Time.fixedDeltaTime;
             Vector2 pos = rb.position;
             for (int guard = 0; guard < 4 && step > 0f; guard++)
@@ -150,6 +165,7 @@ namespace Overpowered
                 next = options.Count == 1 ? options[0] : Toward(options, aim != null ? aim.AimDirection : Vector2.right);
             }
             rb.MovePosition(pos);
+            sentTo = pos;
         }
 
         private Vector2Int Toward(List<Vector2Int> choices, Vector2 dir)

@@ -90,6 +90,15 @@ namespace Overpowered
             AnyDamaged?.Invoke(this, damage);
         }
 
+        /// <summary>Server only: restores up to `amount` health. Returns how much was actually healed.</summary>
+        public float Heal(float amount)
+        {
+            if (!IsServer || !IsSpawned || dead.Value || amount <= 0f) return 0f;
+            float before = current.Value;
+            current.Value = Mathf.Min(maxHealth, before + amount);
+            return current.Value - before;
+        }
+
         /// <summary>Server only.</summary>
         public void ResetHealth()
         {

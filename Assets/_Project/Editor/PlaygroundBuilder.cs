@@ -22,8 +22,8 @@ namespace Overpowered.EditorTools
             AssetDatabase.Refresh();
             EnsurePixel();
             pixelFont = LoadPixelFont();
-            var floorTile = LoadTile("Floor.png", 16f);
-            var wallTile = LoadTile("Wall.png", 16f);
+            var floorTile = LoadTile("KaabaFloor.png", 16f);
+            var wallTile = LoadTile("KaabaWall.png", 16f);
 
             EnsureSilhouetteMaterial();
             var idle1 = Load(Art + "Idle/Mr. Monopoly-Idle-1.png");
@@ -51,7 +51,7 @@ namespace Overpowered.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 6f;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.08f, 0.09f, 0.12f);
+            cam.backgroundColor = new Color(0.1f, 0.075f, 0.06f);
             camGo.transform.position = new Vector3(0, 0, -10f);
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<CameraRig>();
@@ -62,25 +62,35 @@ namespace Overpowered.EditorTools
             var dummies = new GameObject("Dummies").transform;
             dummies.SetParent(characters);
 
-            // Floor: tiled slate flagstones
+            // Floor: tiled slate flagstones, cut to a circle (the ring wall hides the rough edge)
             var floor = new GameObject("Floor");
             floor.transform.SetParent(environment);
             var fr = floor.AddComponent<SpriteRenderer>();
             fr.sprite = floorTile;
             fr.drawMode = SpriteDrawMode.Tiled;
-            fr.size = new Vector2(32f, 22f);
+            fr.size = new Vector2(2f * (ArenaRadius + 1f), 2f * (ArenaRadius + 1f));
             fr.sortingOrder = -10;
+            fr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            var floorMask = new GameObject("Floor Mask");
+            floorMask.transform.SetParent(environment);
+            floorMask.transform.localScale = Vector3.one * (ArenaRadius * 2f + 1f);
+            floorMask.AddComponent<SpriteMask>().sprite = LoadFx("Circle.png");
 
             // Walls
             var walls = new GameObject("Walls");
             walls.transform.SetParent(environment);
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(0, 10.5f), new Vector2(32f, 1f));
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(0, -10.5f), new Vector2(32f, 1f));
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(-15.5f, 0), new Vector2(1f, 22f));
-            MakeWall(walls.transform, pixel, wallTile, new Vector2(15.5f, 0), new Vector2(1f, 22f));
-            // Inner walls: 1 by 1 blocks on the tile grid, which Marx's hammer can break (the border cannot be broken)
-            MakeBlockWall(walls.transform, pixel, wallTile, new RectInt(3, 0, 2, 4));
-            MakeBlockWall(walls.transform, pixel, wallTile, new RectInt(-8, -4, 4, 2));
+            // The border: a ring of short wall pieces just outside the arena radius (it cannot be broken)
+            const int ringPieces = 64;
+            float ringMid = ArenaRadius + 0.5f;
+            float pieceLength = 2f * (ArenaRadius + 1f) * Mathf.Tan(Mathf.PI / ringPieces) + 0.2f; // a little overlap, so there are no gaps
+            for (int i = 0; i < ringPieces; i++)
+            {
+                float angle = i * Mathf.PI * 2f / ringPieces;
+                var piece = MakeWall(walls.transform, pixel, wallTile, new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * ringMid, new Vector2(pieceLength, 1f));
+                piece.transform.rotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg + 90f);
+                piece.name = "Border " + i;
+            }
+            BuildKaabaMap(walls.transform, environment, pixel, wallTile);
 
             // Networking: the player is spawned by the NetworkManager when someone hosts or joins
             var nmGo = new GameObject("Network Manager");
@@ -144,7 +154,7 @@ namespace Overpowered.EditorTools
             }
             barSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Vector2[] dummyPos = { new Vector2(6, 3), new Vector2(-4, 5), new Vector2(8, -4), new Vector2(-8, -1) };
+            Vector2[] dummyPos = { new Vector2(12, -2), new Vector2(-12, 2), new Vector2(2, 13), new Vector2(-2, -13) };
             foreach (var pos in dummyPos)
             {
                 var d = (GameObject)PrefabUtility.InstantiatePrefab(dummy);
@@ -189,19 +199,112 @@ namespace Overpowered.EditorTools
             imp.SaveAndReimport();
         }
 
-        // A wall made of 1 by 1 blocks, one per grid cell. Each block draws its own edge and shadow under its neighbours'
-        // bricks, so a whole wall looks like one piece and a broken block leaves a clean hole.
-        private static void MakeBlockWall(Transform parent, Sprite pixel, Sprite brick, RectInt cells)
+        // ---------- the map: a round courtyard with a black block in the middle and a well in four corners ----------
+
+        private const float ArenaRadius = 19f;
+        // A fountain sits against the border wall, at the corners of the square whose corners touch the rim (45 degrees)
+        private static readonly Vector2 FountainSpot = Vector2.one * (Mathf.Round((ArenaRadius - 1f) / Mathf.Sqrt(2f) * 16f) / 16f); // on the pixel grid
+        private const float CenterHalf = 2f;  // the block is 4 by 4
+
+        // The crescent in front of a well: an arc of blocks, `CrescentDistance` from the well and facing the middle
+        private const float CrescentDistance = 5f;
+        private const float CrescentHalfAngle = 55f;
+
+        private static System.Collections.Generic.List<Vector2Int> CrescentCells()
         {
-            var group = new GameObject("Block Wall").transform;
-            group.SetParent(parent);
-            for (int x = cells.xMin; x < cells.xMax; x++)
-                for (int y = cells.yMin; y < cells.yMax; y++)
+            // Every cell whose middle lies in a thin ring around the well, on the side facing the middle of the map
+            var cells = new System.Collections.Generic.List<Vector2Int>();
+            Vector2 well = FountainSpot;
+            Vector2 toMiddle = -well.normalized;
+            int wx = Mathf.FloorToInt(well.x), wy = Mathf.FloorToInt(well.y);
+            for (int x = wx - 9; x <= wx + 9; x++)
+                for (int y = wy - 9; y <= wy + 9; y++)
                 {
-                    var block = MakeWall(group, pixel, brick, new Vector2(x + 0.5f, y + 0.5f), Vector2.one);
-                    block.name = $"Block {x},{y}";
-                    block.AddComponent<WallBlock>();
+                    Vector2 off = new Vector2(x + 0.5f, y + 0.5f) - well;
+                    if (Mathf.Abs(off.magnitude - CrescentDistance) > 0.6f) continue; // a stepped arc, one block thick
+                    if (Vector2.Angle(off, toMiddle) > CrescentHalfAngle) continue;
+                    cells.Add(new Vector2Int(x, y));
                 }
+            return cells;
+        }
+
+        // A cell and its mirror images: the grid cell x maps to -x-1 when flipped
+        private static Vector2Int Mirrored(Vector2Int c, bool flipX, bool flipY) =>
+            new Vector2Int(flipX ? -c.x - 1 : c.x, flipY ? -c.y - 1 : c.y);
+
+        private static void BuildKaabaMap(Transform walls, Transform environment, Sprite pixel, Sprite brick)
+        {
+            // The block in the middle: nothing breaks it, and shots bounce off it
+            var center = new GameObject("Center");
+            center.transform.SetParent(environment);
+            var box = center.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(CenterHalf * 2f, CenterHalf * 2f);
+            var mirror = center.AddComponent<CenterMirror>();
+            Set(mirror, "flash", LoadFx("Ring.png"));
+            Plate(center.transform, "Shadow", pixel, new Color(0f, 0f, 0f, 0.4f), CenterHalf * 2f + 0.2f, new Vector3(0.2f, -0.24f, 0f), -7);
+            Plate(center.transform, "Outline", pixel, new Color(0.02f, 0.02f, 0.03f), CenterHalf * 2f + 0.2f, Vector3.zero, -6);
+            Plate(center.transform, "Body", pixel, new Color(0.075f, 0.075f, 0.09f), CenterHalf * 2f, Vector3.zero, -5);
+            Plate(center.transform, "Gold Edge", pixel, new Color(0.72f, 0.58f, 0.2f), CenterHalf * 2f - 0.5f, Vector3.zero, -4);
+            Plate(center.transform, "Top", pixel, new Color(0.1f, 0.1f, 0.12f), CenterHalf * 2f - 0.8f, Vector3.zero, -3);
+
+            // Wall blocks that break: eight pillars around the middle, and a crescent in front of each well
+            var pillars = new System.Collections.Generic.List<Vector2Int>();
+            for (int k = 0; k < 8; k++)
+            {
+                float a = (22.5f + 45f * k) * Mathf.Deg2Rad;
+                pillars.Add(new Vector2Int(Mathf.FloorToInt(7.5f * Mathf.Cos(a)), Mathf.FloorToInt(7.5f * Mathf.Sin(a))));
+            }
+            MakeBlockCells(walls, "Pillars", pixel, brick, pillars);
+
+            var shields = new System.Collections.Generic.List<Vector2Int>();
+            foreach (var flipX in new[] { false, true })
+                foreach (var flipY in new[] { false, true })
+                    foreach (var c in CrescentCells()) shields.Add(Mirrored(c, flipX, flipY));
+            MakeBlockCells(walls, "Well Crescents", pixel, brick, shields);
+
+            // The fountains (heal, then rest). They are in the scene so every machine builds them
+            var wellsGo = new GameObject("Wells");
+            wellsGo.AddComponent<Unity.Netcode.NetworkObject>();
+            var wells = wellsGo.AddComponent<ZamzamWells>();
+            var positions = new System.Collections.Generic.List<Vector2>();
+            foreach (var flipX in new[] { false, true })
+                foreach (var flipY in new[] { false, true })
+                {
+                    positions.Add(new Vector2(flipX ? -FountainSpot.x : FountainSpot.x, flipY ? -FountainSpot.y : FountainSpot.y));
+                }
+            var so = new SerializedObject(wells);
+            so.FindProperty("basinSprite").objectReferenceValue = LoadPixelSprite("Assets/_Project/Art/Environment/Fountain-Basin.png", 16f);
+            so.FindProperty("waterSprite").objectReferenceValue = LoadPixelSprite("Assets/_Project/Art/Environment/Fountain-Water.png", 16f);
+            so.FindProperty("waterLowSprite").objectReferenceValue = LoadPixelSprite("Assets/_Project/Art/Environment/Fountain-WaterLow.png", 16f);
+            so.FindProperty("streamSpriteA").objectReferenceValue = LoadPixelSprite("Assets/_Project/Art/Environment/Fountain-Stream1.png", 16f);
+            so.FindProperty("streamSpriteB").objectReferenceValue = LoadPixelSprite("Assets/_Project/Art/Environment/Fountain-Stream2.png", 16f);
+            var prop = so.FindProperty("positions");
+            prop.arraySize = positions.Count;
+            for (int i = 0; i < positions.Count; i++) prop.GetArrayElementAtIndex(i).vector2Value = positions[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Plate(Transform parent, string name, Sprite pixel, Color color, float size, Vector3 offset, int order)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = offset;
+            go.transform.localScale = new Vector3(size, size, 1f);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.sprite = pixel; sr.color = color; sr.sortingOrder = order;
+        }
+
+        // Wall blocks (one per grid cell) that Marx's hammer can break
+        private static void MakeBlockCells(Transform parent, string name, Sprite pixel, Sprite brick, System.Collections.Generic.IEnumerable<Vector2Int> cells)
+        {
+            var group = new GameObject(name).transform;
+            group.SetParent(parent);
+            foreach (var c in cells)
+            {
+                var block = MakeWall(group, pixel, brick, new Vector2(c.x + 0.5f, c.y + 0.5f), Vector2.one);
+                block.name = $"Block {c.x},{c.y}";
+                block.AddComponent<WallBlock>();
+            }
         }
 
         private static GameObject MakeWall(Transform parent, Sprite pixel, Sprite brick, Vector2 pos, Vector2 size)
@@ -224,7 +327,7 @@ namespace Overpowered.EditorTools
             edge.transform.SetParent(w.transform, false);
             edge.transform.localScale = new Vector3(size.x + 0.125f, size.y + 0.125f, 1f);
             var er = edge.GetComponent<SpriteRenderer>();
-            er.sprite = pixel; er.color = new Color(0.07f, 0.08f, 0.11f); er.sortingOrder = -6;
+            er.sprite = pixel; er.color = new Color(0.1f, 0.07f, 0.05f); er.sortingOrder = -6;
 
             var shadow = new GameObject("Shadow", typeof(SpriteRenderer));
             shadow.transform.SetParent(w.transform, false);
@@ -612,9 +715,10 @@ namespace Overpowered.EditorTools
             var root = c.Root;
             var kit = root.AddComponent<VerseKit>();
             Set(kit, "verseSprite", verse);
+            Set(kit, "redVerseSprite", LoadPixelSprite(MemoArt + "Verse-Red.png", 16f));
             Set(kit, "ringSprite", LoadFx("Ring.png"));
             var shooter = root.AddComponent<VerseShooter>();
-            var vanish = root.AddComponent<Vanish>();
+            var fervor = root.AddComponent<Fervor>();
             var caster = root.AddComponent<MountainCaster>();
             Set(caster, "mountainSprite", mountain);
             Set(caster, "circle", LoadFx("Circle.png"));
@@ -624,7 +728,7 @@ namespace Overpowered.EditorTools
             return FinishCharacter(c, "memo", pixel,
                 new Behaviour[] { c.Move },
                 new Behaviour[] { c.Move, c.Aim },
-                new MonoBehaviour[] { shooter, vanish, caster }, "Memo");
+                new MonoBehaviour[] { shooter, fervor, caster }, "Memo");
         }
 
         private const string ArdaArt = "Assets/_Project/Art/Arda/";
@@ -772,13 +876,13 @@ namespace Overpowered.EditorTools
                 },
                 new AgentCatalog.Agent
                 {
-                    id = "memo", displayName = "MEMO", tagline = "UNSEEN, UNMOVED",
+                    id = "memo", displayName = "MEMO", tagline = "FAITH MOVES MOUNTAINS",
                     prefab = memo,
                     idle = Frames(MemoArt, "Idle", "Memo-Idle", 2),
                     run = Frames(MemoArt, "Running", "Memo-Running", 3),
                     icons = new[] { LoadIcon("Memo-Primary"), LoadIcon("Memo-Secondary"), LoadIcon("Memo-Special") },
-                    skillNames = new[] { "VERSES", "VANISH", "MOUNTAIN" },
-                    skillText = new[] { "9 HITS AND THEY\nCANNOT HURT YOU", "INVISIBLE FOR 2 S.\nATTACKING ENDS IT", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
+                    skillNames = new[] { "VERSES", "FERVOR", "MOUNTAIN" },
+                    skillText = new[] { "9 HITS AND THEY\nCANNOT HURT YOU", "FASTER, HARDER RED\nVERSES FOR 2 S", "AREA DAMAGE. YOUR\nVERSES GO THROUGH" },
                     health = MemoHealth, speed = MemoSpeed, accent = new Color(0.95f, 0.89f, 0.63f),
                 },
                 new AgentCatalog.Agent

@@ -103,12 +103,8 @@ namespace Overpowered
                 sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
             foreach (var p in NetPlayer.All) sb.Append($" || agent o={p.OwnerClientId} {p.AgentId}");
             sb.Append($" || bubbles={BubbleKit.TotalCount} mountains={Mountain.All.Count}");
-            foreach (var v in FindObjectsByType<Vanish>(FindObjectsSortMode.None))
-            {
-                int shown = 0;
-                foreach (var r in v.GetComponentsInChildren<Renderer>()) if (r.enabled) shown++;
-                sb.Append($" || vanish o={v.OwnerClientId} invisible={v.Invisible} shownRenderers={shown}");
-            }
+            foreach (var f in FindObjectsByType<Fervor>(FindObjectsSortMode.None))
+                sb.Append($" || fervor o={f.OwnerClientId} active={f.Active}");
             foreach (var k in FindObjectsByType<VerseKit>(FindObjectsSortMode.None)) sb.Append($" || verses={k.Count}");
             foreach (var b in FindObjectsByType<Bag>(FindObjectsSortMode.None))
                 sb.Append($" || bag owner={b.OwnerClientId} has={b.HasBag} n={b.Count} ${b.Money} next={b.NextValue}");

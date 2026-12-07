@@ -6,7 +6,7 @@ namespace Overpowered
 {
     /// <summary>
     /// Hides a character from this machine's view (sprite, held item, outline, health bar, halo, everything under it).
-    /// Several things can hide someone at once (Memo's vanish, Marx's bushes): it stays hidden while any reason holds.
+    /// Several things can hide someone at once (Marx's bushes, and anything else added later): it stays hidden while any reason holds.
     /// It uses forceRenderingOff, so it never fights the skills that switch their own renderers on and off.
     /// It can also draw a character see-through (you and whoever shares your bush), only while the frame renders, so
     /// no other script ever sees the changed colors.

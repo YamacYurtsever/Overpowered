@@ -138,7 +138,7 @@ GameObject:
   - component: {fileID: 328664180600308237}
   - component: {fileID: 4575119325217812967}
   - component: {fileID: 450464946062858192}
-  - component: {fileID: 1896028625941688217}
+  - component: {fileID: 4941454313006243759}
   - component: {fileID: 6451081846943296821}
   - component: {fileID: 3067891616456126663}
   - component: {fileID: 6299321765835431704}
@@ -392,12 +392,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.VerseKit
   ShowTopMostFoldoutHeaderGroup: 1
   verseSprite: {fileID: 21300000, guid: f0ce0702726ae4a7ab9b89d55e42edb0, type: 3}
+  redVerseSprite: {fileID: 21300000, guid: 4608f857b8a0e42b0aba8ab702657e65, type: 3}
   ringSprite: {fileID: 21300000, guid: a5ac113755ce04de3b598bb30754e545, type: 3}
   radius: 0.18
   damage: 5
   hitsForBeliever: 9
   hitWindow: 6
-  believerSeconds: 4
+  believerSeconds: 2.5
   exitSpread: 9
   maxGenerations: 4
 --- !u!114 &450464946062858192
@@ -418,7 +419,7 @@ MonoBehaviour:
   spread: 7
   speed: 13
   range: 8
---- !u!114 &1896028625941688217
+--- !u!114 &4941454313006243759
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -427,12 +428,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 3712288341316742656}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b2b0918b9d200450fb795cdcfb204640, type: 3}
+  m_Script: {fileID: 11500000, guid: 0e3572c18ae72421482d345eb03e9fc5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.Vanish
+  m_EditorClassIdentifier: Overpowered::Overpowered.Fervor
   ShowTopMostFoldoutHeaderGroup: 1
   duration: 2
-  cooldown: 8
+  cooldown: 12
+  fireInterval: 0.15
+  damageScale: 2
+  speedFactor: 0.8
 --- !u!114 &6451081846943296821
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -538,7 +542,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 245643948
+  GlobalObjectIdHash: 3316797679
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -618,7 +622,7 @@ MonoBehaviour:
   agentId: memo
   skills:
   - {fileID: 450464946062858192}
-  - {fileID: 1896028625941688217}
+  - {fileID: 4941454313006243759}
   - {fileID: 6451081846943296821}
 --- !u!1 &7859401122713998265
 GameObject:

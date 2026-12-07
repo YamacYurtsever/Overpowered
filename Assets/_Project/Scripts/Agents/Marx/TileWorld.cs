@@ -160,11 +160,8 @@ namespace Overpowered
 
         private static bool CanBuildOn(Vector2Int c)
         {
-            if (Arena.Instance != null)
-            {
-                var a = Arena.Instance.PlayArea;
-                if (c.x < a.xMin || c.x + 1 > a.xMax || c.y < a.yMin || c.y + 1 > a.yMax) return false;
-            }
+            if (Arena.Instance != null && !Arena.Instance.ContainsCell(c)) return false;
+            if (ZamzamWells.CoversCell(c)) return false;
             Vector2 center = CenterOf(c);
             foreach (var m in Mountain.All)
                 if (m.Standing && CellTouchesCircle(c, m.Center, m.Radius)) return false;

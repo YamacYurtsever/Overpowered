@@ -47,7 +47,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M5 Playtest and tune | Done |
 | M6 Sound effects | Done |
 | M7 Miley and character select | Done |
-| M8 Map design | Future |
+| M8 Map design | In progress: the Kaaba map is built and is the only map; a second map and a map choice are still to do |
 | M9 Memo (third agent) | Done |
 | M10 Arda (fourth agent, first melee) | Done |
 | M11 Marx (fifth agent, builds the map) | Done (not playtested by hand) |
@@ -60,7 +60,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - **Movement:** owner-authoritative. Each client moves its own player and everyone else sees an interpolated copy. It feels instant and needs no prediction code, but a modified client could cheat. That is accepted for now.
 - **Events, not objects:** cards, bubbles, thrown bags and bills are never one NetworkObject each. The server sends a small event (origin, direction, start time, owner) and every machine simulates the flight locally. The server alone decides hits.
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
-- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, immunity to one attacker (Memo's believers), and riding (no abilities). Every agent can also be hidden (`Concealment`: vanish, bushes), pulled or pushed (`Displacement`) and ride carts (`CartRider`).
+- **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, immunity to one attacker (Memo's believers), and riding (no abilities). Every agent can also be hidden (`Concealment`: Marx's bushes), pulled or pushed (`Displacement`) and ride carts (`CartRider`).
 - **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode.
 - **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda, marx), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
@@ -148,16 +148,17 @@ Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bu
 
 ### Memo (health 130, speed 5.5)
 
-Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft light where the face would be. His kit disarms one enemy at a time, hides him, and reshapes the arena for a while.
+Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft light where the face would be. His kit disarms one enemy at a time, powers up his verses, and reshapes the arena for a while.
 
 **Primary: verses (hold)**
 - A small fan of verses toward the mouse. They fly straight at a fixed speed and stop at walls.
-- A player hit 9 times within 6 seconds becomes a **believer**: for 4 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Training dummies become believers too (the halo and the pause in counting; they never attack, so the immunity means nothing for them).
-- Everyone sees it build: a halo of 9 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the last piece lights, it closes into a full ring with a flash and glows until the 4 seconds are up. Hits on someone already believing do not count toward the next time.
+- A player hit 9 times within 6 seconds becomes a **believer**: for 2.5 seconds they cannot damage Memo (nor stun or slow him). Everyone else can still hurt him, and the believer can still hurt everyone else. Training dummies become believers too (the halo and the pause in counting; they never attack, so the immunity means nothing for them).
+- Everyone sees it build: a halo of 9 pieces over the target's head lights one piece per hit, and goes dark if 6 seconds pass without one. When the last piece lights, it closes into a full ring with a flash and glows until the 2.5 seconds are up. Hits on someone already believing do not count toward the next time.
 
-**Secondary: vanish**
-- Invisible for 2 seconds: enemies cannot see him at all (sprite, book, outline and health bar are hidden on their machines). He sees himself faded.
-- Attacking (a verse or the mountain) or taking damage ends it. Hiding is done on each enemy's machine, so a modified client could still see him. Accepted.
+**Secondary: fervor** (replaced vanish, which was too weak and short to matter; his believers already protect him)
+- For 2 seconds his verses come every 0.15 s instead of 0.5 s, do twice the damage (10 instead of 5) and are red and a little bigger. He moves at 80% speed while it lasts, so it is a commitment. His book glows red, so everyone can see it is on.
+- It stacks with the mountain: red verses that go through a mountain keep their strength and double. That is meant to be his strongest play. Faster fire also earns believers sooner (9 hits is a little over two volleys at 3 verses).
+- Cooldown 12 s from when it is cast. Ends early if he dies.
 
 **Special: the mountain**
 - Comes down at the cursor (range 8) after 0.6 s. Where it lands it does area damage and pushes everyone out of it, then stands as a solid obstacle for 8 seconds.
@@ -169,8 +170,8 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | | Value |
 |---|---|
 | Verses | 3 per shot, a 7° spread, every 0.5 s, 13 units/s, range 8, 5 damage each |
-| Believer | 9 hits within 6 s (three full shots), then 4 s of immunity from that player |
-| Vanish | 2 s, 8 s cooldown, ends on attacking or taking damage |
+| Believer | 9 hits within 6 s (three full shots), then 2.5 s of immunity from that player |
+| Fervor | 2 s, 12 s cooldown, a volley every 0.15 s, 10 damage per verse (x2), 80% speed (tuned by hand after playing; first guess was 4 s, 0.35 s, x1.4, 85%, 16 s) |
 | Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
 | Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
 
@@ -198,7 +199,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | Golf swing | every 0.35 s, a 100° arc, reach 1.6, 9 damage |
 | Dive | up to 2.5 s, swims after the cursor at 120% speed rising to 220%, 9 s cooldown from when he comes up |
 | Shark bite | 25 damage within 1.5 |
-| Driver | 7 s, 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
+| Driver | 6 s (was 7), 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
 
 ### Marx (health 160, speed 5.5)
@@ -214,12 +215,12 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 **Secondary: tiles (hold).** The arena is a grid of 1 by 1 cells. Holding it lays a tile on each new cell he walks onto: a **crop field** if his next attack is the sickle, a **train track** if it is the hammer (attack once, even at nothing, to switch). Each tile uses a **charge**: 5 charges, one comes back every 3 s, so an empty set takes 5 rounds to refill. Tiles do not expire.
 - Never on a cell that has a tile, outside the arena, in a wall or on a standing mountain. A track that would close a loop is not placed, so every line has ends.
 - **Crop fields are bushes.** Touching fields (4 directions) form one bush. Players in a bush are hidden from everyone outside it (sprite, held item, outline, health bar, halo, dive pool); everyone in the same bush sees each other. Swings and projectiles stay visible. Dead players and spectators see everyone.
-- **Tracks** draw themselves from their neighbours (straight, corner, T, cross, end). **Riding:** stepping onto an end from off the tracks puts a cart under you and carries you along the line to another end; at a junction it turns toward your cursor. Anyone can ride, enemies included; the middle of a line is plain ground. A hit, a pull or a push knocks you off, a gap stops the cart, and riders cannot use abilities. A diving Arda or a dashing Miley cannot board.
+- **Tracks** draw themselves from their neighbours (straight, corner, T, cross, end). **Riding:** stepping onto an end from off the tracks puts a cart under you and carries you along the line to another end; at a junction it turns toward your cursor. Anyone can ride, enemies included; the middle of a line is plain ground. A hit, a pull or a push knocks you off, a gap stops the cart, and so does anything that blocks it for a moment (a player, a dummy, a wall or a mountain in the way: you get off where you stopped, instead of being stuck). Riders cannot use abilities. A diving Arda or a dashing Miley cannot board.
 - **Tiles never block anything.**
 
 **Special: the revolution.** His fields catch fire at once (no warning). His tracks flash a 0.6 s warning, then every one explodes: each enemy within 1 cell of any track is hit once. Burning fields hurt and slow everyone in them except him, and no longer hide anyone. Then the tracks and fields are gone and he builds again from nothing. Usable only with something built.
 
-**With the other agents.** Memo's mountain crushes every tile under it when it lands (a crushed track splits its line), and nothing can be built on a standing mountain. Memo's vanish and the bushes share one hiding system, so they never undo each other. Untargetable players (diving Arda, dashing Miley) are not pulled or pushed.
+**With the other agents.** Memo's mountain crushes every tile under it when it lands (a crushed track splits its line), and nothing can be built on a standing mountain. The bushes are the only hiding there is now (`Concealment`). Untargetable players (diving Arda, dashing Miley) are not pulled or pushed.
 
 **Numbers**
 
@@ -257,7 +258,7 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 | **M5 Playtest and tune** | Real two-window playtests, 150 health, and a Tab stats panel with the base values |
 | **M10 Arda** | Fourth agent and first melee one: golf swing that deflects projectiles, scuba dive and shark bite, the driver and its spin, his art and six sounds. The agent picker shrinks its cards to fit |
 | **M11 Marx** | Fifth agent and the first who builds the map: sickle and hammer with pull, push and momentum; fields (bushes) and tracks (carts) as a server-owned tile list; the revolution; his art and eight sounds. Shared systems added for every agent: hiding (`Concealment`), pull and push (`Displacement`), riding (`CartRider`), and skill charges on the skill bar |
-| **M9 Memo** | Third agent: verses and believers, vanish, the mountain, his art and four sounds, a `-port` test option |
+| **M9 Memo** | Third agent: verses and believers, vanish (later replaced by fervor), the mountain, his art and four sounds, a `-port` test option |
 | **M7 Miley** | Agent framework, character select, Miley's art, bubbles, dash, storm and slow (below) |
 
 **M3 steps** (all done): 3.0 NetworkManager and Host / Join spike, 3.1 ownership and per-player wiring, 3.2 server-authoritative health, 3.3 bag state and Primary, 3.4 ground cards as a replicated list, 3.5 recall, 3.6 Special, 3.7 robustness (reconnect, a player leaving, late join with cards on the floor).
@@ -268,7 +269,8 @@ Verified with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly
 
 **Skill bar:** a skill with charges (Marx's tiles) shows how many are left in the slot's corner, and is only on cooldown at 0. A slot is dark not only while cooling down but whenever the skill cannot be used: Mr. Monopoly's recall with no cards out, his throw with an empty bag or no bag, his Special without the bag or money, Miley's dash with no bubbles, and every slot while stunned or dead.
 
-**M9 steps** (done): spec, art, verses and believers, vanish, the mountain and pass-through.
+**M9 steps** (done): spec, art, verses and believers, vanish (since replaced by fervor), the mountain and pass-through.
+After playtests, vanish was replaced: it was too short to matter on the bigger map and ended on his first shot. Fervor (above) is checked in the Editor as host: the shooter's interval read 0.35 s while it was on (0.5 s before), and one volley of three verses took 21 off a dummy (7 each), at the first numbers; the current ones were set by hand and feel good in play. The faster rate itself was not timed. Not tested by hand: how it feels, fervor with the mountain, and the red look against the sand floor.
 Verified with the Editor as host (Memo) and the Mac app as client (Mr. Monopoly): 5 verse hits made the client a believer (the halo showed, its hits on Memo did nothing, another attacker's did, and after 4 s its hits counted again), the client drew none of Memo's sprites while he was invisible and a shot ended it, the mountain hit the client for 40 and pushed it out, and a shot of 3 verses through his mountain made 9. No errors on either machine. Not tested by hand: how it all feels, and Memo against Memo.
 
 **M10 steps** (done): art, swing and deflection (bubbles, verses and cards can now change sides), dive and shark, driver and spin.
@@ -286,13 +288,23 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 
 ### Planned
 
-**M8: Map design.** The arena is still the M1 test room: one rectangle with two walls. Give matches real places to fight in. Done when there are at least two maps that play differently, the host can pick one, and both agents work on them.
+**M8: Map design.** The arena was the M1 test room (one rectangle with two walls); the Kaaba map below replaced it and is the only map for now. Give matches real places to fight in. Done when there are at least two maps that play differently, the host can pick one, and both agents work on them.
 - 8.1 A map format (a script or a Tilemap) with spawn points and bounds as data.
 - 8.2 Two or three maps.
 - 8.3 A map choice for the host in the lobby.
 - 8.4 Playtest both agents on each map.
-- Decide: size per player count (the room is 30 by 20 units), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
+- Decide: size per player count (the Kaaba arena is a circle of radius 19), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
+
+**Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
+- **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
+- **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles and verses bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
+- **Four fountains** (`ZamzamWells`) against the border wall, at the corners of the square whose corners touch the rim (45 degrees, 18 from the middle). Each is pixel art in the game's style (dark outline, cream stone basin, blue water, a spout set into the wall and a stream running down the wall into it; two stream frames flicker while it is ready). Standing within 1.5 heals **40** (only if hurt, the nearest hurt player), then that fountain rests **20 s** for everyone (server-owned, so late joiners see it): the stream stops and the basin is empty (dry stone), then a little water returns at 30% of the rest and it is full again at 65%, with the stream back when it is ready. A new match makes every fountain ready. Nothing can be built on one, and a mountain cannot land on one or on the center.
+- **Breakable walls** (3 hammer hits each, like all inner walls): eight single pillars around the middle (radius 7.5, wide gaps, so the center stays open) and a stepped zigzag arc of 13 blocks, one thick, about 5 in front of each fountain and facing the middle, with open ends so it can be walked around.
+- Numbers are first guesses, not playtested: heal 40, cooldown 20 s, use radius 1.5, radius 19.
+- Verified in the Editor as host with Memo, Mr. Monopoly and Miley (the bounces on the first, smaller version of the map; the heal again on this one): a fountain healed 70 to 110; a verse fired at the center came back and hit Memo for 5; a $5 card came back for 10 and the bag stayed at 10 cards (no tripling); a bubble came back and popped on Miley for 9. The bigger layout was only looked at, not re-run. Not tested: Marx on this map, Arda's dive near the center, a client over `-lag` and `-loss`, and the feel of the fountains and the bigger size.
+- Ideas for later, not planned: a counterclockwise current around the center, a fast strip across the map, a low wall that blocks projectiles but not movement, minarets for ambush cover.
+- Decide: whether a fountain needs a cap so one player cannot camp it, and whether 19 is the right size for the player counts we play.
 
 ---
 
@@ -309,7 +321,14 @@ Things we know we want but are not scheduled. None of them block playing with fr
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
-**More agents.** Memo was M9, Arda was M10, Marx was M11. No further agents are designed yet.
+**Game modes.** Today there is one mode: free-for-all, last player alive wins. Teams and objective modes (capture points, escort) are wanted later, after map design (M8), since walls and layouts decide how they play.
+- Teams need a team field on every player, and everything that targets "enemies" must respect it: Marx's explosion, burn, pull and push, Mr. Monopoly's cards and bomb, Miley's bubbles, Arda's swing and deflection, Memo's believers and mountain. One change across all five agents.
+- Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
+- Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
+
+**More agents.** Memo was M9, Arda was M10, Marx was M11. No further agent is designed yet.
+
+**Tried and dropped: Hasbullah** (a grappler whose size followed his max health: bite, charged lunge onto a back to drain, a shrink, a jump into a giant form). Built and removed in full: it was not fun to play (long waits between lunges, a special that was weak without a drain first) and the shrink felt out of theme. If a grappler comes back, start from a grab or throw, not a shrink.
 
 **Not planned for now:** protection against cheating (each player controls their own movement).
 
