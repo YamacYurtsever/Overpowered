@@ -236,7 +236,7 @@ namespace Overpowered
             if (flying == null && on)
             {
                 flying = MakeRenderer("Dolly", dollySprite, 12);
-                flyingShadow = MakeRenderer("Dolly Shadow", circle, 1);
+                flyingShadow = MakeRenderer("Dolly Shadow", circle, 1, false); // a shadow, not his: no outline
                 flyingShadow.color = new Color(0f, 0f, 0f, 0.3f);
             }
             if (flying == null) return;
@@ -252,14 +252,14 @@ namespace Overpowered
             flyingShadow.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 0.9f, k);
         }
 
-        private SpriteRenderer MakeRenderer(string name, Sprite sprite, int order)
+        private SpriteRenderer MakeRenderer(string name, Sprite sprite, int order, bool outlined = true)
         {
             var go = new GameObject(name, typeof(SpriteRenderer));
             go.transform.SetParent(SceneContainers.Fx, false);
             var sr = go.GetComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingOrder = order;
-            SpriteOutline.Add(sr, NetPlayer.ColorOf(OwnerClientId), true, 0.03f); // whose dolly it is, with several McGregors
+            if (outlined) SpriteOutline.Add(sr, NetPlayer.ColorOf(OwnerClientId), true, 0.03f); // whose dolly it is, with several McGregors
             return sr;
         }
 

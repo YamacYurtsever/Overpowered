@@ -56,13 +56,13 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 ## 3. Technical decisions
 
-- **Netcode:** NGO, server-authoritative, host-client over direct IP (UDP port 7777). Playing alone is hosting alone.
+- **Netcode:** NGO, server-authoritative, host-client. Players host and join lobbies from the menu (`OnlineLobby`, Unity's sessions with Relay), so nobody types an IP or opens a port; browsers connect to Relay over secure WebSockets and the desktop apps over DTLS, and they play together. Direct IP (UDP port 7777) stays for LAN tests. Playing alone is hosting alone. The project is linked to the Unity Cloud project Overpowered.
 - **Movement:** owner-authoritative. Each client moves its own player and everyone else sees an interpolated copy. It feels instant and needs no prediction code, but a modified client could cheat. That is accepted for now.
 - **Events, not objects:** cards, bubbles, thrown bags and bills are never one NetworkObject each. The server sends a small event (origin, direction, start time, owner) and every machine simulates the flight locally. The server alone decides hits.
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
 - **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, immunity to one attacker (Memo's believers), and riding (no abilities). Every agent can also be hidden (`Concealment`: Marx's bushes), pulled or pushed (`Displacement`) and ride carts (`CartRider`).
-- **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode.
-- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda, marx), `-port <port>`, `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
+- **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode. A rebuild keeps the numbers already tuned by hand in the prefabs; code defaults only fill new fields and new prefabs.
+- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda, marx, mcgregor), `-port <port>`, `-lobbyhost <name>` and `-lobbyjoin <part of a name>` (with `-password <password>`; once per launch), `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
 ---
 
@@ -85,7 +85,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 **Starting a match** (Enter, host only) gives everyone full health, their starting kit and **every skill off cooldown**, on every machine.
 
-**HUD and audio:** alive count, countdown and winner text, an agent panel in the bottom-left, a kill feed, and the skill bar with cooldowns. **Tab** toggles a stats panel with your agent's base numbers (damage, range, cooldowns, slow, and for Mr. Monopoly the blast at your current money), read live from the skills. 26 sounds and 4 music loops (menu, lobby, fight with drums at 3 or fewer alive). Sound and music sliders are on the start screen and **M** mutes.
+**HUD and audio:** alive count, countdown and winner text, an agent panel in the bottom-left (Editor and development builds only), a kill feed, and the skill bar with cooldowns. **Tab** toggles a stats panel with your agent's base numbers (damage, range, cooldowns, slow, and for Mr. Monopoly the blast at your current money), read live from the skills. 26 sounds and 4 music loops (menu, lobby, fight with drums at 3 or fewer alive). Sound and music sliders are on the start screen and **M** mutes.
 
 ---
 
@@ -298,6 +298,22 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Decide: size per player count (the Kaaba arena is a circle of radius 19), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
 - Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
+**M12: Browser play, with player-hosted lobbies** (built; playtest left). The game runs in a web browser, and matches stay player-hosted: one player's game is the server, as it is today. No dedicated server for now. Done when a player in a browser can host a lobby, friends in browsers or the desktop apps can join it with a code, and a full match plays with no browser-only problems.
+- 12.1 A test browser (WebGL) build, early, to find what breaks only there: right click opens the browser's menu (it must be blocked on the page, every agent's Secondary uses it), sound cannot start before the first click, the mouse and keyboard when the page loses focus, a single thread, download size and frame rate.
+- 12.2 Unity Gaming Services: link a Unity Cloud project and sign every player in anonymously.
+- 12.3 Relay over secure WebSockets. A browser cannot accept connections, so the host's game asks Unity Relay for a spot and a join code, and every player connects through Relay (Unity Transport with WebSockets). The desktop apps use the same path, so there is one way to connect. Direct IP stays for LAN tests, desktop only.
+- 12.4 Lobbies (Unity Lobby), all of them in a list. The menu shows every open lobby (name, host, players and max, and whether a match is on), refreshed every few seconds and with a refresh button, and a Host button beside it so an empty list is not a dead end. Clicking one joins it: the lobby hands over the host's Relay join code behind the scenes, so nobody types an IP or a code.
+  - **Passwords:** the host can set one. A locked lobby is still listed, with a lock, and joining it asks for the password (Unity Lobby checks it; its passwords are at least 8 characters).
+  - Full lobbies are greyed out. Lobbies with a match on can be joined (late joining already works).
+  - The host's game tells Lobby every few seconds that it is still there, so a lobby whose host closed the game drops off the list by itself.
+  - Lobby limits how often the list can be asked for: refresh on a timer of a few seconds, never every frame.
+- 12.5 Hosting from a browser tab: check a full match with the host in a browser. Browsers slow down hidden tabs, so a host who switches tabs could stall the match for everyone: warn the host, and decide what happens. No host migration: if the host leaves, the match ends.
+- 12.6 Putting it online: a static web host or itch.io, with compressed files served correctly.
+- 12.7 Playtest browsers and desktop apps mixed, with `-lag` and `-loss` (the test options become URL settings in a browser).
+- **Built and checked (2026-12-07):** the services package, anonymous sign-in with a fresh profile per launch (two copies on one computer, or two tabs, are two players), lobbies of up to 8, the lobby list (newest first, refreshed every 5 s, Refresh and Host beside it; name, host, players, LOCKED, FULL, IN MATCH and OTHER VERSION), the host form (lobby name, optional password of 8+ characters), the password prompt for locked lobbies, clear error messages (wrong password, full, gone, too fast, no internet), the host deleting its lobby on leaving (everyone returns to the menu), right click blocked in the browser, and the game running on when the tab loses focus. A web build (development, 132 MB, Brotli with a fallback for any static host) ran in Chrome: it listed the Editor's lobby and joined it, played a match start, and also hosted a lobby the Editor joined. A Mac app joined the Editor's lobby, with and without a password.
+- Not done yet: 12.5 what happens when a browser host hides its tab (only a note on the host form for now), 12.6 putting it online, 12.7 a real playtest with several people; a release web build and its size.
+- Decide: players per lobby, Relay's free limits and what it costs past them, and whether the desktop apps stay as a second way to play.
+
 **Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
 - **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
 - **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles and verses bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
@@ -315,7 +331,7 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 Things we know we want but are not scheduled. None of them block playing with friends.
 
 **Online play**
-- **Relay.** Lets friends join without port forwarding or a VPN. Uses Unity Relay, which needs a linked Unity Cloud project and a join code instead of a typed IP. Until then, play over the same network, a VPN such as Tailscale, or forward UDP 7777 on the host's router.
+- **Relay** (now part of M12). Lets friends join without port forwarding or a VPN. Uses Unity Relay, which needs a linked Unity Cloud project and a join code instead of a typed IP. Until then, play over the same network, a VPN such as Tailscale, or forward UDP 7777 on the host's router.
 - **Client prediction and reconciliation.** Today everything except movement waits for the server, so a client sees its own throw, bubble or special after the round trip. Goal: the owner's machine shows its own actions immediately and corrects itself if the server disagrees.
   - Mr. Monopoly: show your own thrown card at once and reconcile its id and hit result.
   - Miley: show your own bubble at once and reconcile it. The dash already follows the server's route, so decide whether to start the owner's flight early.

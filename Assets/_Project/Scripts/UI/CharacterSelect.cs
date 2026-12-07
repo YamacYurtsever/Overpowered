@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Overpowered
 {
     /// <summary>
-    /// The agent picker: one card per agent with an animated portrait, stats and the three skills.
+    /// The agent picker: a grid of cards (up to three a row), each with an animated portrait, stats and the three skills.
     /// Opened from the start screen, or with C in the lobby. Click a card to pick it; Esc or a click outside closes.
     /// In the lobby, picking a different agent swaps your character on the spot.
     /// </summary>
@@ -69,20 +69,28 @@ namespace Overpowered
             var dim = Box("Dim", rt, Vector2.zero, new Vector2(4000f, 2400f), new Color(0.03f, 0.04f, 0.06f, 0.97f));
             dim.anchorMin = dim.anchorMax = new Vector2(0.5f, 0.5f);
 
-            Text("Title", rt, "CHOOSE YOUR AGENT", 9f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 420f), new Vector2(1600f, 120f), Gold);
+            Text("Title", rt, "CHOOSE YOUR AGENT", 9f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 475f), new Vector2(1600f, 100f), Gold);
 
+            // A grid of wide cards: up to three a row, two rows for six agents. It shrinks only if it would not fit.
             int n = AgentCatalog.Count;
-            const float cardW = 560f, cardH = 720f, gap = 50f, maxWidth = 1840f;
-            float total = n * cardW + (n - 1) * gap;
-            // The cards are laid out at full size in a row that shrinks to fit the screen when there are many agents
-            var row = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
-            row.SetParent(rt, false);
-            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0.5f);
-            row.sizeDelta = new Vector2(total, cardH);
-            row.anchoredPosition = new Vector2(0f, -30f);
-            row.localScale = Vector3.one * Mathf.Min(1f, maxWidth / total);
+            const float cardW = 590f, cardH = 420f, gap = 30f, maxWidth = 1860f, maxHeight = 900f;
+            int cols = n <= 3 ? n : Mathf.CeilToInt(n / 2f);
+            int rows = Mathf.CeilToInt(n / (float)cols);
+            float width = cols * cardW + (cols - 1) * gap, height = rows * cardH + (rows - 1) * gap;
+            var grid = new GameObject("Cards", typeof(RectTransform)).GetComponent<RectTransform>();
+            grid.SetParent(rt, false);
+            grid.anchorMin = grid.anchorMax = new Vector2(0.5f, 0.5f);
+            grid.sizeDelta = new Vector2(width, height);
+            grid.anchoredPosition = new Vector2(0f, -35f);
+            grid.localScale = Vector3.one * Mathf.Min(1f, maxWidth / width, maxHeight / height);
             for (int i = 0; i < n; i++)
-                cards.Add(BuildCard(row, AgentCatalog.Get(i), new Vector2(-total / 2f + cardW / 2f + i * (cardW + gap), 0f), new Vector2(cardW, cardH)));
+            {
+                int r = i / cols, c = i % cols;
+                int inRow = Mathf.Min(cols, n - r * cols); // a short last row is centered
+                float rowWidth = inRow * cardW + (inRow - 1) * gap;
+                var pos = new Vector2(-rowWidth / 2f + cardW / 2f + c * (cardW + gap), height / 2f - cardH / 2f - r * (cardH + gap));
+                cards.Add(BuildCard(grid, AgentCatalog.Get(i), pos, new Vector2(cardW, cardH)));
+            }
         }
 
         private Card BuildCard(RectTransform parent, AgentCatalog.Agent a, Vector2 pos, Vector2 size)
@@ -91,31 +99,35 @@ namespace Overpowered
             c.frame = Box(a.displayName, parent, pos, size, Idle);
             c.frameImage = c.frame.GetComponent<Image>();
             var inner = Box("Inner", c.frame, Vector2.zero, size - new Vector2(12f, 12f), Inner);
+            float left = -size.x / 2f + 6f; // inner's left edge
 
-            // Portrait on a soft backdrop in the agent's color
-            Box("PortraitBack", inner, new Vector2(0f, 220f), new Vector2(230f, 230f), new Color(a.accent.r, a.accent.g, a.accent.b, 0.18f));
-            var portrait = Box("Portrait", inner, new Vector2(0f, 220f), new Vector2(208f, 208f), Color.white).GetComponent<Image>();
+            // Top: the portrait on a soft backdrop in the agent's color, with the name, tagline and stats beside it
+            var portraitPos = new Vector2(left + 20f + 68f, 120f);
+            Box("PortraitBack", inner, portraitPos, new Vector2(136f, 136f), new Color(a.accent.r, a.accent.g, a.accent.b, 0.18f));
+            var portrait = Box("Portrait", inner, portraitPos, new Vector2(124f, 124f), Color.white).GetComponent<Image>();
             portrait.sprite = a.idle != null && a.idle.Length > 0 ? a.idle[0] : null;
             portrait.preserveAspect = true;
             c.portrait = portrait;
 
-            Text("Name", inner, a.displayName, 6f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 72f), new Vector2(540f, 60f), a.accent);
-            Text("Tagline", inner, a.tagline, 3f, PixelText.Anchor.MiddleCenter, new Vector2(0f, 26f), new Vector2(540f, 30f), Muted);
-            Text("Stats", inner, $"HEALTH {a.health:0}     SPEED {a.speed:0.0}", 3.5f, PixelText.Anchor.MiddleCenter, new Vector2(0f, -14f), new Vector2(540f, 30f), Color.white);
+            float textX = left + 176f, textW = size.x - 12f - 184f;
+            Text("Name", inner, a.displayName, 5f, PixelText.Anchor.TopLeft, new Vector2(textX + textW / 2f, 168f), new Vector2(textW, 44f), a.accent);
+            Text("Tagline", inner, a.tagline, 2.4f, PixelText.Anchor.TopLeft, new Vector2(textX + textW / 2f, 120f), new Vector2(textW, 28f), Muted);
+            Text("Stats", inner, $"HEALTH {a.health:0}  SPEED {a.speed:0.0}", 3f, PixelText.Anchor.TopLeft, new Vector2(textX + textW / 2f, 76f), new Vector2(textW, 28f), Color.white);
+            c.picked = Text("Picked", inner, "SELECTED", 2.4f, PixelText.Anchor.MiddleCenter, portraitPos + new Vector2(0f, -56f), new Vector2(136f, 24f), Gold);
 
+            // Bottom: the three skills, one row each
             string[] keys = { "LMB", "RMB", "SPACE" };
+            float skillX = left + 100f, skillW = size.x - 12f - 110f;
             for (int s = 0; s < 3; s++)
             {
-                float y = -84f - s * 92f;
-                var iconBack = Box("IconBack" + s, inner, new Vector2(-206f, y - 26f), new Vector2(76f, 76f), new Color(0.16f, 0.17f, 0.22f));
-                var icon = Box("Icon" + s, iconBack, Vector2.zero, new Vector2(64f, 64f), Color.white).GetComponent<Image>();
+                float y = 32f - s * 76f;
+                var iconBack = Box("IconBack" + s, inner, new Vector2(left + 52f, y - 22f), new Vector2(60f, 60f), new Color(0.16f, 0.17f, 0.22f));
+                var icon = Box("Icon" + s, iconBack, Vector2.zero, new Vector2(50f, 50f), Color.white).GetComponent<Image>();
                 icon.sprite = a.icons != null && s < a.icons.Length ? a.icons[s] : null;
                 icon.preserveAspect = true;
-                Text("Skill" + s, inner, $"[#f2d95a]{keys[s]}[/]  {a.skillNames[s]}", 3f, PixelText.Anchor.TopLeft, new Vector2(-150f + 190f, y), new Vector2(380f, 28f), Color.white);
-                Text("Desc" + s, inner, a.skillText[s], 2.6f, PixelText.Anchor.TopLeft, new Vector2(-150f + 190f, y - 48f), new Vector2(380f, 56f), Muted);
+                Text("Skill" + s, inner, $"[#f2d95a]{keys[s]}[/]  {a.skillNames[s]}", 2.8f, PixelText.Anchor.TopLeft, new Vector2(skillX + skillW / 2f, y - 2f), new Vector2(skillW, 24f), Color.white);
+                Text("Desc" + s, inner, a.skillText[s], 2.4f, PixelText.Anchor.TopLeft, new Vector2(skillX + skillW / 2f, y - 36f), new Vector2(skillW, 40f), Muted);
             }
-
-            c.picked = Text("Picked", c.frame, "SELECTED", 3.5f, PixelText.Anchor.MiddleCenter, new Vector2(0f, -size.y / 2f - 34f), new Vector2(540f, 30f), Gold);
             return c;
         }
 

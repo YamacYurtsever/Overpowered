@@ -5,8 +5,9 @@ using UnityEngine;
 namespace Overpowered
 {
     /// <summary>
-    /// Starts and stops the connection. The menu screen calls Host / Join. Command line: -host, or -join &lt;ip&gt;, plus
-    /// -name &lt;name&gt;, skip the menu. Esc leaves the game.
+    /// Starts and stops the connection. The menu hosts and joins lobbies (OnlineLobby, through Relay). Command line:
+    /// -host, or -join &lt;ip&gt;, plus -name &lt;name&gt;, skip the menu and connect by direct IP (LAN tests, desktop only).
+    /// Esc leaves the game.
     /// </summary>
     public class NetBootstrap : MonoBehaviour
     {
@@ -33,6 +34,8 @@ namespace Overpowered
         {
             LocalName = Clean(SavedName);
             NetworkManager.Singleton.OnClientDisconnectCallback += OnDisconnected;
+            OnlineLobby.Ended += OnLobbyEnded;
+            Application.wantsToQuit += WantsToQuit;
             NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
             NetworkManager.Singleton.ConnectionApprovalCallback = Approve;
 
@@ -48,13 +51,58 @@ namespace Overpowered
             {
                 if (args[i] == "-host") StartHost();
                 else if (args[i] == "-join") StartClient(i + 1 < args.Length ? args[i + 1] : "127.0.0.1");
+                else if (args[i] == "-lobbyhost" && !lobbyArgsUsed) HostLobbyFromArgs(i + 1 < args.Length ? args[i + 1] : "TEST", Arg(args, "-password"));
+                else if (args[i] == "-lobbyjoin" && !lobbyArgsUsed) JoinLobbyFromArgs(i + 1 < args.Length ? args[i + 1] : "", Arg(args, "-password"));
             }
+            lobbyArgsUsed = true; // the scene reloads on leaving: the lobby test options act once per launch
+        }
+
+        private static bool lobbyArgsUsed;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => lobbyArgsUsed = false; // once per launch, and once per Play session in the Editor
+
+        private static string Arg(string[] args, string key)
+        {
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == key) return args[i + 1];
+            return null;
+        }
+
+        // Test options: -lobbyhost <name> makes a lobby; -lobbyjoin <name> joins the first listed lobby whose name has
+        // <name> in it (it keeps looking for 30 s). Both take -password <password>.
+        private async void HostLobbyFromArgs(string lobbyName, string password)
+        {
+            try { Prepare(); await OnlineLobby.Host(lobbyName.ToUpperInvariant(), password); Debug.Log($"[Lobby] hosting {lobbyName}"); }
+            catch (System.Exception e) { Debug.LogWarning($"[Lobby] could not host: {OnlineLobby.Explain(e)}"); }
+        }
+
+        private async void JoinLobbyFromArgs(string part, string password)
+        {
+            float until = Time.realtimeSinceStartup + 30f;
+            while (this != null && Time.realtimeSinceStartup < until)
+            {
+                try
+                {
+                    foreach (var e in await OnlineLobby.List())
+                        if (e.Name.Contains(part.ToUpperInvariant()))
+                        {
+                            Prepare();
+                            await OnlineLobby.Join(e.Id, password);
+                            Debug.Log($"[Lobby] joined {e.Name}");
+                            return;
+                        }
+                }
+                catch (System.Exception e) { Debug.LogWarning($"[Lobby] could not join: {OnlineLobby.Explain(e)}"); return; }
+                await System.Threading.Tasks.Task.Delay(3000);
+            }
+            Debug.LogWarning($"[Lobby] no lobby named {part}");
         }
 
         // Every connection is accepted. The first byte of its data is the agent it wants to play.
         private void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
             int index = request.Payload != null && request.Payload.Length > 0 ? request.Payload[0] : 0;
+            if (request.Payload != null && request.Payload.Length > 1)
+                OnlineLobby.RegisterConnection(request.ClientNetworkId, System.Text.Encoding.UTF8.GetString(request.Payload, 1, request.Payload.Length - 1));
             var agent = AgentCatalog.Get(index);
             response.Approved = true;
             response.CreatePlayerObject = true;
@@ -65,23 +113,56 @@ namespace Overpowered
         private void OnDestroy()
         {
             if (NetworkManager.Singleton != null) NetworkManager.Singleton.OnClientDisconnectCallback -= OnDisconnected;
+            OnlineLobby.Ended -= OnLobbyEnded;
+            Application.wantsToQuit -= WantsToQuit;
         }
 
         // The connection dropped (host left, kicked, or the join failed): back to the menu with a fresh scene
-        private void OnDisconnected(ulong clientId)
+        private async void OnDisconnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsServer && clientId != nm.LocalClientId) { OnlineLobby.ConnectionLost(clientId); return; }
             if (nm == null || nm.IsServer || clientId != nm.LocalClientId) return;
+            await OnlineLobby.Leave();
             BackToMenu();
         }
 
-        /// <summary>Leave the game and return to the menu.</summary>
-        public void Leave()
+        // The host closed the lobby: leave the match too
+        private void OnLobbyEnded() => Leave();
+
+        // Quitting the desktop app while in a lobby: leave it first (at most 3 s), then quit. A browser tab cannot
+        // wait, so the page sends the leave request itself as it closes (BrowserSupport).
+        private bool quitting;
+        private bool WantsToQuit()
         {
+            if (quitting || !OnlineLobby.InLobby) return true;
+            quitting = true;
+            QuitAfterLeaving();
+            return false;
+        }
+
+        private async void QuitAfterLeaving()
+        {
+            await System.Threading.Tasks.Task.WhenAny(OnlineLobby.Leave(), System.Threading.Tasks.Task.Delay(3000));
+            Application.Quit();
+        }
+
+        private bool leaving;
+
+        /// <summary>Leave the game and return to the menu. In a lobby the lobby closes the connection (the host's lobby
+        /// is deleted, which disconnects everyone in it).</summary>
+        public async void Leave()
+        {
+            if (leaving) return;
+            leaving = true;
+            await OnlineLobby.Leave();
             var nm = NetworkManager.Singleton;
-            if (nm != null && nm.IsListening) nm.Shutdown();
+            if (nm != null && nm.IsListening && !nm.ShutdownInProgress) nm.Shutdown();
             BackToMenu();
         }
+
+        private void OnApplicationQuit() { _ = OnlineLobby.Leave(); } // the Editor stopping Play mode: best effort
+        private float nextTokenRefresh;
 
         private void BackToMenu() => UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
 
@@ -90,6 +171,13 @@ namespace Overpowered
         /// <summary>With -netlog, prints what this machine sees every 2 seconds. For automated tests.</summary>
         private void Update()
         {
+            if (OnlineLobby.InLobby && Time.unscaledTime >= nextTokenRefresh)
+            {
+                nextTokenRefresh = Time.unscaledTime + 60f;
+                OnlineLobby.RefreshLeaveRequest();
+            }
+            if (MatchManager.Instance != null && MatchManager.Instance.IsSpawned)
+                OnlineLobby.ReportMatch(MatchManager.Instance.State == MatchState.Countdown || MatchManager.Instance.State == MatchState.Playing);
             if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame
                 && !CharacterSelect.IsOpen && !CharacterSelect.ClosedThisFrame
                 && NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening) Leave();
@@ -99,6 +187,8 @@ namespace Overpowered
             var nm = NetworkManager.Singleton;
             if (nm == null || !nm.IsListening) return;
             var sb = new System.Text.StringBuilder("NETLOG");
+            sb.Append($" fps={1f / Mathf.Max(0.0001f, Time.smoothDeltaTime):0}");
+            if (!nm.IsServer) sb.Append($" rtt={nm.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId)}ms");
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
                 sb.Append($" | {h.name} o={h.OwnerClientId} hp={h.Current:0} pos={h.transform.position:0.0}");
             foreach (var p in NetPlayer.All) sb.Append($" || agent o={p.OwnerClientId} {p.AgentId}");
@@ -146,23 +236,51 @@ namespace Overpowered
             Debug.Log(sb.ToString());
         }
 
+        /// <summary>Direct IP host (LAN tests and -host).</summary>
         public void StartHost()
         {
-            Configure("0.0.0.0");
+            Prepare();
+            NetworkManager.Singleton.GetComponent<UnityTransport>().SetConnectionData("0.0.0.0", port, "0.0.0.0");
             NetworkManager.Singleton.StartHost();
         }
 
+        /// <summary>Playing alone on the desktop: a host only this computer can reach (works offline). The next port
+        /// is tried if another copy of the game already uses one.</summary>
+        public void StartSolo()
+        {
+            Prepare();
+            var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            for (ushort p = port; p < port + 5; p++)
+            {
+                utp.SetConnectionData("127.0.0.1", p, "127.0.0.1");
+                if (NetworkManager.Singleton.StartHost()) return;
+            }
+            Debug.LogWarning("[Solo] could not start");
+        }
+
+        /// <summary>Direct IP join (LAN tests and -join).</summary>
         public void StartClient(string ip)
         {
-            Configure(ip);
+            Prepare();
+            NetworkManager.Singleton.GetComponent<UnityTransport>().SetConnectionData(ip, port, "0.0.0.0");
             NetworkManager.Singleton.StartClient();
         }
 
-        private void Configure(string ip)
+        /// <summary>Settings every connection needs, direct or through a lobby: the agent this machine plays and the
+        /// test options. The lobby sets the transport's address itself.</summary>
+        public void Prepare()
         {
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
-            utp.SetConnectionData(ip, port, "0.0.0.0");
-            NetworkManager.Singleton.NetworkConfig.ConnectionData = new[] { (byte)AgentCatalog.Selected };
+#if UNITY_WEBGL && !UNITY_EDITOR
+            utp.UseWebSockets = true; // a browser can only reach Relay over secure WebSockets
+#endif
+            utp.DisconnectTimeoutMS = 10000; // a player who vanished (closed the tab, lost the connection) is dropped after 10 s
+            // The agent this machine plays, then its lobby player id (so the host can match the connection to the lobby)
+            var id = System.Text.Encoding.UTF8.GetBytes(OnlineLobby.PlayerId);
+            var data = new byte[1 + id.Length];
+            data[0] = (byte)AgentCatalog.Selected;
+            System.Array.Copy(id, 0, data, 1, id.Length);
+            NetworkManager.Singleton.NetworkConfig.ConnectionData = data;
 
             // Test options: -lag <ms> and -loss <percent> make this machine's connection worse (development builds and the Editor only)
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

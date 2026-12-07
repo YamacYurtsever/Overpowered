@@ -127,8 +127,8 @@ namespace Overpowered
             var stats = local != null ? local.GetComponent<IStatsInfo>() : null;
             statsText.Text = showStats && stats != null ? stats.StatsText : "";
 
-            // Agent panel
-            if (local != null && !amDead)
+            // Agent panel (bottom left): live skill state for testing, so only in the Editor and development builds
+            if (local != null && !amDead && (Application.isEditor || Debug.isDebugBuild))
             {
                 var info = local.GetComponent<IHudInfo>();
                 bagText.Text = info != null ? info.HudText : "";
