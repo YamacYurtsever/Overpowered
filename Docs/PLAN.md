@@ -100,7 +100,7 @@ Every agent's health was raised 30% after playtests (fights ended too fast), the
 **Weapon:** the bag.
 
 **Passive: the bag**
-- Starts with 10 cards: 2× each of $5, $10, $15, $20, $25. Damage is a flat part plus a small part for the card's value, so values stay close: throw and recall both `22.5 + value × 0.5` (25 for $5, 30 for $15, 35 for $25). Tuning lives on `BagThrower` and `BagRecall` (`baseDamage`, `damagePerDollar`).
+- Starts with 10 cards: 2× each of $5, $10, $15, $20, $25. Damage is a flat part plus a small part for the card's value, so values stay close: throw and recall both `10 + value × 0.5` (12.5 for $5, 17.5 for $15, 22.5 for $25). Tuning lives on `BagThrower` and `BagRecall` (`baseDamage`, `damagePerDollar`).
 - The bag's size grows with its money, uncapped: `scale = 0.4 + 0.0367 × sqrt(money)`.
 - Movement slows with money, uncapped: `speed = baseSpeed / (1 + (money / 500) ^ 1.3)`, with a 3% floor. About 83% at the starting $150, 50% at $500, 29% at $1,000, 14% at $2,000.
 - No cap on the bag or its effects, except that a money bomb sends it back with at most its starting number of cards (see Special). Tuning lives on `BagScaling` (`slowdownScale`, `slowdownSharpness`, `sizeGrowth`).
