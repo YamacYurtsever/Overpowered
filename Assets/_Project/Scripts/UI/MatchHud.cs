@@ -102,6 +102,10 @@ namespace Overpowered
 
             switch (match.State)
             {
+                case MatchState.Lobby when NetBootstrap.IsSolo:
+                    status.Text = "SOLO PRACTICE   C: CHANGE AGENT   TAB: STATS   ESC: MENU";
+                    message.Text = "";
+                    break;
                 case MatchState.Lobby:
                     status.Text = $"LOBBY  -  {match.PlayerCount} PLAYER" + (match.PlayerCount == 1 ? "" : "S") + "   C: CHANGE AGENT   TAB: STATS";
                     message.Text = match.PlayerCount < MatchManager.MinPlayers

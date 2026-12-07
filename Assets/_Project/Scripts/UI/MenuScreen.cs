@@ -130,7 +130,7 @@ namespace Overpowered
             listGroup = new GameObject("LobbyList", typeof(RectTransform));
             var g = (RectTransform)listGroup.transform;
             g.SetParent(rt, false);
-            listHeader = Text("LobbiesLabel", g, "LOBBIES", 4f, PixelText.Anchor.TopLeft, new Vector2(R - 130f, 318f), Muted);
+            listHeader = Text("LobbiesLabel", g, "", 4f, PixelText.Anchor.TopLeft, new Vector2(R - 130f, 318f), Muted);
             for (int i = 0; i < Rows; i++)
             {
                 var row = Box("Lobby" + i, g, new Vector2(R, 245f - i * 94f), new Vector2(760f, 84f), Field);
@@ -450,6 +450,7 @@ namespace Overpowered
             try
             {
                 net.Prepare();
+                NetBootstrap.MarkSolo();
                 await OnlineLobby.HostSolo();
                 if (this == null) return;
                 SetStatus("", false);
@@ -474,7 +475,7 @@ namespace Overpowered
 
             if (mode == Mode.List)
             {
-                listHeader.Text = lobbies.Count > Rows ? $"LOBBIES ({lobbies.Count}, SCROLL FOR MORE)" : "LOBBIES";
+                listHeader.Text = lobbies.Count > Rows ? $"{lobbies.Count} LOBBIES, SCROLL FOR MORE" : "";
                 for (int i = 0; i < Rows; i++)
                 {
                     int index = scroll + i;

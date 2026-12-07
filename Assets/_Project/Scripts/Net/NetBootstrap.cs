@@ -59,7 +59,13 @@ namespace Overpowered
 
         private static bool lobbyArgsUsed;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => lobbyArgsUsed = false; // once per launch, and once per Play session in the Editor
+        private static void ResetStatics() { lobbyArgsUsed = false; IsSolo = false; } // once per launch, and once per Play session in the Editor
+
+        /// <summary>This game is solo practice (PLAY SOLO): nobody else can join, so there is no waiting for players.</summary>
+        public static bool IsSolo { get; private set; }
+
+        /// <summary>The menu's browser path marks a solo game it started through a lobby.</summary>
+        public static void MarkSolo() => IsSolo = true;
 
         private static string Arg(string[] args, string key)
         {
@@ -249,6 +255,7 @@ namespace Overpowered
         public void StartSolo()
         {
             Prepare();
+            IsSolo = true;
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
             for (ushort p = port; p < port + 5; p++)
             {
@@ -270,6 +277,7 @@ namespace Overpowered
         /// test options. The lobby sets the transport's address itself.</summary>
         public void Prepare()
         {
+            IsSolo = false;
             var utp = NetworkManager.Singleton.GetComponent<UnityTransport>();
 #if UNITY_WEBGL && !UNITY_EDITOR
             utp.UseWebSockets = true; // a browser can only reach Relay over secure WebSockets
