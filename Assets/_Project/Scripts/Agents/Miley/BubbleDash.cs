@@ -18,7 +18,7 @@ namespace Overpowered
         [SerializeField] private float cooldown = 6f;
         [SerializeField] private float speed = 20f;
         [Tooltip("Damage to each enemy she flies through (once per enemy per dash).")]
-        [SerializeField] private float contactDamage = 6f;
+        [SerializeField] private float contactDamage = 15f;
         [SerializeField] private float contactRadius = 0.6f;
         [SerializeField] private float maxDuration = 8f;
         [Tooltip("She stays untargetable this long after the server's dash ends, to cover the delay to her own machine.")]

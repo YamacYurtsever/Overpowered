@@ -15,7 +15,7 @@ namespace Overpowered
         public static ZamzamWells Instance { get; private set; }
 
         [SerializeField] private Vector2[] positions = new Vector2[0];
-        [SerializeField] private float healAmount = 40f;
+        [SerializeField] private float healAmount = 60f;
         [SerializeField] private float cooldown = 20f;
         [Tooltip("How close you stand to use it.")]
         [SerializeField] private float useRadius = 1.5f;

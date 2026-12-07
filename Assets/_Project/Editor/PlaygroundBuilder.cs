@@ -12,7 +12,8 @@ namespace Overpowered.EditorTools
         private const string Art = "Assets/_Project/Art/Mr. Monopoly/";
         private const string Prefabs = "Assets/_Project/Prefabs/";
         private const string ScenePath = "Assets/_Project/Scenes/Playground.unity";
-        private const float PlayerMaxHealth = 150f; // dummies keep the default 100
+        private const float PlayerMaxHealth = 195f;
+        private const float DummyHealth = 200f;
         private static Texture2D pixelFont;
         private const string PixelPath = "Assets/_Project/Art/Pixel.png";
 
@@ -39,8 +40,9 @@ namespace Overpowered.EditorTools
             var memo = BuildMemo(pixel, controller);
             var arda = BuildArda(pixel, controller);
             var marx = BuildMarx(pixel, controller);
-            BuildCatalog(player, miley, memo, arda, marx);
-            var agentList = BuildAgentPrefabList(miley, memo, arda, marx);
+            var mcgregor = BuildMcGregor(pixel, controller);
+            BuildCatalog(player, miley, memo, arda, marx, mcgregor);
+            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -405,6 +407,51 @@ namespace Overpowered.EditorTools
             public Sprite Circle, Ring;
         }
 
+        // A rebuild keeps the numbers already tuned in the prefabs: every plain value (number, toggle, text, color,
+        // vector) on a script that the old prefab also had is copied over, so the code defaults only fill in new
+        // fields and new prefabs. To change a number that is already in a prefab, change it in the prefab.
+        private static GameObject SavePrefab(GameObject root, string path)
+        {
+            KeepTuning(root, path);
+            return PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+
+        private static void KeepTuning(GameObject root, string path)
+        {
+            var old = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (old == null) return;
+            foreach (var comp in root.GetComponents<MonoBehaviour>())
+            {
+                if (comp == null || comp is Unity.Netcode.NetworkObject || comp is Unity.Netcode.Components.NetworkTransform) continue;
+                var was = old.GetComponent(comp.GetType());
+                if (was == null) continue;
+                var src = new SerializedObject(was);
+                var dst = new SerializedObject(comp);
+                var it = src.GetIterator();
+                bool enter = true;
+                while (it.NextVisible(enter))
+                {
+                    enter = false; // top-level fields only
+                    if (it.name == "m_Script" || it.name.StartsWith("m_") || it.name == "ShowTopMostFoldoutHeaderGroup") continue;
+                    switch (it.propertyType)
+                    {
+                        case SerializedPropertyType.Float:
+                        case SerializedPropertyType.Integer:
+                        case SerializedPropertyType.Boolean:
+                        case SerializedPropertyType.Enum:
+                        case SerializedPropertyType.String:
+                        case SerializedPropertyType.Color:
+                        case SerializedPropertyType.Vector2:
+                        case SerializedPropertyType.Vector3:
+                        case SerializedPropertyType.Rect:
+                            if (dst.FindProperty(it.propertyPath) != null) dst.CopyFromSerializedProperty(it);
+                            break;
+                    }
+                }
+                dst.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
         private static Sprite LoadFx(string file)
         {
             string path = "Assets/_Project/Art/Fx/" + file;
@@ -436,7 +483,7 @@ namespace Overpowered.EditorTools
             vsr.sprite = bagSprite; vsr.sortingOrder = 16;
             var thrownComp = tb.AddComponent<ThrownBag>();
             Set(thrownComp, "visual", vis.transform);
-            a.Thrown = PrefabUtility.SaveAsPrefabAsset(tb, Prefabs + "Thrown Bag.prefab").GetComponent<ThrownBag>();
+            a.Thrown = SavePrefab(tb, Prefabs + "Thrown Bag.prefab").GetComponent<ThrownBag>();
             Object.DestroyImmediate(tb);
 
             // The empty bag on the floor
@@ -448,7 +495,7 @@ namespace Overpowered.EditorTools
             col.isTrigger = true; col.radius = 0.6f; // x0.8 scale = about 0.5 world units, so it stays easy to walk over
             var droppedComp = db.AddComponent<DroppedBag>();
             Set(droppedComp, "sprite", dsr);
-            a.Dropped = PrefabUtility.SaveAsPrefabAsset(db, Prefabs + "Dropped Bag.prefab").GetComponent<DroppedBag>();
+            a.Dropped = SavePrefab(db, Prefabs + "Dropped Bag.prefab").GetComponent<DroppedBag>();
             Object.DestroyImmediate(db);
             return a;
         }
@@ -512,7 +559,7 @@ namespace Overpowered.EditorTools
             gcol.radius = 0.27f; // x1.5 scale = 0.4 world units
             var gc = g.AddComponent<GroundCard>();
             Set(gc, "sprite", gsr);
-            ground = PrefabUtility.SaveAsPrefabAsset(g, Prefabs + "Ground Card.prefab").GetComponent<GroundCard>();
+            ground = SavePrefab(g, Prefabs + "Ground Card.prefab").GetComponent<GroundCard>();
             Object.DestroyImmediate(g);
 
             // Card in flight
@@ -529,7 +576,7 @@ namespace Overpowered.EditorTools
             col.radius = 0.15f; // x2 scale = 0.3 world units
             var tc = go.AddComponent<ThrownCard>();
             Set(tc, "sprite", sr);
-            var thrown = PrefabUtility.SaveAsPrefabAsset(go, Prefabs + "Thrown Card.prefab").GetComponent<ThrownCard>();
+            var thrown = SavePrefab(go, Prefabs + "Thrown Card.prefab").GetComponent<ThrownCard>();
             Object.DestroyImmediate(go);
             return thrown;
         }
@@ -625,14 +672,14 @@ namespace Overpowered.EditorTools
             so.FindProperty("agentId").stringValue = agentId;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + prefabName + ".prefab");
+            var prefab = SavePrefab(root, Prefabs + prefabName + ".prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }
 
         private static GameObject BuildPlayer(Sprite idle, Sprite weaponSprite, RuntimeAnimatorController controller, ThrownCard thrown, GroundCard ground, CardSet cardSet, SpecialAssets special, Sprite pixel)
         {
-            var c = BuildCharacterBase("Player", idle, weaponSprite, controller, PlayerMaxHealth, 5f);
+            var c = BuildCharacterBase("MrMonopoly", idle, weaponSprite, controller, PlayerMaxHealth, 5f);
             var root = c.Root;
             root.AddComponent<Bag>();
             var thrower = root.AddComponent<BagThrower>();
@@ -654,11 +701,11 @@ namespace Overpowered.EditorTools
             return FinishCharacter(c, "monopoly", pixel,
                 new Behaviour[] { c.Move, thrower, recall, bagSpecial },
                 new Behaviour[] { c.Move, c.Aim, thrower, recall, bagSpecial },
-                new MonoBehaviour[] { thrower, recall, bagSpecial }, "Player");
+                new MonoBehaviour[] { thrower, recall, bagSpecial }, "MrMonopoly");
         }
 
         private const string MileyArt = "Assets/_Project/Art/Miley/";
-        private const float MileyHealth = 120f;
+        private const float MileyHealth = 155f;
         private const float MileySpeed = 5.5f;
 
         private static Sprite[] MileyFrames(string folder, string prefix, int count) => Frames(MileyArt, folder, prefix, count);
@@ -699,7 +746,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MemoArt = "Assets/_Project/Art/Memo/";
-        private const float MemoHealth = 130f;
+        private const float MemoHealth = 170f;
         private const float MemoSpeed = 5.5f;
 
         private static GameObject BuildMemo(Sprite pixel, RuntimeAnimatorController baseController)
@@ -732,7 +779,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string ArdaArt = "Assets/_Project/Art/Arda/";
-        private const float ArdaHealth = 140f;
+        private const float ArdaHealth = 180f;
         private const float ArdaSpeed = 5.5f;
 
         private static GameObject BuildArda(Sprite pixel, RuntimeAnimatorController baseController)
@@ -765,7 +812,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MarxArt = "Assets/_Project/Art/Marx/";
-        private const float MarxHealth = 160f;
+        private const float MarxHealth = 210f;
         private const float MarxSpeed = 5.5f;
 
         private static GameObject BuildMarx(Sprite pixel, RuntimeAnimatorController baseController)
@@ -789,6 +836,58 @@ namespace Overpowered.EditorTools
                 new Behaviour[] { c.Move },
                 new Behaviour[] { c.Move, c.Aim },
                 new MonoBehaviour[] { weapon, layer, revolution }, "Marx");
+        }
+
+        private const string McGregorArt = "Assets/_Project/Art/McGregor/";
+        private const float McGregorHealth = 180f;
+        private const float McGregorSpeed = 5.5f;
+
+        private static GameObject BuildMcGregor(Sprite pixel, RuntimeAnimatorController baseController)
+        {
+            var idle = Frames(McGregorArt, "Idle", "McGregor-Idle", 2);
+            var run = Frames(McGregorArt, "Running", "McGregor-Running", 3);
+            var fist = LoadPixelSprite(McGregorArt + "Fist.png", 16f);
+            var controller = BuildAnimator(baseController, McGregorArt, "McGregor", idle, run);
+
+            var c = BuildCharacterBase("McGregor", idle[0], fist, controller, McGregorHealth, McGregorSpeed);
+            var root = c.Root;
+            var punches = root.AddComponent<Punches>();
+            Set(punches, "fistSprite", fist);
+            Set(punches, "gloveSprite", LoadPixelSprite(McGregorArt + "Glove.png", 16f));
+            var dolly = root.AddComponent<DollyThrow>();
+            Set(dolly, "dollySprite", LoadPixelSprite(McGregorArt + "Dolly.png", 16f));
+            Set(dolly, "wreckSprite", LoadPixelSprite(McGregorArt + "Dolly-Wreck.png", 16f));
+            Set(dolly, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
+            Set(dolly, "circle", LoadFx("Circle.png"));
+            Set(dolly, "ring", LoadFx("Ring.png"));
+            Set(punches, "pawSprite", LoadPixelSprite(McGregorArt + "Paw.png", 16f));
+            Set(punches, "silverPawSprite", LoadPixelSprite(McGregorArt + "Paw-Silver.png", 16f));
+            Set(punches, "gorillaFistSprite", LoadPixelSprite(McGregorArt + "Gorilla-Fist.png", 16f));
+            Set(punches, "goldFistSprite", LoadPixelSprite(McGregorArt + "Gorilla-Fist-Gold.png", 16f));
+            Set(punches, "ring", LoadFx("Ring.png"));
+            Set(punches, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
+            Set(punches, "crack", LoadPixelSprite(McGregorArt + "Crack.png", 16f));
+            Set(punches, "goldShineSprite", LoadPixelSprite(McGregorArt + "Gorilla-Fist-Gold-Shine.png", 16f));
+            var tattoos = root.AddComponent<Tattoos>();
+            Set(tattoos, "manIdle", idle);
+            Set(tattoos, "manRun", run);
+            Set(tattoos, "tigerIdle", Frames(McGregorArt, "Idle", "Tiger-Idle", 2));
+            Set(tattoos, "tigerRun", Frames(McGregorArt, "Running", "Tiger-Running", 3));
+            Set(tattoos, "gorillaIdle", Frames(McGregorArt, "Idle", "Gorilla-Idle", 2));
+            Set(tattoos, "gorillaRun", Frames(McGregorArt, "Running", "Gorilla-Running", 3));
+            Set(tattoos, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
+            Set(tattoos, "circle", LoadFx("Circle.png"));
+            Set(tattoos, "ring", LoadFx("Ring.png"));
+            Set(tattoos, "crack", LoadPixelSprite(McGregorArt + "Crack.png", 16f));
+            Set(tattoos, "tigerIcons", new Object[] { LoadIcon("McGregor-Tiger-Primary"), LoadIcon("McGregor-Tiger-Secondary"), LoadIcon("McGregor-Gorilla-Special") });
+            Set(tattoos, "gorillaIcons", new Object[] { LoadIcon("McGregor-Gorilla-Primary"), LoadIcon("McGregor-Gorilla-Secondary"), LoadIcon("McGregor-Gorilla-Special") });
+            Set(punches, "clawSlashSprite", LoadPixelSprite(McGregorArt + "Claw-Slash.png", 16f));
+            root.AddComponent<McGregorStats>();
+
+            return FinishCharacter(c, "mcgregor", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { punches, dolly, tattoos }, "McGregor");
         }
 
         private static void BuildTileWorld(TileWorld world)
@@ -840,7 +939,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -907,12 +1006,32 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "PULL, THEN PUSH.\nHITS SPEED YOU UP", "HIDE IN FIELDS.\nRIDE THE TRACKS", "TRACKS EXPLODE.\nFIELDS BURN" },
                     health = MarxHealth, speed = MarxSpeed, accent = new Color(0.88f, 0.35f, 0.29f),
                 },
+                new AgentCatalog.Agent
+                {
+                    id = "mcgregor", displayName = "MCGREGOR", tagline = "THE NOTORIOUS",
+                    prefab = mcgregor,
+                    idle = Frames(McGregorArt, "Idle", "McGregor-Idle", 2),
+                    run = Frames(McGregorArt, "Running", "McGregor-Running", 3),
+                    icons = new[] { LoadIcon("McGregor-Primary"), LoadIcon("McGregor-Secondary"), LoadIcon("McGregor-Special") },
+                    skillNames = new[] { "PUNCHES", "THE DOLLY", "THE TATTOOS" },
+                    skillText = new[] { "JAB, JAB, CROSS. 5 HITS\nAND THE GLOVES GO ON", "THROW IT, THEN SWAP\nPLACES WITH THE WRECK", "BECOME THE TIGER. A KILL\nUNLOCKS THE GORILLA" },
+                    health = McGregorHealth, speed = McGregorSpeed, accent = new Color(0.37f, 0.7f, 0.49f),
+                },
             };
+            // The select screen shows what the prefabs really have (numbers tuned by hand included)
+            foreach (var entry in catalog.agents)
+            {
+                if (entry.prefab == null) continue;
+                var h = entry.prefab.GetComponent<Health>();
+                var m = entry.prefab.GetComponent<PlayerController>();
+                if (h != null) entry.health = h.Max;
+                if (m != null) entry.speed = m.BaseSpeed;
+            }
             EditorUtility.SetDirty(catalog);
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
@@ -921,6 +1040,7 @@ namespace Overpowered.EditorTools
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = memo });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = arda });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = marx });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = mcgregor });
             AssetDatabase.CreateAsset(list, path);
             return list;
         }
@@ -941,7 +1061,8 @@ namespace Overpowered.EditorTools
             sr.sprite = idle;
             sr.sortingOrder = 9;
 
-            root.AddComponent<Health>();
+            var dummyHealth = root.AddComponent<Health>();
+            SetFloat(dummyHealth, "maxHealth", DummyHealth);
             var flash = root.AddComponent<HitFlash>();
             root.AddComponent<Knockback>();
             var dummyStun = root.AddComponent<StunVisual>();
@@ -965,7 +1086,7 @@ namespace Overpowered.EditorTools
             dnt.SyncRotAngleX = dnt.SyncRotAngleY = dnt.SyncRotAngleZ = false;
             dnt.SyncPositionZ = false;
 
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "Training Dummy.prefab");
+            var prefab = SavePrefab(root, Prefabs + "Training Dummy.prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }
@@ -983,6 +1104,16 @@ namespace Overpowered.EditorTools
         {
             var so = new SerializedObject(target);
             so.FindProperty(field).floatValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Set(Object target, string field, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null || !prop.isArray) { Debug.LogError($"No array {field} on {target.GetType().Name}"); return; }
+            prop.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

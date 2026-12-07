@@ -7,7 +7,7 @@ namespace Overpowered
     /// <summary>Miley's Primary (left click, hold): blow a bubble toward the mouse.</summary>
     public class BubbleShooter : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
-        [SerializeField] private float cooldown = 0.28f;
+        [SerializeField] private float cooldown = 0.3f;
         [SerializeField] private float speed = 14f;
         [Tooltip("How quickly a bubble slows down. Its range is speed / decel.")]
         [SerializeField] private float decel = 3.2f;

@@ -93,7 +93,9 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 Three skills each: Primary (left click), Secondary (right click), Special (space).
 
-### Mr. Monopoly (health 150, speed 5)
+Every agent's health was raised 30% after playtests (fights ended too fast); the gaps between them stayed the same. Training dummies have 200 (were 100).
+
+### Mr. Monopoly (health 195, speed 5)
 
 **Weapon:** the bag.
 
@@ -117,7 +119,7 @@ Three skills each: Primary (left click), Secondary (right click), Special (space
 - He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. **If the blast kills anyone, the bag comes back with everything it held**, not just the best cards (an execution keeps the stack). The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
 - At $500 or more the bag glows gold, with a small screen shake as it crosses the threshold.
 
-### Miley (health 120, speed 5.5)
+### Miley (health 155, speed 5.5)
 
 Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bubble wand. Her bubbles are her range.
 
@@ -141,12 +143,12 @@ Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bu
 
 | | Value |
 |---|---|
-| Bubble | every 0.28 s, starts at 14 units/s and slows (range about 4.4), radius 0.32, 9 damage, lives 3.5 s |
+| Bubble | every 0.3 s (tuned from 0.28), starts at 14 units/s and slows (range about 4.4), radius 0.32, 9 damage, lives 3.5 s |
 | Slow | 55% speed for 1.5 s |
-| Bubble dash | 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 6 damage to each enemy flown through (once per dash), each bubble reached bursts for 10 damage within 1 unit |
+| Bubble dash | 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 15 damage to each enemy flown through (once per dash; tuned from 6), each bubble reached bursts for 10 damage within 1 unit |
 | Bubble storm | 12 s cooldown, 20 bubbles in a ring at 7 to 17 units/s, live 5 to 5.6 s |
 
-### Memo (health 130, speed 5.5)
+### Memo (health 170, speed 5.5)
 
 Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft light where the face would be. His kit disarms one enemy at a time, powers up his verses, and reshapes the arena for a while.
 
@@ -175,7 +177,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
 | Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
 
-### Arda (health 140, speed 5.5)
+### Arda (health 180, speed 5.5)
 
 The first melee agent: a golfer who hits fast up close, hides underwater and comes back as a shark, and can swap his club for a huge driver.
 
@@ -202,7 +204,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | Driver | 6 s (was 7), 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
 
-### Marx (health 160, speed 5.5)
+### Marx (health 210, speed 5.5)
 
 Weapon: a sickle and a hammer. The first agent who builds the map: crop fields to hide in and train tracks to ride, which everyone can use, until his Special burns the fields and blows up the tracks.
 
@@ -233,8 +235,8 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 | Tiles | 5 charges, one back every 3 s |
 | Carts | 12 units/s |
 | Special | 15 s cooldown, tracks warn for 0.6 s, fields burn at once |
-| Track explosion | 35 damage to enemies within 1 cell of any track, once per enemy |
-| Burning fields | 5 s, 6 damage every 0.5 s (60 over the whole burn) and a slow to 60% speed, to anyone in them except Marx |
+| Track explosion | 40 damage (tuned from 35) to enemies within 1 cell of any track, once per enemy |
+| Burning fields | 5 s, 10 damage every 0.5 s (100 over the whole burn; tuned from 6) and a slow to 60% speed, to anyone in them except Marx |
 | Breaking terrain | the hammer breaks inner wall blocks and Memo's mountains, 3 hammer hits each; these hits give no momentum |
 
 **Breakable walls.** The inner walls are built from 1 by 1 blocks on the tile grid; the border walls never break. A block shows cracks after one and two hammer hits and breaks on the third. A broken block is plain floor: anyone walks and shoots through it, and Marx can build on it. Broken blocks stay broken until the next match starts. The server keeps the list of damaged blocks (BreakableWalls) and every machine applies it, so late joiners see the same holes. Track explosions do not break walls.
@@ -299,9 +301,9 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 **Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
 - **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
 - **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles and verses bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
-- **Four fountains** (`ZamzamWells`) against the border wall, at the corners of the square whose corners touch the rim (45 degrees, 18 from the middle). Each is pixel art in the game's style (dark outline, cream stone basin, blue water, a spout set into the wall and a stream running down the wall into it; two stream frames flicker while it is ready). Standing within 1.5 heals **40** (only if hurt, the nearest hurt player), then that fountain rests **20 s** for everyone (server-owned, so late joiners see it): the stream stops and the basin is empty (dry stone), then a little water returns at 30% of the rest and it is full again at 65%, with the stream back when it is ready. A new match makes every fountain ready. Nothing can be built on one, and a mountain cannot land on one or on the center.
+- **Four fountains** (`ZamzamWells`) against the border wall, at the corners of the square whose corners touch the rim (45 degrees, 18 from the middle). Each is pixel art in the game's style (dark outline, cream stone basin, blue water, a spout set into the wall and a stream running down the wall into it; two stream frames flicker while it is ready). Standing within 1.5 heals **60** (raised from 40 after the 30% health raise; only if hurt, the nearest hurt player), then that fountain rests **20 s** for everyone (server-owned, so late joiners see it): the stream stops and the basin is empty (dry stone), then a little water returns at 30% of the rest and it is full again at 65%, with the stream back when it is ready. A new match makes every fountain ready. Nothing can be built on one, and a mountain cannot land on one or on the center.
 - **Breakable walls** (3 hammer hits each, like all inner walls): eight single pillars around the middle (radius 7.5, wide gaps, so the center stays open) and a stepped zigzag arc of 13 blocks, one thick, about 5 in front of each fountain and facing the middle, with open ends so it can be walked around.
-- Numbers are first guesses, not playtested: heal 40, cooldown 20 s, use radius 1.5, radius 19.
+- Numbers are first guesses, not playtested: heal 60, cooldown 20 s, use radius 1.5, radius 19.
 - Verified in the Editor as host with Memo, Mr. Monopoly and Miley (the bounces on the first, smaller version of the map; the heal again on this one): a fountain healed 70 to 110; a verse fired at the center came back and hit Memo for 5; a $5 card came back for 10 and the bag stayed at 10 cards (no tripling); a bubble came back and popped on Miley for 9. The bigger layout was only looked at, not re-run. Not tested: Marx on this map, Arda's dive near the center, a client over `-lag` and `-loss`, and the feel of the fountains and the bigger size.
 - Ideas for later, not planned: a counterclockwise current around the center, a fast strip across the map, a low wall that blocks projectiles but not movement, minarets for ambush cover.
 - Decide: whether a fountain needs a cap so one player cannot camp it, and whether 19 is the right size for the player counts we play.
@@ -326,7 +328,16 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
 - Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
 
-**More agents.** Memo was M9, Arda was M10, Marx was M11. No further agent is designed yet.
+**More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below); no further agent is designed yet.
+
+**McGregor (built, first version; a real person: rename before any public release).** A brawler who throws a dolly and swaps places with the wreckage, and whose tattoos come alive (tiger, then gorilla). Health 180, speed 5.5.
+- **Primary: punches.** Hold to punch every 0.28 s: jab, jab, cross. Jabs do 8, the cross does 14 and knocks back 1.5; a pause over 0.9 s starts the combo again. Reach 1.3, arc 80, no wall check (short on purpose).
+- **Passive: the gloves.** After 5 punches that hit he puts on red MMA gloves: x1.5 punch damage (jab 12, cross 21). 4 s without a punch that hits and they come off; the count toward them resets after the same pause.
+- **Secondary: the dolly.** Right click lobs it to the cursor, over walls, up to 8 away (0.6 s in the air, with a shadow). Where it lands: 20 damage in radius 1.6 and knockback 1.5, then wreckage for 5 s, placed where he can stand. Right click while the wreckage is there: he and the wreckage change places in smoke (a true swap, so he can swap back), every 2 s. Cooldown 15 s from the throw (tuned by hand from 6 s, 0.8 s, 10 s).
+- **Verified on a host with dummies:** the combo (8, 8, 14, 8, 8, then a gloved 21), the gloves after the 5th hit, the throw (20 damage, wreckage), and the swap both ways. **Not tested:** a second player, a client over lag, real input, the swap smoke seen in motion.
+- **Special: the tattoos (Space).** He becomes the **tiger** for 6 s: x1.35 speed, claw swipes 11, 11, 15 (reach 1.4, arc 120, every 0.22 s). Right click pounces up to 6 (0.35 s): 22 damage all around where it lands (radius 1.8), cooldown 4 s. A **kill** as the tiger (players and training dummies) unlocks the **gorilla**: press Special again before the tiger runs out to become it. If the tiger ends first the chance is gone and the cooldown starts. The gorilla, 6 s: 1.3x size, x0.85 speed, takes 30% less damage, punches 25, 25 (knockback 1.5, reach 1.7, arc 120, every 0.5 s), then a two-fist ground slam: 40 to everyone within 1.6 of where it lands, pushed away and thrown up 0.5 s. Heavy effects on every hit (thump, dust, shockwave, shake for everyone near; the slam cracks the floor). Each kill as the gorilla starts his 6 s over. (Tiger and gorilla tuned by hand from 8 s.) Right click leaps up to 6 (0.55 s): 15 damage and everyone in radius 2.2 is thrown up (stunned 0.8 s), cooldown 6 s. Both leaps fly over walls and land on the nearest spot he fits. The dolly is off while he is an animal (any wreckage stays). Cooldown 30 s from when he is McGregor again.
+- **The 5-hit passive in each form:** gloves (McGregor), silver claws (tiger), gold fists (gorilla). Changing form starts it over.
+- **Verified on a host with dummies:** tiger form, the pounce (22), banking (forced), the gorilla (x0.7 damage taken), the leap (15 and a launch with the hop). **Not tested:** a real kill banking the gorilla in play, a client over lag, real input.
 
 **Tried and dropped: Hasbullah** (a grappler whose size followed his max health: bite, charged lunge onto a back to drain, a shrink, a jump into a giant form). Built and removed in full: it was not fun to play (long waits between lunges, a special that was weak without a drain first) and the shrink felt out of theme. If a grappler comes back, start from a grab or throw, not a shrink.
 

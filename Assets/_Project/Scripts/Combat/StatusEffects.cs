@@ -19,6 +19,8 @@ namespace Overpowered
         /// <summary>1 normally, less while slowed. Movement multiplies its speed by this.</summary>
         public float SpeedFactor => IsSlowed ? slowFactor : 1f;
         public event Action<float> Stunned;
+        /// <summary>Thrown up in the air for this long (every machine). StunVisual makes them hop.</summary>
+        public event Action<float> Launched;
 
         /// <summary>Server only. Speed is multiplied by factor (0.5 = half speed) for the duration. The stronger slow wins, and a new hit refreshes the time.</summary>
         public void Slow(float factor, float duration)
@@ -43,6 +45,24 @@ namespace Overpowered
             var health = GetComponent<Health>();
             if (health != null && health.Untargetable) return;
             StunRpc(duration);
+        }
+
+        /// <summary>Server only. Thrown up in the air: stunned for the duration and hopping (McGregor's gorilla).</summary>
+        public void Launch(float duration)
+        {
+            if (!IsServer || !IsSpawned) return;
+            var health = GetComponent<Health>();
+            if (health != null && (health.Untargetable || health.IsDead)) return;
+            LaunchRpc(duration);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void LaunchRpc(float duration)
+        {
+            stunUntil = Mathf.Max(stunUntil, Time.time + duration);
+            Stunned?.Invoke(duration);
+            Launched?.Invoke(duration);
+            AudioManager.Play("stun", transform.position, 0.8f);
         }
 
         [Rpc(SendTo.Everyone)]

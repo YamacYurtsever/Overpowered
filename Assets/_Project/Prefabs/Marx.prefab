@@ -338,7 +338,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Health
   ShowTopMostFoldoutHeaderGroup: 1
-  maxHealth: 160
+  maxHealth: 210
 --- !u!114 &7825964366609914003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -528,10 +528,10 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   cooldown: 15
   warning: 0.6
-  trackDamage: 35
+  trackDamage: 50
   trackReach: 1
   burnSeconds: 5
-  burnDamage: 6
+  burnDamage: 15
   burnPeriod: 0.5
   burnSlow: 0.6
 --- !u!114 &5787016859231257417
@@ -612,7 +612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3224099839
+  GlobalObjectIdHash: 2778549955
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

@@ -30,6 +30,8 @@ namespace Overpowered
             public ISkillCooldown source;
             public ISkillAvailable available;
             public ISkillCharges charges;
+            public ISkillIcon iconSource;
+            public Sprite baseIcon;
             public PixelText count;
             public Image frame;
             public Image icon;
@@ -58,8 +60,10 @@ namespace Overpowered
                 views[i].source = i < sources.Length ? sources[i] as ISkillCooldown : null;
                 views[i].available = i < sources.Length ? sources[i] as ISkillAvailable : null;
                 views[i].charges = i < sources.Length ? sources[i] as ISkillCharges : null;
+                views[i].iconSource = i < sources.Length ? sources[i] as ISkillIcon : null;
                 views[i].count.Text = "";
                 if (icons != null && i < icons.Length && icons[i] != null) views[i].icon.sprite = icons[i];
+                views[i].baseIcon = views[i].icon.sprite;
                 views[i].icon.color = views[i].source != null ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             }
         }
@@ -139,6 +143,12 @@ namespace Overpowered
             foreach (var v in views)
             {
                 if (v.source == null) continue;
+
+                if (v.iconSource != null)
+                {
+                    var want = v.iconSource.Icon != null ? v.iconSource.Icon : v.baseIcon;
+                    if (v.icon.sprite != want) v.icon.sprite = want;
+                }
 
                 float remaining = v.source.CooldownRemaining;
                 float duration = Mathf.Max(0.0001f, v.source.CooldownDuration);

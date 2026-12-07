@@ -22,6 +22,9 @@ namespace Overpowered
 
         public float Max => maxHealth;
 
+        /// <summary>Server: damage taken is multiplied by this (McGregor's gorilla takes less).</summary>
+        public float DamageTaken { get; set; } = 1f;
+
         /// <summary>Server: while true nothing can hurt or stun this (Miley's dash).</summary>
         public bool Untargetable { get; set; }
 
@@ -78,6 +81,7 @@ namespace Overpowered
         {
             if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable || IsImmuneTo(attacker)) return;
             if (attacker != NoAttacker) LastAttacker = attacker;
+            damage *= DamageTaken;
             current.Value = Mathf.Max(0f, current.Value - damage);
             DamagedRpc(damage, hitDirection);
             if (current.Value <= 0f) dead.Value = true;

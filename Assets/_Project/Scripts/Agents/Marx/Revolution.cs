@@ -17,12 +17,12 @@ namespace Overpowered
         [SerializeField] private float cooldown = 15f;
         [SerializeField] private float warning = 0.6f;
         [Header("Track explosion")]
-        [SerializeField] private float trackDamage = 35f;
+        [SerializeField] private float trackDamage = 40f;
         [Tooltip("In cells: an enemy this many cells or fewer from a track is hit.")]
         [SerializeField] private int trackReach = 1;
         [Header("Burning fields")]
         [SerializeField] private float burnSeconds = 5f;
-        [SerializeField] private float burnDamage = 6f;
+        [SerializeField] private float burnDamage = 10f;
         [SerializeField] private float burnPeriod = 0.5f;
         [Tooltip("Enemies in a burning field move at this times their speed, so the fire holds them.")]
         [Range(0f, 1f)] [SerializeField] private float burnSlow = 0.6f;
@@ -80,7 +80,9 @@ namespace Overpowered
             ulong me = OwnerClientId;
             world.SetStateOwned(me, TileData.Field, TileData.Normal, TileData.Burning);
             world.SetStateOwned(me, TileData.Track, TileData.Normal, TileData.Warning);
-            WarnedRpc();
+            // The warning sound is for the tracks only: with none down, the burning fields have their own sound
+            world.Owned(me, TileData.Track, cells, TileData.Warning);
+            if (cells.Count > 0) WarnedRpc();
             var fire = StartCoroutine(BurnFields(world, me));
             yield return ExplodeTracks(world, me);
             yield return fire;

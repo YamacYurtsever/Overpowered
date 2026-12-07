@@ -132,7 +132,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Health
   ShowTopMostFoldoutHeaderGroup: 1
-  maxHealth: 120
+  maxHealth: 155
 --- !u!114 &3705798255382482010
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -299,7 +299,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.BubbleShooter
   ShowTopMostFoldoutHeaderGroup: 1
-  cooldown: 0.28
+  cooldown: 0.3
   speed: 14
   decel: 3.2
   life: 3.5
@@ -318,7 +318,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   cooldown: 6
   speed: 20
-  contactDamage: 6
+  contactDamage: 15
   contactRadius: 0.6
   maxDuration: 8
   graceTime: 0.25
@@ -419,7 +419,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3958006633
+  GlobalObjectIdHash: 4020516299
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

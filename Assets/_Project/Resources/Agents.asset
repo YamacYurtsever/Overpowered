@@ -42,7 +42,7 @@ MonoBehaviour:
     - 'THROW THE BAG.
 
       BIG BAG, BIG BOOM'
-    health: 150
+    health: 195
     speed: 5
     accent: {r: 0.45, g: 0.82, b: 0.45, a: 1}
   - id: miley
@@ -74,7 +74,7 @@ MonoBehaviour:
     - 'BUBBLES EVERYWHERE.
 
       THEN DASH!'
-    health: 120
+    health: 155
     speed: 5.5
     accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}
   - id: memo
@@ -106,7 +106,7 @@ MonoBehaviour:
     - 'AREA DAMAGE. YOUR
 
       VERSES GO THROUGH'
-    health: 130
+    health: 170
     speed: 5.5
     accent: {r: 0.95, g: 0.89, b: 0.63, a: 1}
   - id: arda
@@ -138,7 +138,7 @@ MonoBehaviour:
     - 'A HUGE CLUB. HOLD
 
       CLICK TO SPIN'
-    health: 140
+    health: 180
     speed: 5.5
     accent: {r: 0.56, g: 0.82, b: 0.96, a: 1}
   - id: marx
@@ -170,6 +170,38 @@ MonoBehaviour:
     - 'TRACKS EXPLODE.
 
       FIELDS BURN'
-    health: 160
+    health: 210
     speed: 5.5
     accent: {r: 0.88, g: 0.35, b: 0.29, a: 1}
+  - id: mcgregor
+    displayName: MCGREGOR
+    tagline: THE NOTORIOUS
+    prefab: {fileID: 6540931517696749259, guid: 29f7beaa3846f45c6bd3871a9acd9b78, type: 3}
+    idle:
+    - {fileID: 21300000, guid: cc6d1d0bf325a4c9ebdd8f44715e8880, type: 3}
+    - {fileID: 21300000, guid: c89a070f6b4d44518917b62f1a962e43, type: 3}
+    run:
+    - {fileID: 21300000, guid: 04321de4b3cb7451bb6656e5f6113124, type: 3}
+    - {fileID: 21300000, guid: d0fa2def52c3b464f9f026c4264df723, type: 3}
+    - {fileID: 21300000, guid: 4e2fe0a88b4554edd9d18f75f8737c28, type: 3}
+    icons:
+    - {fileID: 21300000, guid: 2ee326ff84bbd4b06a5955e78fd04eb7, type: 3}
+    - {fileID: 21300000, guid: 5ced3b868ce034722b7ee55881ae55b6, type: 3}
+    - {fileID: 21300000, guid: ff1df88c7be154c91b63de10689ace3d, type: 3}
+    skillNames:
+    - PUNCHES
+    - THE DOLLY
+    - THE TATTOOS
+    skillText:
+    - 'JAB, JAB, CROSS. 5 HITS
+
+      AND THE GLOVES GO ON'
+    - 'THROW IT, THEN SWAP
+
+      PLACES WITH THE WRECK'
+    - 'BECOME THE TIGER. A KILL
+
+      UNLOCKS THE GORILLA'
+    health: 180
+    speed: 5.5
+    accent: {r: 0.37, g: 0.7, b: 0.49, a: 1}

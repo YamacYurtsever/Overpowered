@@ -33,6 +33,7 @@ namespace Overpowered
         // the owner's ride
         private Vector2Int at, next;
         private bool lastWasTrack, frozeMove;
+        private Vector2Int lastCell = new Vector2Int(int.MinValue, int.MinValue);
         private Vector2 sentTo;   // where the last step asked the body to go
         private float blockedFor; // how long the body has been falling short of it
         private const float BlockedDrop = 0.12f;
@@ -111,9 +112,11 @@ namespace Overpowered
             {
                 var cell = TileWorld.CellOf(rb.position);
                 bool isTrack = world.IsTrack(cell);
-                // Board only at an end, stepping on from off the tracks (the middle of a line is plain ground)
-                if (isTrack && !lastWasTrack && world.IsTrackEnd(cell) && CanBoard) Board(world, cell);
+                // Board only at an end, stepping on from off the tracks (the middle of a line is plain ground).
+                // It has to be a step into a new cell: a track laid under someone standing still does not carry them off.
+                if (isTrack && !lastWasTrack && cell != lastCell && world.IsTrackEnd(cell) && CanBoard) Board(world, cell);
                 lastWasTrack = isTrack;
+                lastCell = cell;
                 return;
             }
 

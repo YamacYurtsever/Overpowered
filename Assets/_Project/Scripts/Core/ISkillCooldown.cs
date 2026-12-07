@@ -24,6 +24,12 @@ namespace Overpowered
         bool Available { get; }
     }
 
+    /// <summary>A skill whose icon changes while playing (McGregor's forms). Null means the agent's usual icon.</summary>
+    public interface ISkillIcon
+    {
+        UnityEngine.Sprite Icon { get; }
+    }
+
     /// <summary>A skill with charges (Marx's tiles). The skill bar shows how many are left and the time to the next
     /// one; the skill is only unusable while none are left.</summary>
     public interface ISkillCharges
