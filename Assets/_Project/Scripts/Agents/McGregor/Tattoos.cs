@@ -36,8 +36,8 @@ namespace Overpowered
 
         [Header("Special")]
         [SerializeField] private float cooldown = 30f;
-        [SerializeField] private float tigerSeconds = 6f;
-        [SerializeField] private float gorillaSeconds = 6f;
+        [SerializeField] private float tigerSeconds = 8f;
+        [SerializeField] private float gorillaSeconds = 8f;
         [SerializeField] private float tigerSpeed = 1.35f;
         [SerializeField] private float gorillaSpeed = 0.85f;
         [Tooltip("Damage the gorilla takes, as a share (0.7 = 30% less).")]

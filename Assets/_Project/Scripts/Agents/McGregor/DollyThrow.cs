@@ -259,6 +259,7 @@ namespace Overpowered
             var sr = go.GetComponent<SpriteRenderer>();
             sr.sprite = sprite;
             sr.sortingOrder = order;
+            SpriteOutline.Add(sr, NetPlayer.ColorOf(OwnerClientId), true, 0.03f); // whose dolly it is, with several McGregors
             return sr;
         }
 

@@ -17,12 +17,12 @@ namespace Overpowered
         [SerializeField] private float cooldown = 15f;
         [SerializeField] private float warning = 0.6f;
         [Header("Track explosion")]
-        [SerializeField] private float trackDamage = 40f;
+        [SerializeField] private float trackDamage = 50f;
         [Tooltip("In cells: an enemy this many cells or fewer from a track is hit.")]
         [SerializeField] private int trackReach = 1;
         [Header("Burning fields")]
         [SerializeField] private float burnSeconds = 5f;
-        [SerializeField] private float burnDamage = 10f;
+        [SerializeField] private float burnDamage = 15f;
         [SerializeField] private float burnPeriod = 0.5f;
         [Tooltip("Enemies in a burning field move at this times their speed, so the fire holds them.")]
         [Range(0f, 1f)] [SerializeField] private float burnSlow = 0.6f;

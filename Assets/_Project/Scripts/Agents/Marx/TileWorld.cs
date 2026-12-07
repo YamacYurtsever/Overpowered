@@ -61,6 +61,7 @@ namespace Overpowered
         private class TileView
         {
             public SpriteRenderer ground, flame;
+            public bool outlined;
         }
 
         private void Awake()
@@ -418,6 +419,13 @@ namespace Overpowered
             {
                 v.ground.sprite = t.state == TileData.Burning ? fieldBurning : fieldSprite;
                 v.ground.sortingOrder = -9; // tracks sit on top where they meet
+            }
+            // whose tiles they are, with several Marxes: drawn under the tile, so neighbours cover the inside edges and
+            // only the outline of the whole patch shows
+            if (!v.outlined)
+            {
+                v.outlined = true;
+                SpriteOutline.Add(v.ground, NetPlayer.ColorOf(t.owner), true, 0.05f);
             }
             bool burning = t.kind == TileData.Field && t.state == TileData.Burning;
             if (burning && v.flame == null)

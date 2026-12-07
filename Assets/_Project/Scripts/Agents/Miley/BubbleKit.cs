@@ -17,9 +17,9 @@ namespace Overpowered
         [Tooltip("Rim color when color outlines are off (with them on, the rim is the owner's color).")]
         [SerializeField] private Color plainRim = new Color(0.47f, 0.84f, 1f);
         [SerializeField] private float radius = 0.32f;
-        [SerializeField] private float damage = 9f;
+        [SerializeField] private float damage = 10f;
         [Tooltip("Damage to enemies near a bubble that Miley's dash pops.")]
-        [SerializeField] private float burstDamage = 10f;
+        [SerializeField] private float burstDamage = 20f;
         [SerializeField] private float burstRadius = 1f;
         [Tooltip("Enemies a bubble touches move at this fraction of their speed...")]
         [SerializeField] private float slowFactor = 0.55f;

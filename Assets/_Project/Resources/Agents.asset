@@ -42,7 +42,7 @@ MonoBehaviour:
     - 'THROW THE BAG.
 
       BIG BAG, BIG BOOM'
-    health: 195
+    health: 175
     speed: 5
     accent: {r: 0.45, g: 0.82, b: 0.45, a: 1}
   - id: miley
@@ -74,7 +74,7 @@ MonoBehaviour:
     - 'BUBBLES EVERYWHERE.
 
       THEN DASH!'
-    health: 155
+    health: 165
     speed: 5.5
     accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}
   - id: memo
@@ -106,7 +106,7 @@ MonoBehaviour:
     - 'AREA DAMAGE. YOUR
 
       VERSES GO THROUGH'
-    health: 170
+    health: 165
     speed: 5.5
     accent: {r: 0.95, g: 0.89, b: 0.63, a: 1}
   - id: arda
@@ -138,7 +138,7 @@ MonoBehaviour:
     - 'A HUGE CLUB. HOLD
 
       CLICK TO SPIN'
-    health: 180
+    health: 190
     speed: 5.5
     accent: {r: 0.56, g: 0.82, b: 0.96, a: 1}
   - id: marx
@@ -170,7 +170,7 @@ MonoBehaviour:
     - 'TRACKS EXPLODE.
 
       FIELDS BURN'
-    health: 210
+    health: 220
     speed: 5.5
     accent: {r: 0.88, g: 0.35, b: 0.29, a: 1}
   - id: mcgregor
@@ -202,6 +202,6 @@ MonoBehaviour:
     - 'BECOME THE TIGER. A KILL
 
       UNLOCKS THE GORILLA'
-    health: 180
+    health: 185
     speed: 5.5
     accent: {r: 0.37, g: 0.7, b: 0.49, a: 1}

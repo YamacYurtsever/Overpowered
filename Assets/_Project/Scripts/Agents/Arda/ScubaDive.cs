@@ -213,6 +213,7 @@ namespace Overpowered
             var sr = go.GetComponent<SpriteRenderer>();
             sr.sprite = sharkOpen;
             sr.sortingOrder = 22;
+            SpriteOutline.Add(sr, NetPlayer.ColorOf(OwnerClientId), true, 0.03f); // whose shark it is, with several Ardas
             go.AddComponent<SharkFx>().Begin(sharkBite);
             AudioManager.Play("shark", at, 1f);
             if (IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(0.3f);

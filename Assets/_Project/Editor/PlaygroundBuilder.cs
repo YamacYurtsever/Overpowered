@@ -12,7 +12,7 @@ namespace Overpowered.EditorTools
         private const string Art = "Assets/_Project/Art/Mr. Monopoly/";
         private const string Prefabs = "Assets/_Project/Prefabs/";
         private const string ScenePath = "Assets/_Project/Scenes/Playground.unity";
-        private const float PlayerMaxHealth = 195f;
+        private const float PlayerMaxHealth = 175f;
         private const float DummyHealth = 200f;
         private static Texture2D pixelFont;
         private const string PixelPath = "Assets/_Project/Art/Pixel.png";
@@ -705,7 +705,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MileyArt = "Assets/_Project/Art/Miley/";
-        private const float MileyHealth = 155f;
+        private const float MileyHealth = 165f;
         private const float MileySpeed = 5.5f;
 
         private static Sprite[] MileyFrames(string folder, string prefix, int count) => Frames(MileyArt, folder, prefix, count);
@@ -746,7 +746,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MemoArt = "Assets/_Project/Art/Memo/";
-        private const float MemoHealth = 170f;
+        private const float MemoHealth = 165f;
         private const float MemoSpeed = 5.5f;
 
         private static GameObject BuildMemo(Sprite pixel, RuntimeAnimatorController baseController)
@@ -779,7 +779,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string ArdaArt = "Assets/_Project/Art/Arda/";
-        private const float ArdaHealth = 180f;
+        private const float ArdaHealth = 190f;
         private const float ArdaSpeed = 5.5f;
 
         private static GameObject BuildArda(Sprite pixel, RuntimeAnimatorController baseController)
@@ -812,7 +812,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MarxArt = "Assets/_Project/Art/Marx/";
-        private const float MarxHealth = 210f;
+        private const float MarxHealth = 220f;
         private const float MarxSpeed = 5.5f;
 
         private static GameObject BuildMarx(Sprite pixel, RuntimeAnimatorController baseController)
@@ -839,7 +839,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string McGregorArt = "Assets/_Project/Art/McGregor/";
-        private const float McGregorHealth = 180f;
+        private const float McGregorHealth = 185f;
         private const float McGregorSpeed = 5.5f;
 
         private static GameObject BuildMcGregor(Sprite pixel, RuntimeAnimatorController baseController)

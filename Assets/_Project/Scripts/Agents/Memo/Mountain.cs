@@ -57,6 +57,8 @@ namespace Overpowered
             m.sprite.sortingOrder = 12; // above projectiles, so a verse going in is hidden until it comes out
             m.baseScale = radius * 2.5f / Mathf.Max(0.01f, mountainSprite.bounds.size.x); // a little wider than the solid circle
             visual.transform.localScale = Vector3.one * m.baseScale;
+            // whose mountain it is, with several Memos (the outline is in the sprite's own units, so undo the scale)
+            SpriteOutline.Add(m.sprite, NetPlayer.ColorOf(m.Owner), true, 0.05f / Mathf.Max(0.01f, m.baseScale));
             m.shadowSize = new Vector3(radius * 2.3f, radius * 0.75f, 1f);
             shadowGo.transform.localPosition = new Vector3(0f, -radius * 0.8f, 0f);
             visual.transform.localPosition = new Vector3(0f, FallHeight, 0f);

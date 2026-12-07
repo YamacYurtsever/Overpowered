@@ -93,9 +93,9 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 Three skills each: Primary (left click), Secondary (right click), Special (space).
 
-Every agent's health was raised 30% after playtests (fights ended too fast); the gaps between them stayed the same. Training dummies have 200 (were 100).
+Every agent's health was raised 30% after playtests (fights ended too fast), then set by role: agents who must walk into a fight or cannot escape get more, agents with safe range or an untargetable escape get less. Marx 220 (short reach, slow to set up, no escape but his tracks), Arda 190 and McGregor 185 (melee, but each has a way in and out: the dive, the dolly; the gorilla also takes 30% less), Mr. Monopoly 175 (ranged; a little more than the others because he is the slowest and has no escape), Memo 165 and Miley 165 (ranged: his believers shield him from whoever he focuses; she slows what she hits and has an untargetable dash). Training dummies have 200 (were 100).
 
-### Mr. Monopoly (health 195, speed 5)
+### Mr. Monopoly (health 175, speed 5)
 
 **Weapon:** the bag.
 
@@ -119,7 +119,7 @@ Every agent's health was raised 30% after playtests (fights ended too fast); the
 - He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. **If the blast kills anyone, the bag comes back with everything it held**, not just the best cards (an execution keeps the stack). The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
 - At $500 or more the bag glows gold, with a small screen shake as it crosses the threshold.
 
-### Miley (health 155, speed 5.5)
+### Miley (health 165, speed 5.5)
 
 Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bubble wand. Her bubbles are her range.
 
@@ -143,12 +143,12 @@ Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bu
 
 | | Value |
 |---|---|
-| Bubble | every 0.3 s (tuned from 0.28), starts at 14 units/s and slows (range about 4.4), radius 0.32, 9 damage, lives 3.5 s |
+| Bubble | every 0.3 s (tuned from 0.28), starts at 14 units/s and slows (range about 4.4), radius 0.32, 10 damage (tuned from 9), lives 3.5 s |
 | Slow | 55% speed for 1.5 s |
-| Bubble dash | 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 15 damage to each enemy flown through (once per dash; tuned from 6), each bubble reached bursts for 10 damage within 1 unit |
+| Bubble dash | 6 s cooldown after landing, 20 units/s, untargetable from start to 0.25 s after the end, 30 damage to each enemy flown through (once per dash; tuned from 6), each bubble reached bursts for 20 damage within 1 unit (tuned from 10) |
 | Bubble storm | 12 s cooldown, 20 bubbles in a ring at 7 to 17 units/s, live 5 to 5.6 s |
 
-### Memo (health 170, speed 5.5)
+### Memo (health 165, speed 5.5)
 
 Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft light where the face would be. His kit disarms one enemy at a time, powers up his verses, and reshapes the arena for a while.
 
@@ -177,7 +177,7 @@ Weapon: the Qur'an. A faceless figure in a white turban and robe, with a soft li
 | Mountain | range 8, falls in 0.6 s, 40 damage at the center falling to 50% at the edge (radius 2.5), solid radius 1.1, stands 8 s, 25 s cooldown |
 | Through the mountain | 2 come out for each that goes in, 9° apart, full range again, up to 4 doublings |
 
-### Arda (health 180, speed 5.5)
+### Arda (health 190, speed 5.5)
 
 The first melee agent: a golfer who hits fast up close, hides underwater and comes back as a shark, and can swap his club for a huge driver.
 
@@ -204,7 +204,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | Driver | 6 s (was 7), 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
 
-### Marx (health 210, speed 5.5)
+### Marx (health 220, speed 5.5)
 
 Weapon: a sickle and a hammer. The first agent who builds the map: crop fields to hide in and train tracks to ride, which everyone can use, until his Special burns the fields and blows up the tracks.
 
@@ -235,8 +235,8 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 | Tiles | 5 charges, one back every 3 s |
 | Carts | 12 units/s |
 | Special | 15 s cooldown, tracks warn for 0.6 s, fields burn at once |
-| Track explosion | 40 damage (tuned from 35) to enemies within 1 cell of any track, once per enemy |
-| Burning fields | 5 s, 10 damage every 0.5 s (100 over the whole burn; tuned from 6) and a slow to 60% speed, to anyone in them except Marx |
+| Track explosion | 50 damage (tuned from 35) to enemies within 1 cell of any track, once per enemy |
+| Burning fields | 5 s, 15 damage every 0.5 s (150 over the whole burn; tuned from 6) and a slow to 60% speed, to anyone in them except Marx |
 | Breaking terrain | the hammer breaks inner wall blocks and Memo's mountains, 3 hammer hits each; these hits give no momentum |
 
 **Breakable walls.** The inner walls are built from 1 by 1 blocks on the tile grid; the border walls never break. A block shows cracks after one and two hammer hits and breaks on the third. A broken block is plain floor: anyone walks and shoots through it, and Marx can build on it. Broken blocks stay broken until the next match starts. The server keeps the list of damaged blocks (BreakableWalls) and every machine applies it, so late joiners see the same holes. Track explosions do not break walls.
@@ -330,12 +330,12 @@ Things we know we want but are not scheduled. None of them block playing with fr
 
 **More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below); no further agent is designed yet.
 
-**McGregor (built, first version; a real person: rename before any public release).** A brawler who throws a dolly and swaps places with the wreckage, and whose tattoos come alive (tiger, then gorilla). Health 180, speed 5.5.
+**McGregor (built, first version; a real person: rename before any public release).** A brawler who throws a dolly and swaps places with the wreckage, and whose tattoos come alive (tiger, then gorilla). Health 185, speed 5.5.
 - **Primary: punches.** Hold to punch every 0.28 s: jab, jab, cross. Jabs do 8, the cross does 14 and knocks back 1.5; a pause over 0.9 s starts the combo again. Reach 1.3, arc 80, no wall check (short on purpose).
 - **Passive: the gloves.** After 5 punches that hit he puts on red MMA gloves: x1.5 punch damage (jab 12, cross 21). 4 s without a punch that hits and they come off; the count toward them resets after the same pause.
 - **Secondary: the dolly.** Right click lobs it to the cursor, over walls, up to 8 away (0.6 s in the air, with a shadow). Where it lands: 20 damage in radius 1.6 and knockback 1.5, then wreckage for 5 s, placed where he can stand. Right click while the wreckage is there: he and the wreckage change places in smoke (a true swap, so he can swap back), every 2 s. Cooldown 15 s from the throw (tuned by hand from 6 s, 0.8 s, 10 s).
 - **Verified on a host with dummies:** the combo (8, 8, 14, 8, 8, then a gloved 21), the gloves after the 5th hit, the throw (20 damage, wreckage), and the swap both ways. **Not tested:** a second player, a client over lag, real input, the swap smoke seen in motion.
-- **Special: the tattoos (Space).** He becomes the **tiger** for 6 s: x1.35 speed, claw swipes 11, 11, 15 (reach 1.4, arc 120, every 0.22 s). Right click pounces up to 6 (0.35 s): 22 damage all around where it lands (radius 1.8), cooldown 4 s. A **kill** as the tiger (players and training dummies) unlocks the **gorilla**: press Special again before the tiger runs out to become it. If the tiger ends first the chance is gone and the cooldown starts. The gorilla, 6 s: 1.3x size, x0.85 speed, takes 30% less damage, punches 25, 25 (knockback 1.5, reach 1.7, arc 120, every 0.5 s), then a two-fist ground slam: 40 to everyone within 1.6 of where it lands, pushed away and thrown up 0.5 s. Heavy effects on every hit (thump, dust, shockwave, shake for everyone near; the slam cracks the floor). Each kill as the gorilla starts his 6 s over. (Tiger and gorilla tuned by hand from 8 s.) Right click leaps up to 6 (0.55 s): 15 damage and everyone in radius 2.2 is thrown up (stunned 0.8 s), cooldown 6 s. Both leaps fly over walls and land on the nearest spot he fits. The dolly is off while he is an animal (any wreckage stays). Cooldown 30 s from when he is McGregor again.
+- **Special: the tattoos (Space).** He becomes the **tiger** for 8 s: x1.35 speed, claw swipes 11, 11, 15 (reach 1.4, arc 120, every 0.22 s). Right click pounces up to 6 (0.35 s): 22 damage all around where it lands (radius 1.8), cooldown 4 s. A **kill** as the tiger (players and training dummies) unlocks the **gorilla**: press Special again before the tiger runs out to become it. If the tiger ends first the chance is gone and the cooldown starts. The gorilla, 8 s: 1.3x size, x0.85 speed, takes 30% less damage, punches 25, 25 (knockback 1.5, reach 1.7, arc 120, every 0.5 s), then a two-fist ground slam: 40 to everyone within 1.6 of where it lands, pushed away and thrown up 0.5 s. Heavy effects on every hit (thump, dust, shockwave, shake for everyone near; the slam cracks the floor). Each kill as the gorilla starts his 8 s over. Right click leaps up to 6 (0.55 s): 15 damage and everyone in radius 2.2 is thrown up (stunned 0.8 s), cooldown 6 s. Both leaps fly over walls and land on the nearest spot he fits. The dolly is off while he is an animal (any wreckage stays). Cooldown 30 s from when he is McGregor again.
 - **The 5-hit passive in each form:** gloves (McGregor), silver claws (tiger), gold fists (gorilla). Changing form starts it over.
 - **Verified on a host with dummies:** tiger form, the pounce (22), banking (forced), the gorilla (x0.7 damage taken), the leap (15 and a launch with the hop). **Not tested:** a real kill banking the gorilla in play, a client over lag, real input.
 
