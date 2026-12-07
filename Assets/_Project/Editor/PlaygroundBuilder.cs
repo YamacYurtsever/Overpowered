@@ -812,7 +812,7 @@ namespace Overpowered.EditorTools
         }
 
         private const string MarxArt = "Assets/_Project/Art/Marx/";
-        private const float MarxHealth = 220f;
+        private const float MarxHealth = 195f;
         private const float MarxSpeed = 5.5f;
 
         private static GameObject BuildMarx(Sprite pixel, RuntimeAnimatorController baseController)
@@ -960,7 +960,7 @@ namespace Overpowered.EditorTools
                     icons = new[] { LoadIcon("Skill-Primary"), LoadIcon("Skill-Secondary"), LoadIcon("Skill-Special") },
                     skillNames = new[] { "THROW CARDS", "RECALL", "MONEY BOMB" },
                     skillText = new[] { "THROW CARDS FROM\nYOUR BAG", "PULL YOUR CARDS\nBACK AND STUN", "THROW THE BAG.\nBIG BAG, BIG BOOM" },
-                    health = PlayerMaxHealth, speed = 5f, accent = new Color(0.45f, 0.82f, 0.45f),
+                    health = PlayerMaxHealth, speed = 5.5f, accent = new Color(0.45f, 0.82f, 0.45f),
                 },
                 new AgentCatalog.Agent
                 {

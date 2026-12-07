@@ -93,14 +93,14 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 Three skills each: Primary (left click), Secondary (right click), Special (space).
 
-Every agent's health was raised 30% after playtests (fights ended too fast), then set by role: agents who must walk into a fight or cannot escape get more, agents with safe range or an untargetable escape get less. Marx 220 (short reach, slow to set up, no escape but his tracks), Arda 190 and McGregor 185 (melee, but each has a way in and out: the dive, the dolly; the gorilla also takes 30% less), Mr. Monopoly 175 (ranged; a little more than the others because he is the slowest and has no escape), Memo 165 and Miley 165 (ranged: his believers shield him from whoever he focuses; she slows what she hits and has an untargetable dash). Training dummies have 200 (were 100).
+Every agent's health was raised 30% after playtests (fights ended too fast), then set by role: agents who must walk into a fight or cannot escape get more, agents with safe range or an untargetable escape get less. Marx 195 (short reach, slow to set up, no escape but his tracks), Arda 190 and McGregor 185 (melee, but each has a way in and out: the dive, the dolly; the gorilla also takes 30% less), Mr. Monopoly 175 (ranged; a little more than the others because he is the slowest and has no escape), Memo 165 and Miley 165 (ranged: his believers shield him from whoever he focuses; she slows what she hits and has an untargetable dash). Training dummies have 200 (were 100).
 
-### Mr. Monopoly (health 175, speed 5)
+### Mr. Monopoly (health 175, speed 5.5)
 
 **Weapon:** the bag.
 
 **Passive: the bag**
-- Starts with 10 cards: 2× each of $5, $10, $15, $20, $25. Damage is proportional to a card's value: throw `value × 2`, recall `value × 0.5`.
+- Starts with 10 cards: 2× each of $5, $10, $15, $20, $25. Damage is a flat part plus a small part for the card's value, so values stay close: throw and recall both `22.5 + value × 0.5` (25 for $5, 30 for $15, 35 for $25). Tuning lives on `BagThrower` and `BagRecall` (`baseDamage`, `damagePerDollar`).
 - The bag's size grows with its money, uncapped: `scale = 0.4 + 0.0367 × sqrt(money)`.
 - Movement slows with money, uncapped: `speed = baseSpeed / (1 + (money / 500) ^ 1.3)`, with a 3% floor. About 83% at the starting $150, 50% at $500, 29% at $1,000, 14% at $2,000.
 - No cap on the bag or its effects, except that a money bomb sends it back with at most its starting number of cards (see Special). Tuning lives on `BagScaling` (`slowdownScale`, `slowdownSharpness`, `sizeGrowth`).
@@ -204,7 +204,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | Driver | 6 s (was 7), 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
 
-### Marx (health 220, speed 5.5)
+### Marx (health 195, speed 5.5)
 
 Weapon: a sickle and a hammer. The first agent who builds the map: crop fields to hide in and train tracks to ride, which everyone can use, until his Special burns the fields and blows up the tracks.
 

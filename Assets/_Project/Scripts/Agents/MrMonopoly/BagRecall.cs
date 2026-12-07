@@ -19,6 +19,9 @@ namespace Overpowered
             recent.TryGetValue(owner, out var r) && r.recall != null && Time.time - r.at < 0.6f ? r.recall : null;
 
         [SerializeField] private float cooldown = 3f;
+        [Tooltip("Damage every returning card deals, whatever its value.")]
+        [SerializeField] private float baseDamage = 22.5f;
+        [Tooltip("Extra damage for each $1 of the card's value.")]
         [SerializeField] private float damagePerDollar = 0.5f;
         [SerializeField] private float stunDuration = 1f;
         [SerializeField] private float startSpeed = 10f;
@@ -33,6 +36,7 @@ namespace Overpowered
 
         public Bag Bag { get; private set; }
         public Vector2 Target => (Vector2)transform.position + new Vector2(0f, 0.1f);
+        public float BaseDamage => baseDamage;
         public float DamagePerDollar => damagePerDollar;
         public float StunDuration => stunDuration;
         public float StartSpeed => startSpeed;

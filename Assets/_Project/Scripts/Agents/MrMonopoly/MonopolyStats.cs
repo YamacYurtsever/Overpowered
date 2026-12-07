@@ -22,6 +22,13 @@ namespace Overpowered
             bag = GetComponent<Bag>();
         }
 
+        /// <summary>"25-35 ($5-$25)": what the cheapest and the dearest card deal.</summary>
+        private static string DamageRange(float baseDamage, float perDollar)
+        {
+            int lo = CardValues.All[0], hi = CardValues.All[CardValues.All.Length - 1];
+            return $"{CardValues.Damage(lo, baseDamage, perDollar):0.#}-{CardValues.Damage(hi, baseDamage, perDollar):0.#} (${lo}-${hi})";
+        }
+
         public string StatsText
         {
             get
@@ -31,9 +38,9 @@ namespace Overpowered
                     "[#73d173]MR. MONOPOLY[/]\n" +
                     $"HEALTH {health.Max:0}   SPEED {move.BaseSpeed:0.0} (SLOWED BY THE BAG)\n" +
                     "[#f2d95a]PRIMARY[/]  THROW A CARD\n" +
-                    $"  DAMAGE {thrower.DamagePerDollar:0.#} PER $1   RANGE {thrower.Range:0}   EVERY {thrower.CooldownDuration:0.00} S\n" +
+                    $"  DAMAGE {DamageRange(thrower.BaseDamage, thrower.DamagePerDollar)}   RANGE {thrower.Range:0}   EVERY {thrower.CooldownDuration:0.00} S\n" +
                     "[#f2d95a]SECONDARY[/]  RECALL\n" +
-                    $"  DAMAGE {recall.DamagePerDollar:0.#} PER $1   STUN {recall.StunDuration:0.#} S   COOLDOWN {recall.CooldownDuration:0.#} S\n" +
+                    $"  DAMAGE {DamageRange(recall.BaseDamage, recall.DamagePerDollar)}   STUN {recall.StunDuration:0.#} S   COOLDOWN {recall.CooldownDuration:0.#} S\n" +
                     "[#f2d95a]SPECIAL[/]  MONEY BOMB\n" +
                     $"  RANGE UP TO {special.MaxRange:0}   BAG BACK AFTER {special.CooldownDuration:0} S WITH ITS BEST {bag.StartCount} CARDS\n" +
                     $"  WITH YOUR ${money}: RADIUS {special.RadiusFor(money):0.0}  DAMAGE {special.DamageFor(money):0}";

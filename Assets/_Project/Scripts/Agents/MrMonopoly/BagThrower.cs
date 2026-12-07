@@ -16,12 +16,16 @@ namespace Overpowered
         [SerializeField] private float cooldown = 0.3f;
         [SerializeField] private float throwSpeed = 12f;
         [SerializeField] private float range = 9f;
-        [SerializeField] private float damagePerDollar = 2f;
+        [Tooltip("Damage every card deals, whatever its value.")]
+        [SerializeField] private float baseDamage = 22.5f;
+        [Tooltip("Extra damage for each $1 of the card's value.")]
+        [SerializeField] private float damagePerDollar = 0.5f;
         [Tooltip("The server accepts a throw this early, to forgive network jitter.")]
         [SerializeField] private float cooldownTolerance = 0.08f;
 
         public float CooldownDuration => cooldown;
         public float Range => range;
+        public float BaseDamage => baseDamage;
         public float DamagePerDollar => damagePerDollar;
         public float CooldownRemaining => Mathf.Max(0f, nextThrow - Time.time);
 
@@ -73,7 +77,7 @@ namespace Overpowered
         {
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             var card = Instantiate(thrownPrefab, origin, Quaternion.Euler(0f, 0f, angle - 90f), SceneContainers.Projectiles); // art points up
-            card.Launch(throwId, value, transform, cardSet, dir * throwSpeed, range, damagePerDollar);
+            card.Launch(throwId, value, transform, cardSet, dir * throwSpeed, range, baseDamage, damagePerDollar);
             AudioManager.Play("throw", origin, 0.7f, 0.9f + value * 0.01f);
         }
 

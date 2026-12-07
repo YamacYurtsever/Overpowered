@@ -43,7 +43,7 @@ MonoBehaviour:
 
       BIG BAG, BIG BOOM'
     health: 175
-    speed: 5
+    speed: 5.5
     accent: {r: 0.45, g: 0.82, b: 0.45, a: 1}
   - id: miley
     displayName: MILEY
@@ -170,7 +170,7 @@ MonoBehaviour:
     - 'TRACKS EXPLODE.
 
       FIELDS BURN'
-    health: 220
+    health: 195
     speed: 5.5
     accent: {r: 0.88, g: 0.35, b: 0.29, a: 1}
   - id: mcgregor

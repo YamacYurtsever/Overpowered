@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8059727032797867629}
   - component: {fileID: 1367217857877378504}
   - component: {fileID: 9050925511356347860}
+  - component: {fileID: 8165423585024364606}
   - component: {fileID: 2332958966018568272}
   - component: {fileID: 748441995840356426}
   - component: {fileID: 243343258034236587}
@@ -32,7 +33,6 @@ GameObject:
   - component: {fileID: 2254531924565929636}
   - component: {fileID: 7670178423946520377}
   - component: {fileID: 3571152762079163039}
-  - component: {fileID: 8165423585024364606}
   - component: {fileID: 8861034319139269767}
   - component: {fileID: 880429133220556985}
   m_Layer: 0
@@ -122,6 +122,33 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.35
+--- !u!114 &8165423585024364606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 222145467211472588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 2516900631
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &2332958966018568272
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -297,9 +324,10 @@ MonoBehaviour:
   cardSet: {fileID: 11400000, guid: a846b44691be54998b825be118a4f05e, type: 2}
   cooldown: 0.3
   throwSpeed: 12
-  range: 9
-  damagePerDollar: 2
-  cooldownTolerance: 0.08
+  range: 10
+  baseDamage: 10
+  damagePerDollar: 0.5
+  cooldownTolerance: 0.01
 --- !u!114 &312467348605611167
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -316,7 +344,7 @@ MonoBehaviour:
   slowdownSharpness: 1.3
   minSpeed: 0.03
   emptyScale: 0.4
-  sizeGrowth: 0.0367
+  sizeGrowth: 0.04
   scaleSmoothing: 10
   popAmount: 0.15
   popDecay: 8
@@ -334,10 +362,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.BagRecall
   ShowTopMostFoldoutHeaderGroup: 1
   cooldown: 3
+  baseDamage: 10
   damagePerDollar: 0.5
   stunDuration: 1
   startSpeed: 10
-  maxSpeed: 28
+  maxSpeed: 30
   acceleration: 40
   shake: 0.2
 --- !u!114 &6871126173999372581
@@ -462,33 +491,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Respawner
   delay: 2
---- !u!114 &8165423585024364606
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 222145467211472588}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2738314466
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 1
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 0
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &8861034319139269767
 MonoBehaviour:
   m_ObjectHideFlags: 0

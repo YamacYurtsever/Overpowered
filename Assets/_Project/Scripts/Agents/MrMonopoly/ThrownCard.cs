@@ -24,6 +24,7 @@ namespace Overpowered
         private Transform thrower;   // who threw it (the owner changes when Arda knocks it back)
         private bool bounced;        // it has hit the center mirror: it can now hurt whoever it came from
         private ulong ownerId = Health.NoAttacker;
+        private float baseDamage;
         private float damagePerDollar;
         private float maxRange;
         private Vector2 start;
@@ -59,7 +60,7 @@ namespace Overpowered
         }
         private bool Authority => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
-        public void Launch(uint throwId, int cardValue, Transform shooter, CardSet cards, Vector2 velocity, float range, float dmgPerDollar)
+        public void Launch(uint throwId, int cardValue, Transform shooter, CardSet cards, Vector2 velocity, float range, float dmgBase, float dmgPerDollar)
         {
             id = throwId;
             value = cardValue;
@@ -69,6 +70,7 @@ namespace Overpowered
             if (shooterObject != null) ownerId = shooterObject.OwnerClientId;
             SpriteOutline.Add(sprite, NetPlayer.ColorOf(ownerId), false, 0.018f);
             maxRange = range;
+            baseDamage = dmgBase;
             damagePerDollar = dmgPerDollar;
             start = transform.position;
             sprite.sprite = cards.Get(cardValue);
@@ -118,7 +120,7 @@ namespace Overpowered
             {
                 if (!Authority || health.IsDead || health.Untargetable) return; // only the server resolves hits
                 Vector2 dir = ((Vector2)other.transform.position - (Vector2)transform.position).normalized;
-                health.TakeDamage(value * damagePerDollar, dir, AttackerId());
+                health.TakeDamage(CardValues.Damage(value, baseDamage, damagePerDollar), dir, AttackerId());
                 Land(other.transform);
             }
             else if (!other.isTrigger)
