@@ -30,6 +30,10 @@ namespace Overpowered
             public string Id, Name, Host;
             public int Players, Max;
             public bool Locked, MatchOn, OtherVersion;
+            /// <summary>A LAN game (LanDiscovery): joined straight at Address and Port, not through the services.</summary>
+            public bool Lan;
+            public string Address;
+            public ushort Port;
             public bool Full => Players >= Max;
         }
 
