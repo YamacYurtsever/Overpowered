@@ -129,15 +129,15 @@ MonoBehaviour:
     - SCUBA DIVE
     - THE DRIVER
     skillText:
-    - 'FAST SWINGS THAT
+    - 'FAST SWINGS
 
-      KNOCK SHOTS BACK'
+      UP CLOSE'
     - 'UNTOUCHABLE, THEN
 
       UP AS A SHARK'
-    - 'A HUGE CLUB. HOLD
+    - 'A HUGE CLUB THAT
 
-      CLICK TO SPIN'
+      KNOCKS SHOTS BACK'
     health: 190
     speed: 5.5
     accent: {r: 0.56, g: 0.82, b: 0.96, a: 1}

@@ -7,9 +7,10 @@ namespace Overpowered
 {
     /// <summary>
     /// Arda's Primary (left click, hold): fast golf swings in an arc toward the mouse. Melee: the server checks who is
-    /// in the arc the moment he swings. A swing also knocks projectiles in the arc back (cards, bubbles, verses): they
-    /// fly off along the swing, keep their damage and now hurt for Arda.
-    /// With the driver (Special) the swing is bigger, and holding the button spins him in place, hitting all around.
+    /// in the arc the moment he swings.
+    /// With the driver (Special) the swing is bigger, it knocks projectiles in the arc back (cards, bubbles, verses: they
+    /// fly off along the swing, keep their damage and now hurt for Arda), and holding the button spins him in place,
+    /// hitting all around.
     /// </summary>
     public class GolfSwing : NetworkBehaviour, ISkillCooldown, IResetCooldown, ISkillAvailable
     {
@@ -130,7 +131,7 @@ namespace Overpowered
             TurnedRpc(hit, deflected);
         }
 
-        /// <summary>Server: hurt everyone in the arc and knock back the projectiles in it.</summary>
+        /// <summary>Server: hurt everyone in the arc and, with the driver out, knock back the projectiles in it.</summary>
         private bool Strike(Vector2 center, Vector2 facing, float arcDeg, float range, float dmg, out bool deflected)
         {
             bool InArc(Vector2 p, float extra)
@@ -159,6 +160,9 @@ namespace Overpowered
                 target.TakeDamage(dmg, to.sqrMagnitude > 0.0001f ? to.normalized : facing, OwnerClientId);
                 hit = true;
             }
+
+            deflected = false;
+            if (!DriverOn) return hit; // only the driver knocks shots back
 
             ulong me = OwnerClientId;
             int n = 0;

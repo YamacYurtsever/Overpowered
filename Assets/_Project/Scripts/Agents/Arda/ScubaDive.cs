@@ -10,6 +10,8 @@ namespace Overpowered
     /// Right click again comes up early, otherwise he comes up when the time runs out, as a shark that bites everyone
     /// around him. Underwater he swims through walls and players (but stays in the arena), and comes up in the
     /// nearest open spot.
+    /// Any kill he makes (a player or a training dummy, with any of his attacks, the bite included) makes the dive ready
+    /// again at once. A kill while he is still under means no cooldown when he comes up.
     /// </summary>
     public class ScubaDive : NetworkBehaviour, ISkillCooldown, IResetCooldown, IMatchReset
     {
@@ -41,6 +43,7 @@ namespace Overpowered
         private bool needsFreeSpot;
         private const float Clearance = 0.38f;
         private bool shown;
+        private bool serverFreeNext, ownerFreeNext; // a kill while under: no cooldown when he comes up
         private readonly System.Collections.Generic.List<Collider2D> overlaps = new System.Collections.Generic.List<Collider2D>();
         private readonly System.Collections.Generic.HashSet<Health> hitOnce = new System.Collections.Generic.HashSet<Health>();
 
@@ -72,7 +75,7 @@ namespace Overpowered
         public override void OnNetworkSpawn()
         {
             diving.OnValueChanged += OnDiving;
-            if (IsServer) health.Died += OnDied;
+            if (IsServer) { health.Died += OnDied; Health.AnyDied += OnAnyDied; }
             BuildVisuals();
         }
 
@@ -80,7 +83,7 @@ namespace Overpowered
         {
             if (move != null) move.Steer = null;
             diving.OnValueChanged -= OnDiving;
-            if (IsServer) health.Died -= OnDied;
+            if (IsServer) { health.Died -= OnDied; Health.AnyDied -= OnAnyDied; }
         }
 
         private void OnDiving(bool was, bool now)
@@ -88,7 +91,8 @@ namespace Overpowered
             if (now) { localEndsAt = Time.time + maxDuration; localDiveStart = Time.time; }
             if (was && !now && IsOwner)
             {
-                readyAt = Time.time + cooldown; // the cooldown starts when he comes up
+                readyAt = ownerFreeNext ? 0f : Time.time + cooldown; // the cooldown starts when he comes up
+                ownerFreeNext = false;
                 needsFreeSpot = true;           // he may be inside a wall or someone
             }
         }
@@ -173,7 +177,8 @@ namespace Overpowered
             if (!diving.Value) return;
             diving.Value = false;
             health.Untargetable = false;
-            serverReadyAt = Time.time + cooldown;
+            serverReadyAt = serverFreeNext ? 0f : Time.time + cooldown;
+            serverFreeNext = false;
             if (!bite) return;
 
             Vector2 at = transform.position;
@@ -192,7 +197,24 @@ namespace Overpowered
 
         private void OnDied() => Surface(false);
 
-        public void ResetForMatch() { Surface(false); readyAt = 0f; serverReadyAt = 0f; }
+        // Server: a kill by him (a player or a dummy) makes the dive ready again
+        private void OnAnyDied(Health who)
+        {
+            if (who == health || who.LastAttacker != OwnerClientId) return;
+            if (diving.Value) serverFreeNext = true;
+            else serverReadyAt = 0f;
+            DiveResetRpc();
+        }
+
+        // The owner may still think he is under (the bite's kill can arrive before the end of the dive does)
+        [Rpc(SendTo.Owner)]
+        private void DiveResetRpc()
+        {
+            if (diving.Value) ownerFreeNext = true;
+            else readyAt = 0f;
+        }
+
+        public void ResetForMatch() { serverFreeNext = false; Surface(false); readyAt = 0f; serverReadyAt = 0f; }
 
         // ---------- what everyone sees ----------
 

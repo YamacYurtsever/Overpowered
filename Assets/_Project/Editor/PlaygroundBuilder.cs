@@ -992,7 +992,7 @@ namespace Overpowered.EditorTools
                     run = Frames(ArdaArt, "Running", "Arda-Running", 3),
                     icons = new[] { LoadIcon("Arda-Primary"), LoadIcon("Arda-Secondary"), LoadIcon("Arda-Special") },
                     skillNames = new[] { "GOLF SWING", "SCUBA DIVE", "THE DRIVER" },
-                    skillText = new[] { "FAST SWINGS THAT\nKNOCK SHOTS BACK", "UNTOUCHABLE, THEN\nUP AS A SHARK", "A HUGE CLUB. HOLD\nCLICK TO SPIN" },
+                    skillText = new[] { "FAST SWINGS\nUP CLOSE", "UNTOUCHABLE, THEN\nUP AS A SHARK", "A HUGE CLUB THAT\nKNOCKS SHOTS BACK" },
                     health = ArdaHealth, speed = ArdaSpeed, accent = new Color(0.56f, 0.82f, 0.96f),
                 },
                 new AgentCatalog.Agent

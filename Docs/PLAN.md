@@ -183,15 +183,17 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 
 **Primary: golf swing (hold)**
 - Fast swings in an arc toward the mouse. Melee: the server checks who is in the arc the moment he swings, and hits each of them once.
-- **Deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not multiply, and where it lands it is still its thrower's card; a deflected verse makes no believers.
+- Does not deflect projectiles on its own: only with the driver out (see Special).
+- **With the driver: deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not multiply, and where it lands it is still its thrower's card; a deflected verse makes no believers.
 - No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
 
 **Secondary: scuba dive**
 - He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat and swimming head first toward the pointer, in a pool that turns with him. He does not walk under water: he keeps swimming toward the cursor until he comes up, speeding up the longer he stays down (120% of his speed rising to 220%). He swims through walls, mountains and players (but stays in the arena), and comes up in the nearest open spot. He cannot attack while under.
 - Right click again comes up early; otherwise he comes up when the time runs out, as a **shark** that bites everyone around him. Dying under water ends the dive with no bite. The cooldown starts when he comes up.
+- **A kill resets it.** Any kill he makes (a player or a training dummy, with any attack, the shark bite included) makes the dive ready again at once. A kill while he is still under means no cooldown when he comes up. So a bite that kills lets him dive straight back down.
 
 **Special: the driver**
-- For a while his club becomes a thick driver: bigger swings that hit much harder.
+- For a while his club becomes a thick driver: bigger swings that hit much harder and **deflect projectiles** (see Primary). Only the driver deflects; the plain swing does not.
 - While it is out, **holding Primary** past the first swing spins him in place, hitting everyone around him each turn and deflecting projectiles outward, at 70% speed. Letting go, a stun, a dive or the driver running out ends the spin.
 
 **Numbers**
