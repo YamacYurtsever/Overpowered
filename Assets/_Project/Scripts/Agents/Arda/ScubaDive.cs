@@ -22,13 +22,13 @@ namespace Overpowered
         [SerializeField] private Sprite ring;
         [SerializeField] private float maxDuration = 2.5f;
         [Tooltip("Starts when he comes up.")]
-        [SerializeField] private float cooldown = 9f;
+        [SerializeField] private float cooldown = 10f;
         [SerializeField] private float biteRadius = 1.5f;
         [SerializeField] private float biteDamage = 25f;
         [Tooltip("He swims toward the cursor on his own, faster the longer he stays under: from this times his speed...")]
-        [SerializeField] private float swimSpeedStart = 1.2f;
+        [SerializeField] private float swimSpeedStart = 1.25f;
         [Tooltip("...to this, at the end of the longest dive.")]
-        [SerializeField] private float swimSpeedEnd = 2.2f;
+        [SerializeField] private float swimSpeedEnd = 2.5f;
 
         private static readonly Color Underwater = new Color(0.42f, 0.58f, 0.78f);
 

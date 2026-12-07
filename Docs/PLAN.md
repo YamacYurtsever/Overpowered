@@ -188,7 +188,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 - No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
 
 **Secondary: scuba dive**
-- He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat and swimming head first toward the pointer, in a pool that turns with him. He does not walk under water: he keeps swimming toward the cursor until he comes up, speeding up the longer he stays down (120% of his speed rising to 220%). He swims through walls, mountains and players (but stays in the arena), and comes up in the nearest open spot. He cannot attack while under.
+- He puts on a scuba mask and dives: untargetable but visible to everyone, drawn darker, lying flat and swimming head first toward the pointer, in a pool that turns with him. He does not walk under water: he keeps swimming toward the cursor until he comes up, speeding up the longer he stays down (125% of his speed rising to 250%). He swims through walls, mountains and players (but stays in the arena), and comes up in the nearest open spot. He cannot attack while under.
 - Right click again comes up early; otherwise he comes up when the time runs out, as a **shark** that bites everyone around him. Dying under water ends the dive with no bite. The cooldown starts when he comes up.
 - **A kill resets it.** Any kill he makes (a player or a training dummy, with any attack, the shark bite included) makes the dive ready again at once. A kill while he is still under means no cooldown when he comes up. So a bite that kills lets him dive straight back down.
 
@@ -201,7 +201,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 | | Value |
 |---|---|
 | Golf swing | every 0.35 s, a 100° arc, reach 1.6, 9 damage |
-| Dive | up to 2.5 s, swims after the cursor at 120% speed rising to 220%, 9 s cooldown from when he comes up |
+| Dive | up to 2.5 s, swims after the cursor at 125% speed rising to 250%, 10 s cooldown from when he comes up (tuned by hand from 120%, 220%, 9 s); a kill makes it ready again |
 | Shark bite | 25 damage within 1.5 |
 | Driver | 6 s (was 7), 22 s cooldown, a 140° arc, reach 2.6, 20 damage per swing |
 | Driver spin | a turn every 0.4 s, 12 damage to everyone within 2.6, 70% speed |
