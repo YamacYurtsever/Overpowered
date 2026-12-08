@@ -41,8 +41,11 @@ namespace Overpowered.EditorTools
             var arda = BuildArda(pixel, controller);
             var marx = BuildMarx(pixel, controller);
             var mcgregor = BuildMcGregor(pixel, controller);
-            BuildCatalog(player, miley, memo, arda, marx, mcgregor);
-            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor);
+            var golgeAnimator = BuildAnimator(controller, GolgeArt, "Golge", Frames(GolgeArt, "Idle", "Golge-Idle", 2), Frames(GolgeArt, "Running", "Golge-Running", 3)); // made once: both prefabs use it
+            var golgeShade = BuildGolgeShade(pixel, golgeAnimator);
+            var golge = BuildGolge(pixel, golgeAnimator, golgeShade);
+            BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge);
+            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -890,6 +893,95 @@ namespace Overpowered.EditorTools
                 new MonoBehaviour[] { punches, dolly, tattoos }, "McGregor");
         }
 
+        private const string GolgeArt = "Assets/_Project/Art/Golge/";
+        private const float GolgeHealth = 180f;
+        private const float GolgeSpeed = 5.5f;
+
+        private static GameObject BuildGolge(Sprite pixel, RuntimeAnimatorController controller, GameObject shadePrefab)
+        {
+            var idle = Frames(GolgeArt, "Idle", "Golge-Idle", 2);
+            var orb = LoadPixelSprite(GolgeArt + "Orb.png", 16f);
+
+            var c = BuildCharacterBase("Golge", idle[0], orb, controller, GolgeHealth, GolgeSpeed);
+            var root = c.Root;
+            var burn = root.AddComponent<GolgeBurn>();
+            SetArray(burn, "flameFrames", LoadPixelSprite(GolgeArt + "Flame-1.png", 16f), LoadPixelSprite(GolgeArt + "Flame-2.png", 16f));
+            var fireballs = root.AddComponent<Fireballs>();
+            Set(fireballs, "fireballSprite", LoadPixelSprite(GolgeArt + "Fireball.png", 16f));
+            var zone = root.AddComponent<FireZone>();
+            Set(zone, "circle", LoadFx("Circle.png"));
+            Set(zone, "ring", LoadFx("Ring.png"));
+            Set(zone, "runeSprite", LoadPixelSprite(GolgeArt + "Zone-Rune.png", 16f));
+            var split = root.AddComponent<Split>();
+            Set(split, "shadePrefab", shadePrefab);
+            Set(split, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
+            Set(split, "switchIcon", LoadIcon("Golge-Switch"));
+            root.AddComponent<GolgeStats>();
+
+            return FinishCharacter(c, "golge", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { fireballs, zone, split }, "Golge");
+        }
+
+        // The half of Gölge the player is not playing: his look, standing still; hit like a player, moved by the server
+        private static GameObject BuildGolgeShade(Sprite pixel, RuntimeAnimatorController controller)
+        {
+            var idle = Frames(GolgeArt, "Idle", "Golge-Idle", 2);
+
+            var root = new GameObject("Golge Shade");
+            var rb = root.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.linearDamping = 8f;
+            var col = root.AddComponent<CircleCollider2D>();
+            col.radius = 0.35f;
+
+            var body = new GameObject("Body");
+            body.transform.SetParent(root.transform, false);
+            var sr = body.AddComponent<SpriteRenderer>();
+            sr.sprite = idle[0];
+            sr.sortingOrder = 10;
+            body.AddComponent<Animator>().runtimeAnimatorController = controller;
+            var weapon = new GameObject("Weapon");
+            weapon.transform.SetParent(root.transform, false);
+            var wr = weapon.AddComponent<SpriteRenderer>();
+            wr.sprite = LoadPixelSprite(GolgeArt + "Orb.png", 16f);
+            wr.sortingOrder = 11;
+
+            var health = root.AddComponent<Health>();
+            SetFloat(health, "maxHealth", GolgeHealth * 0.5f);
+            var flash = root.AddComponent<HitFlash>();
+            Set(flash, "target", sr);
+            root.AddComponent<Knockback>();
+            var stun = root.AddComponent<StunVisual>();
+            Set(stun, "target", sr);
+            root.AddComponent<ShakeOnHit>();
+            root.AddComponent<Displacement>();
+            var bar = root.AddComponent<HealthBar>();
+            Set(bar, "pixel", pixel);
+            var death = root.AddComponent<DeathEffect>();
+            SetArray(death, "disableOnDeath", new Behaviour[0]);
+            SetArray(death, "collidersToDisable", col);
+            SetArray(death, "visuals", sr, wr);
+            Set(death, "visualRoot", body.transform);
+            var shade = root.AddComponent<GolgeShade>();
+            Set(shade, "body", sr);
+            Set(shade, "weapon", wr);
+
+            // Server-owned, like a training dummy
+            root.AddComponent<Unity.Netcode.NetworkObject>();
+            var nt = root.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.SyncRotAngleX = nt.SyncRotAngleY = nt.SyncRotAngleZ = false;
+            nt.SyncPositionZ = false;
+            nt.Interpolate = true;
+
+            var prefab = SavePrefab(root, Prefabs + "Golge Shade.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
         private static void BuildTileWorld(TileWorld world)
         {
             Set(world, "fieldSprite", LoadPixelSprite(MarxArt + "Field.png", 16f));
@@ -939,7 +1031,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -1017,6 +1109,17 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "JAB, JAB, CROSS. 5 HITS\nAND THE GLOVES GO ON", "THROW IT, THEN SWAP\nPLACES WITH THE WRECK", "BECOME THE TIGER. A KILL\nUNLOCKS THE GORILLA" },
                     health = McGregorHealth, speed = McGregorSpeed, accent = new Color(0.37f, 0.7f, 0.49f),
                 },
+                new AgentCatalog.Agent
+                {
+                    id = "golge", displayName = "GOLGE", tagline = "TWO SHADOWS, ONE FIRE",
+                    prefab = golge,
+                    idle = Frames(GolgeArt, "Idle", "Golge-Idle", 2),
+                    run = Frames(GolgeArt, "Running", "Golge-Running", 3),
+                    icons = new[] { LoadIcon("Golge-Primary"), LoadIcon("Golge-Secondary"), LoadIcon("Golge-Special") },
+                    skillNames = new[] { "FIREBALL", "FIRE ZONE", "SPLIT" },
+                    skillText = new[] { "SETS THEM ON FIRE.\nBURNING? HITS HARDER", "A BLAST AFTER A MOMENT.\nBURNING? STUNNED", "TWO OF YOU. PRESS\nAGAIN TO SWITCH" },
+                    health = GolgeHealth, speed = GolgeSpeed, accent = new Color(0.72f, 0.55f, 1f),
+                },
             };
             // The select screen shows what the prefabs really have (numbers tuned by hand included)
             foreach (var entry in catalog.agents)
@@ -1031,7 +1134,7 @@ namespace Overpowered.EditorTools
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject golgeShade)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
@@ -1041,6 +1144,8 @@ namespace Overpowered.EditorTools
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = arda });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = marx });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = mcgregor });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = golge });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = golgeShade }); // his other half, spawned by the server
             AssetDatabase.CreateAsset(list, path);
             return list;
         }

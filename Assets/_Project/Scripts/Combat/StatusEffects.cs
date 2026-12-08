@@ -56,6 +56,15 @@ namespace Overpowered
             LaunchRpc(duration);
         }
 
+        /// <summary>Every machine, on its own copies: this body and `other` trade their stun and slow (Gölge switching halves).</summary>
+        public void SwapWith(StatusEffects other)
+        {
+            if (other == null || other == this) return;
+            (stunUntil, other.stunUntil) = (other.stunUntil, stunUntil);
+            (slowUntil, other.slowUntil) = (other.slowUntil, slowUntil);
+            (slowFactor, other.slowFactor) = (other.slowFactor, slowFactor);
+        }
+
         [Rpc(SendTo.Everyone)]
         private void LaunchRpc(float duration)
         {

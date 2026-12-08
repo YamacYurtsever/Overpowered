@@ -15,12 +15,22 @@ namespace Overpowered
 
         private readonly NetworkVariable<float> current = new NetworkVariable<float>(100f);
         private readonly NetworkVariable<bool> dead = new NetworkVariable<bool>(false);
+        // A max set while playing (Gölge's halves have half his max); 0 or less means the prefab's own
+        private readonly NetworkVariable<float> maxNow = new NetworkVariable<float>(0f);
 
         public const ulong NoAttacker = ulong.MaxValue;
         /// <summary>Server: client id of whoever last hurt this (for the kill feed).</summary>
         public ulong LastAttacker { get; private set; } = NoAttacker;
 
-        public float Max => maxHealth;
+        public float Max => IsSpawned && maxNow.Value > 0f ? maxNow.Value : maxHealth;
+        /// <summary>The prefab's own max, whatever is set while playing.</summary>
+        public float BaseMax => maxHealth;
+
+        /// <summary>
+        /// Server: called when a hit would kill this, with the attacker. Returning true means it was handled some other
+        /// way (Gölge carries on as his other half) and this does not die.
+        /// </summary>
+        public Func<ulong, Vector2, bool> SpareLethal { get; set; }
 
         /// <summary>Server: damage taken is multiplied by this (McGregor's gorilla takes less).</summary>
         public float DamageTaken { get; set; } = 1f;
@@ -57,6 +67,7 @@ namespace Overpowered
         public override void OnNetworkSpawn()
         {
             current.OnValueChanged += OnCurrentChanged;
+            maxNow.OnValueChanged += OnCurrentChanged;
             dead.OnValueChanged += OnDeadChanged;
             if (IsServer) current.Value = maxHealth;
             else if (dead.Value) Died?.Invoke(); // joined late to someone already dead
@@ -65,6 +76,7 @@ namespace Overpowered
         public override void OnNetworkDespawn()
         {
             current.OnValueChanged -= OnCurrentChanged;
+            maxNow.OnValueChanged -= OnCurrentChanged;
             dead.OnValueChanged -= OnDeadChanged;
         }
 
@@ -82,6 +94,11 @@ namespace Overpowered
             if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable || IsImmuneTo(attacker)) return;
             if (attacker != NoAttacker) LastAttacker = attacker;
             damage *= DamageTaken;
+            if (current.Value - damage <= 0f && SpareLethal != null && SpareLethal(attacker, hitDirection))
+            {
+                DamagedRpc(damage, hitDirection); // the hit still shows
+                return;
+            }
             current.Value = Mathf.Max(0f, current.Value - damage);
             DamagedRpc(damage, hitDirection);
             if (current.Value <= 0f) dead.Value = true;
@@ -99,8 +116,16 @@ namespace Overpowered
         {
             if (!IsServer || !IsSpawned || dead.Value || amount <= 0f) return 0f;
             float before = current.Value;
-            current.Value = Mathf.Min(maxHealth, before + amount);
+            current.Value = Mathf.Min(Max, before + amount);
             return current.Value - before;
+        }
+
+        /// <summary>Server only: a new max and current health while playing (alive only). `max` 0 or less goes back to the prefab's own.</summary>
+        public void SetHealth(float max, float now)
+        {
+            if (!IsServer || !IsSpawned || dead.Value) return;
+            maxNow.Value = max;
+            current.Value = Mathf.Clamp(now, 1f, Max);
         }
 
         /// <summary>Server only.</summary>
@@ -109,6 +134,7 @@ namespace Overpowered
             if (!IsServer) return;
             LastAttacker = NoAttacker;
             immuneUntil.Clear();
+            maxNow.Value = 0f;
             current.Value = maxHealth;
             dead.Value = false;
         }
