@@ -51,6 +51,8 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M9 Memo (third agent) | Done |
 | M10 Arda (fourth agent, first melee) | Done |
 | M11 Marx (fifth agent, builds the map) | Done (not playtested by hand) |
+| M12 Browser play and lobbies | Built; playtest left |
+| M13 Gölge (seventh agent, splits in two) | Built on branch `m13-golge` (first version; tested in the Editor as host, not with a client or by hand) |
 
 ---
 
@@ -184,7 +186,7 @@ The first melee agent: a golfer who hits fast up close, hides underwater and com
 **Primary: golf swing (hold)**
 - Fast swings in an arc toward the mouse. Melee: the server checks who is in the arc the moment he swings, and hits each of them once.
 - Does not deflect projectiles on its own: only with the driver out (see Special).
-- **With the driver: deflects projectiles.** Cards, bubbles and verses in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not multiply, and where it lands it is still its thrower's card; a deflected verse makes no believers.
+- **With the driver: deflects projectiles.** Cards, bubbles, verses and Gölge's fireballs in the arc fly off along the swing and become his: they can hit the player who shot them, and they keep their original damage. A deflected bubble still slows; a deflected card does not multiply, and where it lands it is still its thrower's card; a deflected verse makes no believers; a deflected fireball sets no one on fire.
 - No wall check (it is not a projectile), so the reach stays short enough not to hit or deflect anything on the far side of a wall or a mountain.
 
 **Secondary: scuba dive**
@@ -316,9 +318,58 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - Not done yet: 12.5 what happens when a browser host hides its tab (only a note on the host form for now), 12.6 putting it online, 12.7 a real playtest with several people; a release web build and its size.
 - Decide: players per lobby, Relay's free limits and what it costs past them, and whether the desktop apps stay as a second way to play.
 
+**M13: Gölge, the seventh agent** (built on branch `m13-golge`, first version). A hooded dark mage in purple with the face of a black toy poodle, who sets enemies on fire and splits in two. Gölge is Turkish for "shadow". Burning is the thread through the kit: his abilities hit harder on someone already burning.
+- **Done when:** Gölge can be picked, all his skills work in a networked match (host and a client over `-lag` and `-loss`), switching between his halves feels instant to the player doing it, and he has his art, sounds, stats panel and picker entry.
+- **Steps:**
+  - 13.1 Spec: first numbers for everything under Decide.
+  - 13.2 Art and sounds: the poodle face and hood (idle and running), the fireball, the burning look on a target, the zone's marker and blast, the skill icons, and his sounds.
+  - 13.3 The burn: his own status on a target (not Marx's), restarting on a new hit, damage over time, shown on every machine.
+  - 13.4 Primary: the fireball, with the bonus damage and slow on a burning target.
+  - 13.5 Secondary: the fire zone, its charge-up, the blast and the stun on a burning target.
+  - 13.6 Special: the split. The second mage on the server with its own health, position and cooldowns; the health split; instant switching on the owner's screen; the camera, HUD and skill bar following the half he plays; one half dying (he carries on as the other with his full max health back but the same current health, the Special goes on cooldown, kill rewards fire, no kill feed line); match reset and death.
+  - 13.7 Stats panel (Tab), HUD panel and the agent picker entry.
+  - 13.8 Playtest with real players, then tune (the one-mage form is meant to be weak).
+- **Look:** a black toy poodle's face (curly black fur, floppy ears) peeking out of a dark hood, a dark robe, purple colors, purple fire.
+- **Name on screen:** "GOLGE", without the dots: the pixel font only has plain letters.
+- **Passive: burn.** His attacks (the fireball and the fire zone) set enemies on fire. The burn lingers for a while and deals damage over time. It does not stack: a new hit only starts the burn over. It is his own burn, separate from Marx's burning fields (being in a field does not count as burning for his abilities).
+- **Primary: fireball.** Throws a fireball toward the cursor. On an enemy who is already burning it does extra damage and slows them.
+- **Secondary: fire zone.** Marks a circle on the ground; after a short charge-up it blasts everyone inside for area damage. Enemies who were already burning are stunned.
+- **Special: split.** He splits into two mages, each with their own cooldowns. Each half's max health is half his max health, and its current health is half of what he had when he used the Special (at 100 of 180, each half is 50 of 90). Pressing Special again switches control to the other one. When one dies the player carries on as the other, and the Special goes on cooldown. The survivor's max health goes back to his full max (doubles), but its current health stays where it was (a half at 40 of 90 becomes 40 of 180).
+  - The split does not end on its own: it lasts until one of the two dies.
+  - The mage he is not playing does nothing: it stands where he left it.
+  - There is no real one: both are the same, so there is nothing for enemies to tell apart.
+  - Killing one counts as a kill for the abilities that reward kills (Arda's dive coming back, McGregor's gorilla), but it does not show in the kill feed.
+  - Switching is instant, with no cooldown, and shows on the player's own screen at once (not after the server answers), so fast switching feels right over a real connection.
+- **The fantasy: two mages working together.** He is strong only when the player coordinates both halves, often close together so one sets enemies on fire and the other cashes in on the burn, switching quickly between them. Playing one mage alone is meant to feel weak. Tune his numbers for a skilled player using both: one mage on its own (before the split, or after a half dies) should be below the other agents.
+- **Numbers** (first guesses, not playtested; tune them in the prefab):
+
+| | Value |
+|---|---|
+| Gölge | health 170, speed 5.5 |
+| Burn | 3 damage every 0.5 s for 3 s (18 in all); a new hit starts it over |
+| Fireball | every 0.5 s, 8 damage, 13 units/s, range 9, radius 0.25; on a burning target +4 (12) and slowed to 70% for 1 s |
+| Fire zone | range 8, radius 2, blasts 0.8 s after the cast, 25 damage, a 1 s stun on a burning target, 9 s cooldown |
+| Split | the other half appears 1.2 behind him; 12 s cooldown from when a half dies |
+
+- **How it is built** (`Scripts/Agents/Golge/`):
+  - `GolgeBurn` keeps the burns on the server and deals the damage; `PurpleFlame` draws the flame on every machine. `GolgeBurn.IsBurning` is what the fireball and the zone ask.
+  - `Fireballs` works like Memo's verses (one launch message, every machine draws the flight, the server decides hits) and checks every point a fireball passed since the last frame, so a slow frame cannot let it skip a target.
+  - `FireZone` marks the circle on every machine and blasts on the server when the charge-up ends.
+  - `Split` and `GolgeShade`: the half he is not playing is a server-owned body (like a training dummy, so every ability already hits it), with his look and outline color. Switching moves his own body to it at once on his screen, then the server moves the other half to where he was and trades health, burns, stun, slow and the cooldowns (`IHalfCooldown`). A killing hit on the half he plays is caught (`Health.SpareLethal`): he carries on where the other half stood, and that half dies where he was, credited to the attacker. Health can now change its max while playing (`Health.SetHealth`).
+  - Art drawn in code to match the others (the poodle in a hood, the orb, the fireball, purple flames recolored from Marx's, four icons). Sounds reuse existing ones at other pitches (throw, fire, warning, explosion, vanish, dash).
+- **Verified in the Editor as host, against training dummies:** a fireball did 8 and set the dummy on fire; the next did 12 while it burned; the burn ticked for 3; the zone did 25 and stunned a burning dummy for 1 s, and did not stun one that was not burning; splitting at 130 gave each half 65 of 85; switching swapped the two bodies' places and health; his own fireball passed through his other half; an enemy killing the other half left him at 65 of 170, started the 12 s cooldown, counted as a kill for kill rewards and put nothing in the kill feed; a killing hit on the half he played moved him to the other half's spot with its health (55 of 170) and killed that half instead; dying unsplit and respawning in the lobby still worked; no errors.
+- **Not tested:** a client playing Gölge (switching over real lag, `-lag` and `-loss`), a second player seeing him split, a real match start while split, real mouse and keyboard, two Gölges at once, Arda knocking a fireball back, and how any of it feels.
+- **Known gaps:** fountains heal players only, so his other half cannot heal at one; bushes hide players only, so his other half is not hidden in one.
+- Watch in playtests:
+  - A stun on top of the fireball's slow can lock someone down (a slowed enemy cannot walk out of the zone in time).
+  - A still, unplayed half is an easy kill that feeds kill rewards.
+  - Hiding one half somewhere safe as a backup instead of playing both. If that turns out easier and nearly as strong, it beats the intended style; possible fixes are a half left alone too long becoming visible, or rewards for the halves fighting near each other.
+  - With both halves' cooldowns, a skilled player has double the fire zones and stuns, so a stun lock across the two halves is possible.
+  - How long he spends as one mage: before the first split and after a half dies he is in his weak form, so the Special's cooldown decides how much of a match he spends weak.
+
 **Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
 - **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
-- **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles and verses bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
+- **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles, verses and fireballs bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
 - **Four fountains** (`ZamzamWells`) against the border wall, at the corners of the square whose corners touch the rim (45 degrees, 18 from the middle). Each is pixel art in the game's style (dark outline, cream stone basin, blue water, a spout set into the wall and a stream running down the wall into it; two stream frames flicker while it is ready). Standing within 1.5 heals **60** (raised from 40 after the 30% health raise; only if hurt, the nearest hurt player), then that fountain rests **20 s** for everyone (server-owned, so late joiners see it): the stream stops and the basin is empty (dry stone), then a little water returns at 30% of the rest and it is full again at 65%, with the stream back when it is ready. A new match makes every fountain ready. Nothing can be built on one, and a mountain cannot land on one or on the center.
 - **Breakable walls** (3 hammer hits each, like all inner walls): eight single pillars around the middle (radius 7.5, wide gaps, so the center stays open) and a stepped zigzag arc of 13 blocks, one thick, about 5 in front of each fountain and facing the middle, with open ends so it can be walked around.
 - Numbers are first guesses, not playtested: heal 60, cooldown 20 s, use radius 1.5, radius 19.
@@ -346,7 +397,7 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
 - Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
 
-**More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below); no further agent is designed yet.
+**More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below). Gölge, agent 7, is milestone M13 (under Planned, built on its branch).
 
 **McGregor (built, first version; a real person: rename before any public release).** A brawler who throws a dolly and swaps places with the wreckage, and whose tattoos come alive (tiger, then gorilla). Health 185, speed 5.5.
 - **Primary: punches.** Hold to punch every 0.28 s: jab, jab, cross. Jabs do 8, the cross does 14 and knocks back 1.5; a pause over 0.9 s starts the combo again. Reach 1.3, arc 80, no wall check (short on purpose).

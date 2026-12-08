@@ -122,15 +122,22 @@ namespace Overpowered
         /// <summary>Server: tell the owner to move home, since the owner's client controls the position.</summary>
         public void RespawnAtSpawnPoint() => TeleportRpc(SpawnPoint);
 
-        [Rpc(SendTo.Owner)]
-        private void TeleportRpc(Vector2 position)
+        /// <summary>Server: tell the owner to move this player to `position` at once (Gölge carrying on as his other half).</summary>
+        public void TeleportTo(Vector2 position) => TeleportRpc(position);
+
+        /// <summary>Owner: jump to `position` at once, without the move being smoothed for the others.</summary>
+        public void TeleportSelf(Vector2 position)
         {
+            if (!IsOwner) return;
             var rb = GetComponent<Rigidbody2D>();
             rb.linearVelocity = Vector2.zero;
             transform.position = position;
             rb.position = position;
             GetComponent<Unity.Netcode.Components.NetworkTransform>().Teleport(position, Quaternion.identity, transform.localScale);
         }
+
+        [Rpc(SendTo.Owner)]
+        private void TeleportRpc(Vector2 position) => TeleportSelf(position);
         private Vector3 lastPos;
 
         public override void OnNetworkSpawn()

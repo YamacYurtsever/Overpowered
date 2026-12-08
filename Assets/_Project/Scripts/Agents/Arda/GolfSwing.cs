@@ -8,7 +8,7 @@ namespace Overpowered
     /// <summary>
     /// Arda's Primary (left click, hold): fast golf swings in an arc toward the mouse. Melee: the server checks who is
     /// in the arc the moment he swings.
-    /// With the driver (Special) the swing is bigger, it knocks projectiles in the arc back (cards, bubbles, verses: they
+    /// With the driver (Special) the swing is bigger, it knocks projectiles in the arc back (cards, bubbles, verses, fireballs: they
     /// fly off along the swing, keep their damage and now hurt for Arda), and holding the button spins him in place,
     /// hitting all around.
     /// </summary>
@@ -168,6 +168,7 @@ namespace Overpowered
             int n = 0;
             foreach (var kit in BubbleKit.All) n += kit.DeflectWhere(InArc, Out, me);
             foreach (var kit in VerseKit.All) n += kit.DeflectWhere(InArc, Out, me);
+            foreach (var kit in Fireballs.All) n += kit.DeflectWhere(InArc, Out, me);
             foreach (var card in ThrownCard.Flying())
             {
                 if (card.HitterId == me || !InArc(card.Position, 0.2f)) continue;

@@ -205,3 +205,35 @@ MonoBehaviour:
     health: 185
     speed: 5.5
     accent: {r: 0.37, g: 0.7, b: 0.49, a: 1}
+  - id: golge
+    displayName: GOLGE
+    tagline: TWO SHADOWS, ONE FIRE
+    prefab: {fileID: 5956286880552628755, guid: 2d405dad00f9e4f9b95dc81c2ad0ee7b, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 1d3acbda116d14709a8c382334324167, type: 3}
+    - {fileID: 21300000, guid: 3d63a7cb2a8fa4e41b34e35e4a33561c, type: 3}
+    run:
+    - {fileID: 21300000, guid: 31a6c1a081abe441794ee03a2cc3216f, type: 3}
+    - {fileID: 21300000, guid: c4805deda6ef044509d308e1fa89458a, type: 3}
+    - {fileID: 21300000, guid: ffcea51b912094e4e8fb1fad9e9fbdf2, type: 3}
+    icons:
+    - {fileID: 21300000, guid: 641c36c61af25426c95254516e3f42a7, type: 3}
+    - {fileID: 21300000, guid: 233379519e92745f6aadfea1cb500dcd, type: 3}
+    - {fileID: 21300000, guid: 4ba64e8b48fad42d6b71046432be236c, type: 3}
+    skillNames:
+    - FIREBALL
+    - FIRE ZONE
+    - SPLIT
+    skillText:
+    - 'SETS THEM ON FIRE.
+
+      BURNING? HITS HARDER'
+    - 'A BLAST AFTER A MOMENT.
+
+      BURNING? STUNNED'
+    - 'TWO OF YOU. PRESS
+
+      AGAIN TO SWITCH'
+    health: 170
+    speed: 5.5
+    accent: {r: 0.72, g: 0.55, b: 1, a: 1}
