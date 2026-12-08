@@ -47,12 +47,19 @@ namespace Overpowered
 
         private ulong initOwner = ulong.MaxValue;
         private bool initLeft;
+        private readonly NetworkVariable<Vector2> bornFrom = new NetworkVariable<Vector2>();
+        private readonly NetworkVariable<double> bornAt = new NetworkVariable<double>();
+        private Vector2 initFrom;
+        private const float EmergeSeconds = 0.22f;
+        private float emergeStart = -1f;
+        private Vector3 emergeShift;
 
-        /// <summary>Server, before spawning: whose half this is and which way it faces.</summary>
-        public void Init(ulong ownerId, bool left)
+        /// <summary>Server, before spawning: whose half this is, which way it faces, and where it comes out of (him).</summary>
+        public void Init(ulong ownerId, bool left, Vector2 from)
         {
             initOwner = ownerId;
             initLeft = left;
+            initFrom = from;
         }
 
         /// <summary>Server: face this way.</summary>
@@ -71,7 +78,20 @@ namespace Overpowered
         public override void OnNetworkSpawn()
         {
             All.Add(this);
-            if (IsServer && initOwner != ulong.MaxValue) { owner.Value = initOwner; faceLeft.Value = initLeft; }
+            if (IsServer && initOwner != ulong.MaxValue)
+            {
+                owner.Value = initOwner;
+                faceLeft.Value = initLeft;
+                bornFrom.Value = initFrom;
+                bornAt.Value = NetworkManager.ServerTime.Time;
+            }
+            // it slides out of him (not for someone joining later)
+            if (NetworkManager.ServerTime.Time - bornAt.Value < 0.4)
+            {
+                emergeShift = (Vector3)(bornFrom.Value - (Vector2)transform.position);
+                emergeStart = Time.time;
+                foreach (Transform child in transform) restLocal[child] = child.localPosition;
+            }
             if (!IsServer) Body2D.bodyType = RigidbodyType2D.Kinematic; // the server moves it; everyone else sees it
             owner.OnValueChanged += (a, b) => Paint();
             Paint();
@@ -111,6 +131,14 @@ namespace Overpowered
             weapon.transform.localPosition = new Vector3(left ? -weaponDistance : weaponDistance, 0.1f, 0f);
             weapon.transform.localRotation = Quaternion.Euler(0f, 0f, left ? 180f : 0f);
 
+            if (emergeStart >= 0f)
+            {
+                float k = Mathf.Clamp01((Time.time - emergeStart) / EmergeSeconds);
+                Vector3 off = emergeShift * (1f - k) * (1f - k); // fast out of him, settling at its spot
+                foreach (var kv in restLocal) if (kv.Key != null) kv.Key.localPosition = kv.Value + off;
+                if (k >= 1f) { emergeStart = -1f; EndShow(); }
+                return;
+            }
             if (showUntil <= 0f) return;
             Vector2 real = transform.position;
             if (Time.time >= showUntil || (real - showAt).sqrMagnitude < 0.04f) { EndShow(); return; }

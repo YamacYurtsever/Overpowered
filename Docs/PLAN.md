@@ -334,21 +334,24 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - **Passive: burn.** His attacks (the fireball and the fire zone) set enemies on fire. The burn lingers for a while and deals damage over time. It does not stack: a new hit only starts the burn over. It is his own burn, separate from Marx's burning fields (being in a field does not count as burning for his abilities).
 - **Primary: fireball.** Throws a fireball toward the cursor. On an enemy who is already burning it does extra damage and slows them.
 - **Secondary: fire zone.** Marks a circle on the ground; after a short charge-up it blasts everyone inside for area damage. Enemies who were already burning are stunned.
-- **Special: split.** He splits into two mages, each with their own cooldowns. Each half's max health is half his max health, and its current health is half of what he had when he used the Special (at 100 of 180, each half is 50 of 90). Pressing Special again switches control to the other one. When one dies the player carries on as the other, and the Special goes on cooldown. The survivor's max health goes back to his full max (doubles), but its current health stays where it was (a half at 40 of 90 becomes 40 of 180).
+- **Special: split.** He splits into two mages, each with their own cooldowns. The new half starts with its Primary and Secondary ready, whatever the first half's cooldowns are. Splitting takes half a second (`splitTime`, 0.5): he stands still and cannot use skills while purple copies of him pull out of each side, then the other half slides out of him to its spot. Each half's max health is half his max health, and its current health is half of what he had when he used the Special (at 100 of 180, each half is 50 of 90). Pressing Special again switches control to the other one. When one dies the player carries on as the other, and the Special goes on cooldown. The survivor's max health goes back to his full max (doubles), but its current health stays where it was (a half at 40 of 90 becomes 40 of 180).
   - The split does not end on its own: it lasts until one of the two dies.
   - The mage he is not playing does nothing: it stands where he left it.
   - There is no real one: both are the same, so there is nothing for enemies to tell apart.
   - Killing one counts as a kill for the abilities that reward kills (Arda's dive coming back, McGregor's gorilla), but it does not show in the kill feed.
   - Switching is instant, with no cooldown, and shows on the player's own screen at once (not after the server answers), so fast switching feels right over a real connection.
 - **The fantasy: two mages working together.** He is strong only when the player coordinates both halves, often close together so one sets enemies on fire and the other cashes in on the burn, switching quickly between them. Playing one mage alone is meant to feel weak. Tune his numbers for a skilled player using both: one mage on its own (before the split, or after a half dies) should be below the other agents.
-- **Numbers** (first guesses, not playtested; tune them in the prefab):
+- **Numbers** (your hand-tuned values from the prefab; the code defaults match):
 
 | | Value |
 |---|---|
-| Gölge | health 170, speed 5.5 |
-| Burn | 3 damage every 0.5 s for 3 s (18 in all); a new hit starts it over |
-| Fireball | every 0.5 s, 8 damage, 13 units/s, range 9, radius 0.25; on a burning target +4 (12) and slowed to 70% for 1 s |
-| Fire zone | range 8, radius 2, blasts 0.8 s after the cast, 25 damage, a 1 s stun on a burning target, 9 s cooldown |
+| Gölge | health 180, speed 5.5 |
+| Burn | 2.5 damage every 0.5 s for 2 s (10 in all); a new hit starts it over |
+| Fireball | every 1 s, 8 damage, 10 units/s, range 8, radius 0.25; on a burning target +4 (12) and slowed to 75% for 1 s |
+| Fire zone | range 8, radius 1.5, blasts 1 s after the cast, 25 damage, a 1 s stun on a burning target, 10 s cooldown |
+| Split | the other half appears 1.2 behind him; 25 s cooldown from when a half dies |
+
+- **Fire zone look:** a rune circle turns on the ground while purple fire fills it from the middle and flames rise around the rim; when the fire reaches the rim it blasts in a white flash, a shockwave and a burst of flames, and the rune stays scorched on the ground for a moment.
 | Split | the other half appears 1.2 behind him; 12 s cooldown from when a half dies |
 
 - **How it is built** (`Scripts/Agents/Golge/`):

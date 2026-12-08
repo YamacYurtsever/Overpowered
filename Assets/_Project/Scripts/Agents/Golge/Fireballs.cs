@@ -14,14 +14,14 @@ namespace Overpowered
     public class Fireballs : NetworkBehaviour, ISkillCooldown, IResetCooldown, IHalfCooldown, IMatchReset
     {
         [SerializeField] private Sprite fireballSprite;
-        [SerializeField] private float cooldown = 0.5f;
-        [SerializeField] private float speed = 13f;
-        [SerializeField] private float range = 9f;
+        [SerializeField] private float cooldown = 1f;
+        [SerializeField] private float speed = 10f;
+        [SerializeField] private float range = 8f;
         [SerializeField] private float radius = 0.25f;
         [SerializeField] private float damage = 8f;
         [Header("On a burning target")]
         [SerializeField] private float burningBonus = 4f;
-        [Range(0f, 1f)] [SerializeField] private float slowFactor = 0.7f;
+        [Range(0f, 1f)] [SerializeField] private float slowFactor = 0.75f;
         [SerializeField] private float slowSeconds = 1f;
 
         private class Ball
@@ -82,7 +82,7 @@ namespace Overpowered
             balls.Clear();
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && (split == null || !split.Splitting);
 
         // ---------- owner: hold to shoot ----------
 
@@ -264,7 +264,7 @@ namespace Overpowered
 
         public void ResetCooldown() { nextShot = otherNextShot = serverNextShot = serverOtherNextShot = 0f; }
 
-        public void CopyToOtherHalf() { otherNextShot = nextShot; serverOtherNextShot = serverNextShot; }
+        public void ReadyOtherHalf() { otherNextShot = 0f; serverOtherNextShot = 0f; }
 
         public void SwapOwnerHalves() => (nextShot, otherNextShot) = (otherNextShot, nextShot);
         public void SwapServerHalves() => (serverNextShot, serverOtherNextShot) = (serverOtherNextShot, serverNextShot);

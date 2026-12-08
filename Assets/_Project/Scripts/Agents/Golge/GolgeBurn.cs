@@ -12,9 +12,9 @@ namespace Overpowered
     public class GolgeBurn : NetworkBehaviour, IMatchReset
     {
         [SerializeField] private Sprite[] flameFrames = new Sprite[2];
-        [SerializeField] private float duration = 3f;
+        [SerializeField] private float duration = 2f;
         [SerializeField] private float tickInterval = 0.5f;
-        [SerializeField] private float tickDamage = 3f;
+        [SerializeField] private float tickDamage = 2.5f;
 
         private class Burn { public float until, nextTick; }
 

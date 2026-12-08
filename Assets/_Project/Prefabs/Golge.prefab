@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8496288913714561656}
   - component: {fileID: 7416484511879179194}
   - component: {fileID: 4497615039592640699}
+  - component: {fileID: 312308552503781761}
   - component: {fileID: 1160294672438962969}
   - component: {fileID: 209973705162185590}
   - component: {fileID: 3244909292867585300}
@@ -29,7 +30,6 @@ GameObject:
   - component: {fileID: 7855442170194807305}
   - component: {fileID: 5347797028280613825}
   - component: {fileID: 8493300282272877227}
-  - component: {fileID: 312308552503781761}
   - component: {fileID: 5406774798556577296}
   - component: {fileID: 6401287036769602526}
   m_Layer: 0
@@ -119,6 +119,33 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.35
+--- !u!114 &312308552503781761
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5956286880552628755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 925392139
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!114 &1160294672438962969
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132,7 +159,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Health
   ShowTopMostFoldoutHeaderGroup: 1
-  maxHealth: 170
+  maxHealth: 180
 --- !u!114 &209973705162185590
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279,9 +306,9 @@ MonoBehaviour:
   flameFrames:
   - {fileID: 21300000, guid: 1a370a33bb1c34e9d8714a55b5728a34, type: 3}
   - {fileID: 21300000, guid: a69b8dba6b204481b9dbf28cbaf012c1, type: 3}
-  duration: 3
+  duration: 2
   tickInterval: 0.5
-  tickDamage: 3
+  tickDamage: 2.5
 --- !u!114 &7318351234647457177
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -296,13 +323,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Overpowered::Overpowered.Fireballs
   ShowTopMostFoldoutHeaderGroup: 1
   fireballSprite: {fileID: 21300000, guid: a19b8ba2ad4184292a6bcbe01cf6d368, type: 3}
-  cooldown: 0.5
-  speed: 13
-  range: 9
+  cooldown: 1
+  speed: 10
+  range: 8
   radius: 0.25
   damage: 8
   burningBonus: 4
-  slowFactor: 0.7
+  slowFactor: 0.75
   slowSeconds: 1
 --- !u!114 &3440927668948567627
 MonoBehaviour:
@@ -319,10 +346,11 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   circle: {fileID: 21300000, guid: 961c9a5397a6d4b9ab9b13f8efc4db5a, type: 3}
   ring: {fileID: 21300000, guid: a5ac113755ce04de3b598bb30754e545, type: 3}
-  cooldown: 9
+  runeSprite: {fileID: 21300000, guid: 7f4ac3a82a0e04268b036d03cf1bbeb8, type: 3}
+  cooldown: 10
   castRange: 8
-  radius: 2
-  chargeTime: 0.8
+  radius: 1.5
+  chargeTime: 1
   damage: 25
   stunSeconds: 1
 --- !u!114 &614432564160273557
@@ -341,7 +369,7 @@ MonoBehaviour:
   shadePrefab: {fileID: 8346604888051710141, guid: 166c5d26f32884c0a83cb0945922dfdb, type: 3}
   smokeSprite: {fileID: 21300000, guid: 919a0a89f0bf545458c71ced0b704b08, type: 3}
   switchIcon: {fileID: 21300000, guid: daf800b78dabe43ff86384153e34f511, type: 3}
-  cooldown: 12
+  cooldown: 25
   gap: 1.2
 --- !u!114 &5716512899388942798
 MonoBehaviour:
@@ -409,33 +437,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Overpowered::Overpowered.Respawner
   delay: 2
---- !u!114 &312308552503781761
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5956286880552628755}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 4152450089
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 1
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 0
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &5406774798556577296
 MonoBehaviour:
   m_ObjectHideFlags: 0

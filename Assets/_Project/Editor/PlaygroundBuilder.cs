@@ -41,8 +41,9 @@ namespace Overpowered.EditorTools
             var arda = BuildArda(pixel, controller);
             var marx = BuildMarx(pixel, controller);
             var mcgregor = BuildMcGregor(pixel, controller);
-            var golgeShade = BuildGolgeShade(pixel, controller);
-            var golge = BuildGolge(pixel, controller, golgeShade);
+            var golgeAnimator = BuildAnimator(controller, GolgeArt, "Golge", Frames(GolgeArt, "Idle", "Golge-Idle", 2), Frames(GolgeArt, "Running", "Golge-Running", 3)); // made once: both prefabs use it
+            var golgeShade = BuildGolgeShade(pixel, golgeAnimator);
+            var golge = BuildGolge(pixel, golgeAnimator, golgeShade);
             BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge);
             var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade);
             var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
@@ -893,15 +894,13 @@ namespace Overpowered.EditorTools
         }
 
         private const string GolgeArt = "Assets/_Project/Art/Golge/";
-        private const float GolgeHealth = 170f;
+        private const float GolgeHealth = 180f;
         private const float GolgeSpeed = 5.5f;
 
-        private static GameObject BuildGolge(Sprite pixel, RuntimeAnimatorController baseController, GameObject shadePrefab)
+        private static GameObject BuildGolge(Sprite pixel, RuntimeAnimatorController controller, GameObject shadePrefab)
         {
             var idle = Frames(GolgeArt, "Idle", "Golge-Idle", 2);
-            var run = Frames(GolgeArt, "Running", "Golge-Running", 3);
             var orb = LoadPixelSprite(GolgeArt + "Orb.png", 16f);
-            var controller = BuildAnimator(baseController, GolgeArt, "Golge", idle, run);
 
             var c = BuildCharacterBase("Golge", idle[0], orb, controller, GolgeHealth, GolgeSpeed);
             var root = c.Root;
@@ -912,6 +911,7 @@ namespace Overpowered.EditorTools
             var zone = root.AddComponent<FireZone>();
             Set(zone, "circle", LoadFx("Circle.png"));
             Set(zone, "ring", LoadFx("Ring.png"));
+            Set(zone, "runeSprite", LoadPixelSprite(GolgeArt + "Zone-Rune.png", 16f));
             var split = root.AddComponent<Split>();
             Set(split, "shadePrefab", shadePrefab);
             Set(split, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
@@ -925,11 +925,9 @@ namespace Overpowered.EditorTools
         }
 
         // The half of Gölge the player is not playing: his look, standing still; hit like a player, moved by the server
-        private static GameObject BuildGolgeShade(Sprite pixel, RuntimeAnimatorController baseController)
+        private static GameObject BuildGolgeShade(Sprite pixel, RuntimeAnimatorController controller)
         {
             var idle = Frames(GolgeArt, "Idle", "Golge-Idle", 2);
-            var run = Frames(GolgeArt, "Running", "Golge-Running", 3);
-            var controller = BuildAnimator(baseController, GolgeArt, "Golge", idle, run);
 
             var root = new GameObject("Golge Shade");
             var rb = root.AddComponent<Rigidbody2D>();

@@ -14,14 +14,15 @@ namespace Overpowered
     {
         [SerializeField] private Sprite circle;
         [SerializeField] private Sprite ring;
-        [SerializeField] private float cooldown = 9f;
+        [SerializeField] private Sprite runeSprite;
+        [SerializeField] private float cooldown = 10f;
         [SerializeField] private float castRange = 8f;
-        [SerializeField] private float radius = 2f;
-        [SerializeField] private float chargeTime = 0.8f;
+        [SerializeField] private float radius = 1.5f;
+        [SerializeField] private float chargeTime = 1f;
         [SerializeField] private float damage = 25f;
         [SerializeField] private float stunSeconds = 1f;
 
-        private static readonly Color Purple = new Color(0.7f, 0.4f, 1f);
+        private Sprite[] Flames => burn != null ? burn.Frames : null;
 
         private Health health;
         private StatusEffects status;
@@ -48,7 +49,7 @@ namespace Overpowered
             split = GetComponent<Split>();
         }
 
-        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities);
+        private bool CanAct => !health.IsDead && !MatchManager.Locked && (status == null || !status.NoAbilities) && (split == null || !split.Splitting);
 
         private void Update()
         {
@@ -116,37 +117,37 @@ namespace Overpowered
             var go = new GameObject("Fire Zone", typeof(FireZoneMarker));
             go.transform.SetParent(SceneContainers.Fx, false);
             go.transform.position = at;
-            go.GetComponent<FireZoneMarker>().Begin(circle, ring, radius, blastAt, Purple);
-            AudioManager.Play("warning", at, 0.5f, 1.3f, 0.05f);
+            go.GetComponent<FireZoneMarker>().Begin(runeSprite, circle, Flames, radius, blastAt);
+            AudioManager.Play("fire", at, 0.5f, 0.8f, 0.05f);
         }
 
+        // A white-hot flash, a shockwave, a burst of purple flames across the circle, and a scorch left behind
         [Rpc(SendTo.Everyone)]
         private void BlastedRpc(Vector2 at, bool hit)
         {
-            var go = new GameObject("Fire Zone Blast", typeof(SpriteRenderer));
-            go.transform.SetParent(SceneContainers.Fx, false);
-            go.transform.position = at;
-            var sr = go.GetComponent<SpriteRenderer>();
-            sr.sprite = circle;
-            sr.color = new Color(Purple.r, Purple.g, Purple.b, 0.7f);
-            sr.sortingOrder = 8;
-            go.AddComponent<FadeAway>().Begin(radius * 2f, radius * 2.4f, 0.3f);
-            var r = new GameObject("Fire Zone Ring", typeof(SpriteRenderer));
-            r.transform.SetParent(SceneContainers.Fx, false);
-            r.transform.position = at;
-            var rr = r.GetComponent<SpriteRenderer>();
-            rr.sprite = ring;
-            rr.color = new Color(0.9f, 0.7f, 1f, 0.9f);
-            rr.sortingOrder = 9;
-            r.AddComponent<FadeAway>().Begin(radius * 2f, radius * 3f, 0.35f);
-            AudioManager.Play("explosion", at, 0.6f, 1.25f, 0.08f);
-            if (hit && IsOwner && CameraRig.Instance != null) CameraRig.Instance.Shake(0.15f);
+            float d = radius * 2f;
+            if (runeSprite != null) FxPop.Spawn(at, new[] { runeSprite }, new Color(0.35f, 0.15f, 0.5f, 0.5f), -5, d / 3f, d / 3f, 1.2f); // the rune, burnt into the ground for a moment
+            FxPop.Spawn(at, new[] { circle }, new Color(0.95f, 0.85f, 1f, 0.9f), 8, d * 0.85f, d * 1.05f, 0.16f);     // flash
+            FxPop.Spawn(at, new[] { ring }, new Color(0.8f, 0.55f, 1f, 0.95f), 9, d, d * 1.7f, 0.35f);                // shockwave
+            if (runeSprite != null) FxPop.Spawn(at, new[] { runeSprite }, new Color(1f, 0.9f, 1f, 1f), 9, d / 3f, d / 3f * 1.25f, 0.3f);
+            var flames = Flames;
+            if (flames != null)
+                for (int i = 0; i < 14; i++)
+                {
+                    Vector2 p = at + Random.insideUnitCircle * radius * 0.85f;
+                    float s = Random.Range(0.6f, 1f) * (radius / 1.5f);
+                    FxPop.Spawn(p, flames, Color.white, 12, s * 0.5f, s * 1.3f, Random.Range(0.35f, 0.55f), Random.Range(0f, 0.12f), new Vector2(0f, Random.Range(0.3f, 0.6f)));
+                }
+            AudioManager.Play("explosion", at, 0.65f, 1.2f, 0.08f);
+            AudioManager.Play("fire", at, 0.5f, 1.1f, 0.1f);
+            if (CameraRig.Instance != null && NetPlayer.Local != null && ((Vector2)NetPlayer.Local.transform.position - at).sqrMagnitude < 36f)
+                CameraRig.Instance.Shake(hit && IsOwner ? 0.2f : 0.1f);
         }
 
         // ---------- cooldowns per half ----------
 
         public void ResetCooldown() { readyAt = otherReadyAt = serverReadyAt = serverOtherReadyAt = 0f; }
-        public void CopyToOtherHalf() { otherReadyAt = readyAt; serverOtherReadyAt = serverReadyAt; }
+        public void ReadyOtherHalf() { otherReadyAt = 0f; serverOtherReadyAt = 0f; }
         public void SwapOwnerHalves() => (readyAt, otherReadyAt) = (otherReadyAt, readyAt);
         public void SwapServerHalves() => (serverReadyAt, serverOtherReadyAt) = (serverOtherReadyAt, serverReadyAt);
     }

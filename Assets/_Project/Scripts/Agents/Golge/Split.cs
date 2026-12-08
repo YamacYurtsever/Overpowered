@@ -18,9 +18,11 @@ namespace Overpowered
         [Tooltip("The Special's icon while split: press it to switch.")]
         [SerializeField] private Sprite switchIcon;
         [Tooltip("Starts when one half dies.")]
-        [SerializeField] private float cooldown = 12f;
+        [SerializeField] private float cooldown = 25f;
         [Tooltip("How far from him the other half appears.")]
         [SerializeField] private float gap = 1.2f;
+        [Tooltip("How long splitting takes: he cannot move or use skills until the other half is out.")]
+        [SerializeField] private float splitTime = 0.5f;
 
         private readonly NetworkVariable<NetworkObjectReference> shadeRef = new NetworkVariable<NetworkObjectReference>();
 
@@ -33,6 +35,15 @@ namespace Overpowered
         private IHalfCooldown[] halves;
         private float readyAt, serverReadyAt;
         private GolgeShade serverShade;
+        private PlayerController move;
+        private Rigidbody2D rb;
+        private float splittingUntil;   // owner and server: busy splitting until then
+        private bool ownerFroze;        // owner: this stopped his movement and must give it back
+        private bool serverSplitting;
+        private Coroutine finishing;
+
+        /// <summary>True while he is splitting (he cannot move or use skills).</summary>
+        public bool Splitting => Time.time < splittingUntil;
 
         public float CooldownDuration => cooldown;
         public float CooldownRemaining => IsSplit ? 0f : Mathf.Max(0f, readyAt - Time.time);
@@ -53,6 +64,8 @@ namespace Overpowered
             displacement = GetComponent<Displacement>();
             burn = GetComponent<GolgeBurn>();
             halves = GetComponents<IHalfCooldown>();
+            move = GetComponent<PlayerController>();
+            rb = GetComponent<Rigidbody2D>();
         }
 
         public override void OnNetworkSpawn()
@@ -73,11 +86,17 @@ namespace Overpowered
 
         private void Update()
         {
-            if (!IsOwner || !IsSpawned || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame || InputGate.Blocked || !CanAct) return;
+            // give his movement back once splitting is over (and nothing else is moving him)
+            if (ownerFroze && !Splitting && (displacement == null || !displacement.Sliding))
+            {
+                ownerFroze = false;
+                if (move != null) move.Frozen = false;
+            }
+            if (!IsOwner || !IsSpawned || Splitting || Keyboard.current == null || !Keyboard.current.spaceKey.wasPressedThisFrame || InputGate.Blocked || !CanAct) return;
             var shade = Shade;
             if (shade == null)
             {
-                if (Time.time >= readyAt) SplitRpc(aim.AimDirection);
+                if (Time.time >= readyAt) { StartSplittingHere(); SplitRpc(aim.AimDirection); }
                 return;
             }
             if (displacement != null && displacement.Sliding) return; // not while being pulled or pushed
@@ -97,6 +116,14 @@ namespace Overpowered
             SwitchRpc(mine, aim.AimDirection.x < 0f);
         }
 
+        // Owner: stand still at once (the server starts the animation for everyone)
+        private void StartSplittingHere()
+        {
+            splittingUntil = Time.time + splitTime;
+            if (move != null && !move.Frozen) { move.Frozen = true; ownerFroze = true; }
+            if (rb != null) rb.linearVelocity = Vector2.zero;
+        }
+
         private void SwapStatusesHere(GolgeShade shade)
         {
             status.SwapWith(shade.Status);
@@ -108,14 +135,35 @@ namespace Overpowered
         [Rpc(SendTo.Server)]
         private void SplitRpc(Vector2 dir)
         {
-            if (IsSplit || !CanAct || Time.time < serverReadyAt - 0.2f || shadePrefab == null) return;
+            if (IsSplit || serverSplitting || !CanAct || Time.time < serverReadyAt - 0.2f || shadePrefab == null) return;
+            serverSplitting = true;
+            splittingUntil = Mathf.Max(splittingUntil, Time.time + splitTime); // no skills meanwhile (the server's check)
+            SplittingRpc(splitTime);
+            finishing = StartCoroutine(FinishSplit(dir));
+        }
+
+        // Everyone: the splitting animation on him
+        [Rpc(SendTo.Everyone)]
+        private void SplittingRpc(float seconds)
+        {
+            SplitGhost.Play(aim != null ? aim.Body : null, seconds);
+            AudioManager.Play("vanish", transform.position, 0.6f, 0.6f, 0.05f);
+        }
+
+        // Server: when the animation ends, the other half comes out of him
+        private System.Collections.IEnumerator FinishSplit(Vector2 dir)
+        {
+            yield return new WaitForSeconds(splitTime);
+            serverSplitting = false;
+            finishing = null;
+            if (IsSplit || health.IsDead || MatchManager.Locked) yield break;
             Vector2 me = transform.position;
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
             Vector2 at = FreeSpot(me - dir * gap, me);
 
             var go = Instantiate(shadePrefab, at, Quaternion.identity);
             var shade = go.GetComponent<GolgeShade>();
-            shade.Init(OwnerClientId, dir.x < 0f);
+            shade.Init(OwnerClientId, dir.x < 0f, me);
             go.GetComponent<NetworkObject>().Spawn(true);
             serverShade = shade;
             shade.Health.Died += OnShadeDied;
@@ -123,11 +171,16 @@ namespace Overpowered
             float half = health.BaseMax * 0.5f, now = health.Current * 0.5f;
             health.SetHealth(half, now);
             shade.Health.SetHealth(half, now);
-            foreach (var h in halves) h.CopyToOtherHalf();
+            foreach (var h in halves) h.ReadyOtherHalf(); // the new half has its primary and secondary ready
+            OtherHalfReadyRpc();
             health.SpareLethal = CarryOn;
             shadeRef.Value = go.GetComponent<NetworkObject>();
             SplitFxRpc(me, at);
         }
+
+        // The owner keeps its own timers for input and the skill bar: the new half's are ready there too
+        [Rpc(SendTo.Owner)]
+        private void OtherHalfReadyRpc() { foreach (var h in halves) h.ReadyOtherHalf(); }
 
         [Rpc(SendTo.Server)]
         private void SwitchRpc(Vector2 mine, bool faceLeft)
@@ -257,9 +310,8 @@ namespace Overpowered
         [Rpc(SendTo.Everyone)]
         private void SplitFxRpc(Vector2 from, Vector2 to)
         {
-            Puff(from);
             Puff(to);
-            AudioManager.Play("vanish", from, 0.8f, 0.8f, 0.05f);
+            AudioManager.Play("dash", to, 0.6f, 0.8f, 0.05f);
         }
 
         private void Puff(Vector2 at)
@@ -277,6 +329,8 @@ namespace Overpowered
 
         public void ResetForMatch()
         {
+            if (finishing != null) { StopCoroutine(finishing); finishing = null; }
+            serverSplitting = false;
             RemoveShade();
             serverReadyAt = 0f;
         }
