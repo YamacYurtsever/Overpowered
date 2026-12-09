@@ -41,7 +41,7 @@ namespace Overpowered
         /// <summary>Server: damage taken is multiplied by this (McGregor's gorilla takes less).</summary>
         public float DamageTaken { get; set; } = 1f;
 
-        /// <summary>Server: while true nothing can hurt or stun this (Miley's dash).</summary>
+        /// <summary>Server: while true nothing can hurt or stun this (Miyako's dash).</summary>
         public bool Untargetable { get; set; }
 
         // Server: attackers who cannot hurt this, until a time (Memo's believers)

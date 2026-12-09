@@ -15,12 +15,12 @@ namespace Overpowered
         [SerializeField] private Sprite circle;
         [SerializeField] private Sprite ring;
         [SerializeField] private Sprite runeSprite;
-        [SerializeField] private float cooldown = 10f;
+        [SerializeField] private float cooldown = 8f;
         [SerializeField] private float castRange = 8f;
         [SerializeField] private float radius = 1.5f;
-        [SerializeField] private float chargeTime = 1f;
-        [SerializeField] private float damage = 25f;
-        [SerializeField] private float stunSeconds = 1f;
+        [SerializeField] private float chargeTime = 0.7f;
+        [SerializeField] private float damage = 35f;
+        [SerializeField] private float stunSeconds = 1.4f;
 
         private Sprite[] Flames => burn != null ? burn.Frames : null;
 

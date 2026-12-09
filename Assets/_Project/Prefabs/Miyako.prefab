@@ -33,7 +33,7 @@ GameObject:
   - component: {fileID: 1064565664463830681}
   - component: {fileID: 3898139052223135154}
   m_Layer: 0
-  m_Name: Miley
+  m_Name: Miyako
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -352,7 +352,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eafeecf0e4fe148fd82ce9c17167c978, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Overpowered::Overpowered.MileyStats
+  m_EditorClassIdentifier: Overpowered::Overpowered.MiyakoStats
 --- !u!114 &2296200030861432755
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -496,7 +496,7 @@ MonoBehaviour:
   ownerOnly:
   - {fileID: 3705798255382482010}
   animator: {fileID: 5754576401611968159}
-  agentId: miley
+  agentId: miyako
   skills:
   - {fileID: 512372345131924455}
   - {fileID: 6929630487610762088}

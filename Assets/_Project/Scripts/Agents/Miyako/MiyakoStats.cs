@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Overpowered
 {
-    /// <summary>Miley's numbers for the stats panel, read live from her skills.</summary>
-    public class MileyStats : MonoBehaviour, IStatsInfo
+    /// <summary>Miyako's numbers for the stats panel, read live from her skills.</summary>
+    public class MiyakoStats : MonoBehaviour, IStatsInfo
     {
         private Health health;
         private PlayerController move;
@@ -23,7 +23,7 @@ namespace Overpowered
         }
 
         public string StatsText =>
-            "[#fa80c2]MILEY[/]\n" +
+            "[#4aa0f0]MIYAKO[/]\n" +
             $"HEALTH {health.Max:0}   SPEED {move.BaseSpeed:0.0}\n" +
             "[#f2d95a]PRIMARY[/]  BUBBLES\n" +
             $"  DAMAGE {kit.Damage:0}   RANGE {shooter.Range:0.0}   EVERY {shooter.CooldownDuration:0.00} S   LASTS {shooter.Life:0.#} S\n" +

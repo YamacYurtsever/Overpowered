@@ -6,7 +6,7 @@ AnimatorOverrideController:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Miley
+  m_Name: Miyako
   m_Controller: {fileID: 9100000, guid: 32aa062a7e6387d47a9b450236af79fb, type: 2}
   m_Clips:
   - m_OriginalClip: {fileID: 7400000, guid: 4635d09a8c1f4b149a781525b2d4942a, type: 2}

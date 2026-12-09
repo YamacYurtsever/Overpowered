@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 namespace Overpowered
 {
     /// <summary>
-    /// Miley's Secondary (right click): she flies from bubble to bubble, always to the nearest one left, popping each
+    /// Miyako's Secondary (right click): she flies from bubble to bubble, always to the nearest one left, popping each
     /// as she reaches it, and nothing can hurt her until it ends. A bubble that pops or fades while she is on her way
     /// is still flown to.
     ///

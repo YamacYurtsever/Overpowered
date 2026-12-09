@@ -16,11 +16,11 @@ namespace Overpowered
         [SerializeField] private Sprite fireballSprite;
         [SerializeField] private float cooldown = 1f;
         [SerializeField] private float speed = 10f;
-        [SerializeField] private float range = 8f;
+        [SerializeField] private float range = 9f;
         [SerializeField] private float radius = 0.25f;
-        [SerializeField] private float damage = 8f;
+        [SerializeField] private float damage = 10f;
         [Header("On a burning target")]
-        [SerializeField] private float burningBonus = 4f;
+        [SerializeField] private float burningBonus = 6f;
         [Range(0f, 1f)] [SerializeField] private float slowFactor = 0.75f;
         [SerializeField] private float slowSeconds = 1f;
 

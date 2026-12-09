@@ -211,7 +211,7 @@ namespace Overpowered
         // Anything he kills as the tiger (a player or a training dummy) banks the gorilla
         private void OnAnyDied(Health who)
         {
-            if (who == health || who.LastAttacker != OwnerClientId) return;
+            if (who == health || who.LastAttacker != OwnerClientId || who.GetComponent<AdaDog>() != null) return;   // Ada's dogs are not kills
             if (form.Value == Gorilla)
             {
                 // a kill as the gorilla starts his time over: he stays the gorilla while he keeps killing

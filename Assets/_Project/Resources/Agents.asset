@@ -45,8 +45,8 @@ MonoBehaviour:
     health: 175
     speed: 5.5
     accent: {r: 0.45, g: 0.82, b: 0.45, a: 1}
-  - id: miley
-    displayName: MILEY
+  - id: miyako
+    displayName: MIYAKO
     tagline: FAST, FRAGILE AND BUBBLY
     prefab: {fileID: 2405367913624273684, guid: e35605fdeda3e42cf8528a15a63fa52d, type: 3}
     idle:
@@ -76,7 +76,7 @@ MonoBehaviour:
       THEN DASH!'
     health: 165
     speed: 5.5
-    accent: {r: 0.98, g: 0.5, b: 0.76, a: 1}
+    accent: {r: 0.29, g: 0.63, b: 0.94, a: 1}
   - id: memo
     displayName: MEMO
     tagline: FAITH MOVES MOUNTAINS

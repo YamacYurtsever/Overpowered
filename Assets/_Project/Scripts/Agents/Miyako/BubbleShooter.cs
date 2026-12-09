@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Overpowered
 {
-    /// <summary>Miley's Primary (left click, hold): blow a bubble toward the mouse.</summary>
+    /// <summary>Miyako's Primary (left click, hold): blow a bubble toward the mouse.</summary>
     public class BubbleShooter : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
         [SerializeField] private float cooldown = 0.3f;

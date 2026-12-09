@@ -46,7 +46,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M4 Match loop and HUD | Done |
 | M5 Playtest and tune | Done |
 | M6 Sound effects | Done |
-| M7 Miley and character select | Done |
+| M7 Miyako and character select | Done |
 | M8 Map design | In progress: the Kaaba map is built and is the only map; a second map and a map choice are still to do |
 | M9 Memo (third agent) | Done |
 | M10 Arda (fourth agent, first melee) | Done |
@@ -66,7 +66,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - **Server owns the state that matters:** health, damage, stun, slow, bag contents, ground cards, hits and match state.
 - **Agents are data:** `Resources/Agents` holds each agent's prefab, art, icons, skill text and stats, written by the scene builder. Each skill is a component on the prefab. Shared status effects: stun, slow, untargetable, immunity to one attacker (Memo's believers), and riding (no abilities). Every agent can also be hidden (`Concealment`: Marx's bushes), pulled or pushed (`Displacement`) and ride carts (`CartRider`).
 - **Scene and prefabs are generated:** the menu item `Overpowered > Build M1 Playground` rebuilds everything. It cannot run in Play mode. A rebuild keeps the numbers already tuned by hand in the prefabs; code defaults only fill new fields and new prefabs.
-- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miley, memo, arda, marx, mcgregor), `-port <port>`, `-lobbyhost <name>` and `-lobbyjoin <part of a name>` (with `-password <password>`; once per launch), `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
+- **Test options (development builds and the Editor):** `-host`, `-join <ip>`, `-name <name>`, `-agent <id>` (monopoly, miyako, memo, arda, marx, mcgregor), `-port <port>`, `-lobbyhost <name>` and `-lobbyjoin <part of a name>` (with `-password <password>`; once per launch), `-lag <ms>`, `-loss <percent>`, `-netlog` (prints what each machine sees every 2 seconds).
 
 ---
 
@@ -79,7 +79,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 - In the lobby you can move, fight dummies (some walk, shoot or charge: M14) and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
-- Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140, Marx 160). Dummies have 100. A new match also clears Marx's tiles.
+- Players have their agent's health (Mr. Monopoly 150, Miyako 120, Memo 130, Arda 140, Marx 160). Dummies have 100. A new match also clears Marx's tiles.
 
 **Choosing an agent:** on the start screen, or with **C** in the lobby or after a match. The picker shows a card per agent with an animated portrait, stats and the three skills. Changing agent in the lobby swaps your character and keeps your name, color and position.
 
@@ -97,7 +97,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 Three skills each: Primary (left click), Secondary (right click), Special (space).
 
-Every agent's health was raised 30% after playtests (fights ended too fast), then set by role: agents who must walk into a fight or cannot escape get more, agents with safe range or an untargetable escape get less. Marx 195 (short reach, slow to set up, no escape but his tracks), Arda 190 and McGregor 185 (melee, but each has a way in and out: the dive, the dolly; the gorilla also takes 30% less), Mr. Monopoly 175 (ranged; a little more than the others because he is the slowest and has no escape), Memo 165 and Miley 165 (ranged: his believers shield him from whoever he focuses; she slows what she hits and has an untargetable dash). Training dummies have 200 (were 100).
+Every agent's health was raised 30% after playtests (fights ended too fast), then set by role: agents who must walk into a fight or cannot escape get more, agents with safe range or an untargetable escape get less. Marx 195 (short reach, slow to set up, no escape but his tracks), Arda 190 and McGregor 185 (melee, but each has a way in and out: the dive, the dolly; the gorilla also takes 30% less), Mr. Monopoly 175 (ranged; a little more than the others because he is the slowest and has no escape), Memo 165 and Miyako 165 (ranged: his believers shield him from whoever he focuses; she slows what she hits and has an untargetable dash). Training dummies have 200 (were 100).
 
 ### Mr. Monopoly (health 175, speed 5.5)
 
@@ -123,9 +123,9 @@ Every agent's health was raised 30% after playtests (fights ended too fast), the
 - He is bagless afterward: he can move but not throw, recall or pick up cards. The empty bag returns after 6 seconds or when he walks over it, with its **best cards, at most as many as he started with** (10 today: the starter set's cards per value × values, so it follows the starter set). Cards above that are spent in the blast and gone; the blast itself still uses all the money. A bag with fewer cards comes back unchanged, so the bomb can never make cards. **If the blast kills anyone, the bag comes back with everything it held**, not just the best cards (an execution keeps the stack). The returned cards are ordered ascending, like a fresh bag. That bagless time is the Special's cooldown.
 - At $500 or more the bag glows gold, with a small screen shake as it crosses the threshold.
 
-### Miley (health 165, speed 5.5)
+### Miyako (health 165, speed 5.5)
 
-Faster and more fragile than Mr. Monopoly, with blonde hair, a pink top and a bubble wand. Her bubbles are her range.
+Faster and more fragile than Mr. Monopoly, and styled after Miyako from Powerpuff Girls Z, with blonde twin tails, red bows, blue eyes, a blue top and a bubble wand. Her bubbles are her range.
 
 **Passive:** none.
 
@@ -223,12 +223,12 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 **Secondary: tiles (hold).** The arena is a grid of 1 by 1 cells. Holding it lays a tile on each new cell he walks onto: a **crop field** if his next attack is the sickle, a **train track** if it is the hammer (attack once, even at nothing, to switch). Each tile uses a **charge**: 5 charges, one comes back every 3 s, so an empty set takes 5 rounds to refill. Tiles do not expire.
 - Never on a cell that has a tile, outside the arena, in a wall or on a standing mountain. A track that would close a loop is not placed, so every line has ends.
 - **Crop fields are bushes.** Touching fields (4 directions) form one bush. Players in a bush are hidden from everyone outside it (sprite, held item, outline, health bar, halo, dive pool); everyone in the same bush sees each other. Swings and projectiles stay visible. Dead players and spectators see everyone.
-- **Tracks** draw themselves from their neighbours (straight, corner, T, cross, end). **Riding:** stepping onto an end from off the tracks puts a cart under you and carries you along the line to another end; at a junction it turns toward your cursor. Anyone can ride, enemies included; the middle of a line is plain ground. A hit, a pull or a push knocks you off, a gap stops the cart, and so does anything that blocks it for a moment (a player, a dummy, a wall or a mountain in the way: you get off where you stopped, instead of being stuck). Riders cannot use abilities. A diving Arda or a dashing Miley cannot board.
+- **Tracks** draw themselves from their neighbours (straight, corner, T, cross, end). **Riding:** stepping onto an end from off the tracks puts a cart under you and carries you along the line to another end; at a junction it turns toward your cursor. Anyone can ride, enemies included; the middle of a line is plain ground. A hit, a pull or a push knocks you off, a gap stops the cart, and so does anything that blocks it for a moment (a player, a dummy, a wall or a mountain in the way: you get off where you stopped, instead of being stuck). Riders cannot use abilities. A diving Arda or a dashing Miyako cannot board.
 - **Tiles never block anything.**
 
 **Special: the revolution.** His fields catch fire at once (no warning). His tracks flash a 0.6 s warning, then every one explodes: each enemy within 1 cell of any track is hit once. Burning fields hurt and slow everyone in them except him, and no longer hide anyone. Then the tracks and fields are gone and he builds again from nothing. Usable only with something built.
 
-**With the other agents.** Memo's mountain crushes every tile under it when it lands (a crushed track splits its line), and nothing can be built on a standing mountain. The bushes are the only hiding there is now (`Concealment`). Untargetable players (diving Arda, dashing Miley) are not pulled or pushed.
+**With the other agents.** Memo's mountain crushes every tile under it when it lands (a crushed track splits its line), and nothing can be built on a standing mountain. The bushes are the only hiding there is now (`Concealment`). Untargetable players (diving Arda, dashing Miyako) are not pulled or pushed.
 
 **Numbers**
 
@@ -267,15 +267,15 @@ Weapon: a sickle and a hammer. The first agent who builds the map: crop fields t
 | **M10 Arda** | Fourth agent and first melee one: golf swing that deflects projectiles, scuba dive and shark bite, the driver and its spin, his art and six sounds. The agent picker shrinks its cards to fit |
 | **M11 Marx** | Fifth agent and the first who builds the map: sickle and hammer with pull, push and momentum; fields (bushes) and tracks (carts) as a server-owned tile list; the revolution; his art and eight sounds. Shared systems added for every agent: hiding (`Concealment`), pull and push (`Displacement`), riding (`CartRider`), and skill charges on the skill bar |
 | **M9 Memo** | Third agent: verses and believers, vanish (later replaced by fervor), the mountain, his art and four sounds, a `-port` test option |
-| **M7 Miley** | Agent framework, character select, Miley's art, bubbles, dash, storm and slow (below) |
+| **M7 Miyako** | Agent framework, character select, Miyako's art, bubbles, dash, storm and slow (below) |
 
 **M3 steps** (all done): 3.0 NetworkManager and Host / Join spike, 3.1 ownership and per-player wiring, 3.2 server-authoritative health, 3.3 bag state and Primary, 3.4 ground cards as a replicated list, 3.5 recall, 3.6 Special, 3.7 robustness (reconnect, a player leaving, late join with cards on the floor).
 Verified with the Editor as host and a Mac build as client, including at 120 ms lag and 5% loss, a late join with 40 floor cards, and a reconnect. Remote play with real mouse input on the client was not tested by me.
 
 **M7 steps** (done): 7.0 agent framework (agents as data, the pick travels with the connection request, the skill bar, HUD panel and match reset come from the agent), character select, 7.2 art, 7.3 bubbles, 7.4 dash, 7.5 storm.
-Verified with the Editor as host (Miley) and the Mac app as client (Mr. Monopoly): six bubbles took the client from 150 to 96, Storm made 20 bubbles, the dash popped all of them and a 50-damage hit during it did nothing, an agent swap kept name, color and place, and both machines heard the same sounds with no errors. The slow on bubble hits compiles but was not run.
+Verified with the Editor as host (Miyako) and the Mac app as client (Mr. Monopoly): six bubbles took the client from 150 to 96, Storm made 20 bubbles, the dash popped all of them and a 50-damage hit during it did nothing, an agent swap kept name, color and place, and both machines heard the same sounds with no errors. The slow on bubble hits compiles but was not run.
 
-**Skill bar:** a skill with charges (Marx's tiles) shows how many are left in the slot's corner, and is only on cooldown at 0. A slot is dark not only while cooling down but whenever the skill cannot be used: Mr. Monopoly's recall with no cards out, his throw with an empty bag or no bag, his Special without the bag or money, Miley's dash with no bubbles, and every slot while stunned or dead.
+**Skill bar:** a skill with charges (Marx's tiles) shows how many are left in the slot's corner, and is only on cooldown at 0. A slot is dark not only while cooling down but whenever the skill cannot be used: Mr. Monopoly's recall with no cards out, his throw with an empty bag or no bag, his Special without the bag or money, Miyako's dash with no bubbles, and every slot while stunned or dead.
 
 **M9 steps** (done): spec, art, verses and believers, vanish (since replaced by fervor), the mountain and pass-through.
 After playtests, vanish was replaced: it was too short to matter on the bigger map and ended on his first shot. Fervor (above) is checked in the Editor as host: the shooter's interval read 0.35 s while it was on (0.5 s before), and one volley of three verses took 21 off a dummy (7 each), at the first numbers; the current ones were set by hand and feel good in play. The faster rate itself was not timed. Not tested by hand: how it feels, fervor with the mountain, and the red look against the sand floor.
@@ -290,7 +290,7 @@ Verified with the Editor as host (Marx) and the Mac app as client (Memo): a clie
 - Watch in playtests: bushes that cover a lot of the arena, tracks used as escape routes by his enemies, momentum making the sickle and hammer a lock, and the 15 s Special against how fast 5 charges rebuild.
 
 ### Playtest and tuning (done)
-M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miley's numbers on her skill components (all listed in the Tab panel).
+M5 and 7.6 were closed after playtesting: the kit and Miyako feel good with real players, so the numbers in section 5 are the current ones. No tuning pass was needed beyond the 150 health bump. The Tab stats panel shows the current base values in game. If later playtests show problems, the knobs are `BagScaling`, damage per dollar, cooldowns, the `BagRecall` and `BagSpecial` settings, and Miyako's numbers on her skill components (all listed in the Tab panel).
 - Still worth watching: the speed trick of throwing the bag ahead (add a short slow after pickup if it is too strong), snowballing from tripling plus uncapped money, Storm plus dash from full health, and the slow when many bubbles hit.
 - Throw lag over real ping is the one known weakness. See client prediction under Future goals.
 
@@ -302,7 +302,7 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - 8.3 A map choice for the host in the lobby.
 - 8.4 Playtest both agents on each map.
 - Decide: size per player count (the Kaaba arena is a circle of radius 19), cover that blocks cards and bubbles, chokepoints and open areas, fair spawn points, a look per map, and whether maps have hazards or pickups.
-- Watch: Miley's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
+- Watch: Miyako's dash flies over walls and her bubbles stop at them, and Mr. Monopoly's cards land at walls, so wall layout changes both kits.
 
 **M12: Browser play, with player-hosted lobbies** (built; playtest left). The game runs in a web browser, and matches stay player-hosted: one player's game is the server, as it is today. No dedicated server for now. Done when a player in a browser can host a lobby, friends in browsers or the desktop apps can join it with a code, and a full match plays with no browser-only problems.
 - 12.1 A test browser (WebGL) build, early, to find what breaks only there: right click opens the browser's menu (it must be blocked on the page, every agent's Secondary uses it), sound cannot start before the first click, the mouse and keyboard when the page loses focus, a single thread, download size and frame rate.
@@ -349,8 +349,8 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 |---|---|
 | Gölge | health 180, speed 5.5 |
 | Burn | 2.5 damage every 0.5 s for 2 s (10 in all); a new hit starts it over |
-| Fireball | every 1 s, 8 damage, 10 units/s, range 8, radius 0.25; on a burning target +4 (12) and slowed to 75% for 1 s |
-| Fire zone | range 8, radius 1.5, blasts 1 s after the cast, 25 damage, a 1 s stun on a burning target, 10 s cooldown |
+| Fireball | every 1 s, 10 damage, 10 units/s, range 9, radius 0.25; on a burning target +6 (16) and slowed to 75% for 1 s |
+| Fire zone | range 8, radius 1.5, blasts 0.7 s after the cast, 35 damage, a 1.4 s stun on a burning target, 8 s cooldown |
 | Split | the other half appears 1.2 behind him; 25 s cooldown from when a half dies |
 
 - **Fire zone look:** a rune circle turns on the ground while purple fire fills it from the middle and flames rise around the rim; when the fire reaches the rim it blasts in a white flash, a shockwave and a burst of flames, and the rune stays scorched on the ground for a moment.
@@ -377,7 +377,7 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - **The kinds** (each its own prefab and hat, drawn in `Art/Dummy/Hats`; all have 200 health, respawn after 1.5 s where they were placed, and stop while stunned, pulled or pushed):
   - **Training Dummy** (no hat): stands still, for trying combos and reading damage numbers.
   - **Strafer** (beanie with a pompom, `DummyMover`): walks to random spots inside its patch, pauses, and sometimes turns early so it cannot be read. Staggers for a moment when hit, so knockback shows. Tests aim and skillshots.
-  - **Shooter** (cowboy hat, `DummyMover` + `DummyShooter`): walks its patch; when a player it can see is in range it stops, shows a red lane toward them that fills up, then fires one slow shot along it. Step out of the lane and it misses. Teaches dodging, and gives Miley's dash, Arda's dive and his deflection something to do.
+  - **Shooter** (cowboy hat, `DummyMover` + `DummyShooter`): walks its patch; when a player it can see is in range it stops, shows a red lane toward them that fills up, then fires one slow shot along it. Step out of the lane and it misses. Teaches dodging, and gives Miyako's dash, Arda's dive and his deflection something to do.
   - **Turret** (army helmet, `DummyShooter` only): the same shooter without legs, shooting more often. Not its own kind in code: just a prefab with different numbers.
   - **Brawler** (red headband, `DummyBrawler`): walks after the nearest player it can see at 3.2 (slower than every agent, so it can be kited), never farther than its leash from home. Within reach it punches straight away, with no wind-up: damage and knockback to every player in front of it, not through walls (it first had a wind-up wedge, which made it feel like a second charger). Hitting it staggers it. Practice for spacing and close-range trades.
   - **Charger** (horned helmet, `DummyCharger`): when a player it can see comes near, it plants its feet, shows an orange lane, then rushes along it and stops on the first player it hits. A charge that ends in a wall dazes it (stunned 1.5 s): bait it into one. Only a stun, pull or push stops it mid-charge. Between charges it walks back home and never starts a charge farther than its leash.
@@ -467,7 +467,7 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
 - **Four fountains** (`ZamzamWells`) against the border wall, at the corners of the square whose corners touch the rim (45 degrees, 18 from the middle). Each is pixel art in the game's style (dark outline, cream stone basin, blue water, a spout set into the wall and a stream running down the wall into it; two stream frames flicker while it is ready). Standing within 1.5 heals **60** (raised from 40 after the 30% health raise; only if hurt, the nearest hurt player), then that fountain rests **20 s** for everyone (server-owned, so late joiners see it): the stream stops and the basin is empty (dry stone), then a little water returns at 30% of the rest and it is full again at 65%, with the stream back when it is ready. A new match makes every fountain ready. Nothing can be built on one, and a mountain cannot land on one or on the center.
 - **Breakable walls** (3 hammer hits each, like all inner walls): eight single pillars around the middle (radius 7.5, wide gaps, so the center stays open) and a stepped zigzag arc of 13 blocks, one thick, about 5 in front of each fountain and facing the middle, with open ends so it can be walked around.
 - Numbers are first guesses, not playtested: heal 60, cooldown 20 s, use radius 1.5, radius 19.
-- Verified in the Editor as host with Memo, Mr. Monopoly and Miley (the bounces on the first, smaller version of the map; the heal again on this one): a fountain healed 70 to 110; a verse fired at the center came back and hit Memo for 5; a $5 card came back for 10 and the bag stayed at 10 cards (no tripling); a bubble came back and popped on Miley for 9. The bigger layout was only looked at, not re-run. Not tested: Marx on this map, Arda's dive near the center, a client over `-lag` and `-loss`, and the feel of the fountains and the bigger size.
+- Verified in the Editor as host with Memo, Mr. Monopoly and Miyako (the bounces on the first, smaller version of the map; the heal again on this one): a fountain healed 70 to 110; a verse fired at the center came back and hit Memo for 5; a $5 card came back for 10 and the bag stayed at 10 cards (no tripling); a bubble came back and popped on Miyako for 9. The bigger layout was only looked at, not re-run. Not tested: Marx on this map, Arda's dive near the center, a client over `-lag` and `-loss`, and the feel of the fountains and the bigger size.
 - Ideas for later, not planned: a counterclockwise current around the center, a fast strip across the map, a low wall that blocks projectiles but not movement, minarets for ambush cover.
 - Decide: whether a fountain needs a cap so one player cannot camp it, and whether 19 is the right size for the player counts we play.
 
@@ -481,13 +481,13 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - **Relay** (now part of M12). Lets friends join without port forwarding or a VPN. Uses Unity Relay, which needs a linked Unity Cloud project and a join code instead of a typed IP. Until then, play over the same network, a VPN such as Tailscale, or forward UDP 7777 on the host's router.
 - **Client prediction and reconciliation.** Today everything except movement waits for the server, so a client sees its own throw, bubble or special after the round trip. Goal: the owner's machine shows its own actions immediately and corrects itself if the server disagrees.
   - Mr. Monopoly: show your own thrown card at once and reconcile its id and hit result.
-  - Miley: show your own bubble at once and reconcile it. The dash already follows the server's route, so decide whether to start the owner's flight early.
+  - Miyako: show your own bubble at once and reconcile it. The dash already follows the server's route, so decide whether to start the owner's flight early.
   - Also covers known gaps: a recalled card that lands mid-flight can differ slightly per machine, and the old `Time.time` cooldowns are per machine.
   - Do it after playtests with real ping show how much it hurts, measured with `-lag` and `-loss`.
 - Windows and Linux builds, a signed and notarized Mac app (so friends do not have to right-click to open it), and a dedicated server so the host is not a player.
 
 **Game modes.** Today there is one mode: free-for-all, last player alive wins. Teams and objective modes (capture points, escort) are wanted later, after map design (M8), since walls and layouts decide how they play.
-- Teams need a team field on every player, and everything that targets "enemies" must respect it: Marx's explosion, burn, pull and push, Mr. Monopoly's cards and bomb, Miley's bubbles, Arda's swing and deflection, Memo's believers and mountain. One change across all five agents.
+- Teams need a team field on every player, and everything that targets "enemies" must respect it: Marx's explosion, burn, pull and push, Mr. Monopoly's cards and bomb, Miyako's bubbles, Arda's swing and deflection, Memo's believers and mountain. One change across all five agents.
 - Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
 - Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
 

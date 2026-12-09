@@ -325,10 +325,10 @@ MonoBehaviour:
   fireballSprite: {fileID: 21300000, guid: a19b8ba2ad4184292a6bcbe01cf6d368, type: 3}
   cooldown: 1
   speed: 10
-  range: 8
+  range: 9
   radius: 0.25
-  damage: 8
-  burningBonus: 4
+  damage: 10
+  burningBonus: 6
   slowFactor: 0.75
   slowSeconds: 1
 --- !u!114 &3440927668948567627
@@ -347,12 +347,12 @@ MonoBehaviour:
   circle: {fileID: 21300000, guid: 961c9a5397a6d4b9ab9b13f8efc4db5a, type: 3}
   ring: {fileID: 21300000, guid: a5ac113755ce04de3b598bb30754e545, type: 3}
   runeSprite: {fileID: 21300000, guid: 7f4ac3a82a0e04268b036d03cf1bbeb8, type: 3}
-  cooldown: 10
+  cooldown: 8
   castRange: 8
   radius: 1.5
-  chargeTime: 1
-  damage: 25
-  stunSeconds: 1
+  chargeTime: 0.7
+  damage: 35
+  stunSeconds: 1.4
 --- !u!114 &614432564160273557
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -371,6 +371,7 @@ MonoBehaviour:
   switchIcon: {fileID: 21300000, guid: daf800b78dabe43ff86384153e34f511, type: 3}
   cooldown: 25
   gap: 1.2
+  splitTime: 0.5
 --- !u!114 &5716512899388942798
 MonoBehaviour:
   m_ObjectHideFlags: 0

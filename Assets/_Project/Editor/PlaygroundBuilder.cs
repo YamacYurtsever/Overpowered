@@ -36,7 +36,7 @@ namespace Overpowered.EditorTools
             var thrown = BuildCards(cardSet.Get(5), out var ground);
             var special = BuildSpecialAssets(weaponSprite);
             var player = BuildPlayer(idle1, weaponSprite, controller, thrown, ground, cardSet, special, pixel);
-            var miley = BuildMiley(pixel, controller);
+            var miyako = BuildMiyako(pixel, controller);
             var memo = BuildMemo(pixel, controller);
             var arda = BuildArda(pixel, controller);
             var marx = BuildMarx(pixel, controller);
@@ -45,8 +45,8 @@ namespace Overpowered.EditorTools
             var golgeShade = BuildGolgeShade(pixel, golgeAnimator);
             var golge = BuildGolge(pixel, golgeAnimator, golgeShade);
             var ada = BuildAdaAll(pixel, controller, out var poodle, out var bigLab);
-            BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge, ada);
-            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade, ada, poodle, bigLab);
+            BuildCatalog(player, miyako, memo, arda, marx, mcgregor, golge, ada);
+            var agentList = BuildAgentPrefabList(miyako, memo, arda, marx, mcgregor, golge, golgeShade, ada, poodle, bigLab);
             var dummyKinds = BuildDummies(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -702,11 +702,11 @@ namespace Overpowered.EditorTools
                 new MonoBehaviour[] { thrower, recall, bagSpecial }, "MrMonopoly");
         }
 
-        private const string MileyArt = "Assets/_Project/Art/Miley/";
-        private const float MileyHealth = 165f;
-        private const float MileySpeed = 5.5f;
+        private const string MiyakoArt = "Assets/_Project/Art/Miyako/";
+        private const float MiyakoHealth = 165f;
+        private const float MiyakoSpeed = 5.5f;
 
-        private static Sprite[] MileyFrames(string folder, string prefix, int count) => Frames(MileyArt, folder, prefix, count);
+        private static Sprite[] MiyakoFrames(string folder, string prefix, int count) => Frames(MiyakoArt, folder, prefix, count);
 
         private static Sprite[] Frames(string art, string folder, string prefix, int count)
         {
@@ -715,32 +715,32 @@ namespace Overpowered.EditorTools
             return frames;
         }
 
-        private static GameObject BuildMiley(Sprite pixel, RuntimeAnimatorController baseController)
+        private static GameObject BuildMiyako(Sprite pixel, RuntimeAnimatorController baseController)
         {
-            var idle = MileyFrames("Idle", "Miley-Idle", 2);
-            var run = MileyFrames("Running", "Miley-Running", 3);
-            var wand = LoadPixelSprite(MileyArt + "Miley Wand.png", 16f);
-            var bubble = LoadPixelSprite(MileyArt + "Bubble.png", 16f);
-            var pop = LoadPixelSprite(MileyArt + "Bubble Pop.png", 16f);
-            var controller = BuildMileyAnimator(baseController, idle, run);
+            var idle = MiyakoFrames("Idle", "Miyako-Idle", 2);
+            var run = MiyakoFrames("Running", "Miyako-Running", 3);
+            var wand = LoadPixelSprite(MiyakoArt + "Miyako Wand.png", 16f);
+            var bubble = LoadPixelSprite(MiyakoArt + "Bubble.png", 16f);
+            var pop = LoadPixelSprite(MiyakoArt + "Bubble Pop.png", 16f);
+            var controller = BuildMiyakoAnimator(baseController, idle, run);
 
             // Her stats (health and speed) are set here; her skills' numbers are on the components
-            var c = BuildCharacterBase("Miley", idle[0], wand, controller, MileyHealth, MileySpeed);
+            var c = BuildCharacterBase("Miyako", idle[0], wand, controller, MiyakoHealth, MiyakoSpeed);
             var root = c.Root;
             var kit = root.AddComponent<BubbleKit>();
             Set(kit, "bubbleSprite", bubble);
             Set(kit, "popSprite", pop);
-            Set(kit, "rimSprite", LoadPixelSprite(MileyArt + "Bubble Rim.png", 16f));
+            Set(kit, "rimSprite", LoadPixelSprite(MiyakoArt + "Bubble Rim.png", 16f));
             var shooter = root.AddComponent<BubbleShooter>();
             var dash = root.AddComponent<BubbleDash>();
             var storm = root.AddComponent<BubbleStorm>();
-            root.AddComponent<MileyStats>();
+            root.AddComponent<MiyakoStats>();
 
             // Her skills check ownership themselves (the server runs the dash and the bubble hits)
-            return FinishCharacter(c, "miley", pixel,
+            return FinishCharacter(c, "miyako", pixel,
                 new Behaviour[] { c.Move },
                 new Behaviour[] { c.Move, c.Aim },
-                new MonoBehaviour[] { shooter, dash, storm }, "Miley");
+                new MonoBehaviour[] { shooter, dash, storm }, "Miyako");
         }
 
         private const string MemoArt = "Assets/_Project/Art/Memo/";
@@ -991,8 +991,8 @@ namespace Overpowered.EditorTools
         }
 
         // Her animations reuse Mr. Monopoly's controller (idle and run on a speed parameter) with her frames swapped in
-        private static RuntimeAnimatorController BuildMileyAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
-            => BuildAnimator(baseController, MileyArt, "Miley", idle, run);
+        private static RuntimeAnimatorController BuildMiyakoAnimator(RuntimeAnimatorController baseController, Sprite[] idle, Sprite[] run)
+            => BuildAnimator(baseController, MiyakoArt, "Miyako", idle, run);
 
         private static RuntimeAnimatorController BuildAnimator(RuntimeAnimatorController baseController, string art, string name, Sprite[] idle, Sprite[] run)
         {
@@ -1026,7 +1026,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject ada)
+        private static void BuildCatalog(GameObject monopoly, GameObject miyako, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject ada)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -1051,14 +1051,14 @@ namespace Overpowered.EditorTools
                 },
                 new AgentCatalog.Agent
                 {
-                    id = "miley", displayName = "MILEY", tagline = "FAST, FRAGILE AND BUBBLY",
-                    prefab = miley,
-                    idle = MileyFrames("Idle", "Miley-Idle", 2),
-                    run = MileyFrames("Running", "Miley-Running", 3),
-                    icons = new[] { LoadIcon("Miley-Primary"), LoadIcon("Miley-Secondary"), LoadIcon("Miley-Special") },
+                    id = "miyako", displayName = "MIYAKO", tagline = "FAST, FRAGILE AND BUBBLY",
+                    prefab = miyako,
+                    idle = MiyakoFrames("Idle", "Miyako-Idle", 2),
+                    run = MiyakoFrames("Running", "Miyako-Running", 3),
+                    icons = new[] { LoadIcon("Miyako-Primary"), LoadIcon("Miyako-Secondary"), LoadIcon("Miyako-Special") },
                     skillNames = new[] { "BUBBLES", "BUBBLE DASH", "BUBBLE STORM" },
                     skillText = new[] { "BUBBLES SLOW DOWN\nAND LINGER", "FLY THROUGH YOUR\nBUBBLES. UNTOUCHABLE", "BUBBLES EVERYWHERE.\nTHEN DASH!" },
-                    health = MileyHealth, speed = MileySpeed, accent = new Color(0.98f, 0.5f, 0.76f),
+                    health = MiyakoHealth, speed = MiyakoSpeed, accent = new Color(0.29f, 0.63f, 0.94f),
                 },
                 new AgentCatalog.Agent
                 {
@@ -1130,12 +1130,12 @@ namespace Overpowered.EditorTools
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject golgeShade, GameObject ada, GameObject poodle, GameObject bigLab)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miyako, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject golgeShade, GameObject ada, GameObject poodle, GameObject bigLab)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
             var list = ScriptableObject.CreateInstance<Unity.Netcode.NetworkPrefabsList>();
-            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miley });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = miyako });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = memo });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = arda });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = marx });

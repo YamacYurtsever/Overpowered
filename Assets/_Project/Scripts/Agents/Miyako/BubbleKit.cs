@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Overpowered
 {
     /// <summary>
-    /// Miley's bubbles. A bubble starts fast, slows down, rests where it stops (or against a wall), then fades.
+    /// Miyako's bubbles. A bubble starts fast, slows down, rests where it stops (or against a wall), then fades.
     /// Its motion is a fixed formula of time, so every machine draws it from one launch message and no position is
     /// sent afterwards. The server alone decides hits: a bubble that touches an enemy pops and hurts them.
     /// </summary>
@@ -18,7 +18,7 @@ namespace Overpowered
         [SerializeField] private Color plainRim = new Color(0.47f, 0.84f, 1f);
         [SerializeField] private float radius = 0.32f;
         [SerializeField] private float damage = 10f;
-        [Tooltip("Damage to enemies near a bubble that Miley's dash pops.")]
+        [Tooltip("Damage to enemies near a bubble that Miyako's dash pops.")]
         [SerializeField] private float burstDamage = 20f;
         [SerializeField] private float burstRadius = 1f;
         [Tooltip("Enemies a bubble touches move at this fraction of their speed...")]
@@ -37,7 +37,7 @@ namespace Overpowered
             public Transform view;
             public SpriteRenderer sr, rim;
             public bool gone;
-            public ulong owner;   // who it hurts for: Miley, or whoever knocked it back
+            public ulong owner;   // who it hurts for: Miyako, or whoever knocked it back
             public Health self;   // the one it never hits
 
             public float Travel(float age) => Mathf.Min(path.Length, speed / decel * (1f - Mathf.Exp(-decel * Mathf.Max(0f, age))));

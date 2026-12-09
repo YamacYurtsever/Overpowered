@@ -200,7 +200,7 @@ namespace Overpowered
         // Server: a kill by him (a player or a dummy) makes the dive ready again
         private void OnAnyDied(Health who)
         {
-            if (who == health || who.LastAttacker != OwnerClientId) return;
+            if (who == health || who.LastAttacker != OwnerClientId || who.GetComponent<AdaDog>() != null) return;   // Ada's dogs are not kills
             if (diving.Value) serverFreeNext = true;
             else serverReadyAt = 0f;
             DiveResetRpc();

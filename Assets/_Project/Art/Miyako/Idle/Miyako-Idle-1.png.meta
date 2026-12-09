@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7e8d5f8e11fbb4a2fb918840e808bd58
+guid: 377f2c01f51f44f2eb82964985a8882c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8406990882696999030
-    second: Miley-Special_0
+      213: 7194379825762074268
+    second: Miyako-Idle-1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Miley-Special_0
+      name: Miyako-Idle-1_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 1
         y: 0
-        width: 24
-        height: 24
+        width: 15
+        height: 16
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a8fc5e6955e545b80800000000000000
-      internalID: -8406990882696999030
+      spriteID: c9ef8c5855297d360800000000000000
+      internalID: 7194379825762074268
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Miley-Special_0: -8406990882696999030
+      Miyako-Idle-1_0: 7194379825762074268
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

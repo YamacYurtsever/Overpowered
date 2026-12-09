@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace Overpowered
 {
-    /// <summary>Miley's Special (space): bubbles burst out in every direction. No resource, only a cooldown.
+    /// <summary>Miyako's Special (space): bubbles burst out in every direction. No resource, only a cooldown.
     /// It sets up her dash, which then runs through all of them.</summary>
     public class BubbleStorm : NetworkBehaviour, ISkillCooldown, IResetCooldown
     {
