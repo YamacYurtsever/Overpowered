@@ -197,6 +197,7 @@ namespace Overpowered
             endsAt.Value = NetworkManager.ServerTime.Time + (f == Tiger ? tigerSeconds : f == Gorilla ? gorillaSeconds : 0f);
             health.DamageTaken = f == Gorilla ? gorillaDamageTaken : 1f;
             if (f == Man) { serverReadyAt = Time.time + cooldown; banked.Value = false; } // an unused gorilla is lost with the tiger
+            else { serverLeapReadyAt = 0f; if (punches != null) punches.ResetCooldown(); } // a new form starts with its primary and secondary ready
             if (punches != null) punches.ResetPassive();
             ChangedRpc(f);
         }
@@ -234,6 +235,7 @@ namespace Overpowered
         {
             if (IsOwner && now == Man && was != Man) readyAt = Time.time + cooldown;
             if (IsOwner) leapReadyAt = 0f;
+            if (IsOwner && now != Man && punches != null) punches.ResetCooldown(); // the server does the same for its check
         }
 
         [Rpc(SendTo.Everyone)]
@@ -454,7 +456,8 @@ namespace Overpowered
 
             // The form's frame in place of McGregor's (same frame number, idle or running)
             byte f = health.IsDead ? Man : form.Value;
-            if (f != Man) body.sprite = Swap(body.sprite, f == Tiger ? tigerIdle : gorillaIdle, f == Tiger ? tigerRun : gorillaRun);
+            if (f == Gorilla && HasOwnGorillaFrames()) body.sprite = GorillaFrame(body.sprite);   // the gorilla has more frames than McGregor
+            else if (f != Man) body.sprite = Swap(body.sprite, f == Tiger ? tigerIdle : gorillaIdle, f == Tiger ? tigerRun : gorillaRun);
             body.transform.localScale = Vector3.one * (f == Gorilla ? gorillaScale : 1f);
 
             // The hop of a leap. The gorilla rises for most of it, hangs, then slams down fast
@@ -507,6 +510,20 @@ namespace Overpowered
         {
             if (shadow != null) Destroy(shadow.gameObject);
             base.OnDestroy();
+        }
+
+        // The gorilla has its own number of frames (a breathing idle, a longer knuckle-walk), so it picks them by time; McGregor's
+        // animator still says whether he is idle or running.
+        private bool HasOwnGorillaFrames() =>
+            gorillaIdle != null && gorillaRun != null && gorillaIdle.Length > 0 && gorillaRun.Length > 0
+            && (gorillaIdle.Length != manIdle.Length || gorillaRun.Length != manRun.Length);
+
+        private Sprite GorillaFrame(Sprite current)
+        {
+            bool running = System.Array.IndexOf(manRun, current) >= 0;
+            if (!running && System.Array.IndexOf(manIdle, current) < 0) return current;
+            var frames = running ? gorillaRun : gorillaIdle;
+            return frames[(int)(Time.time * (running ? 11f : 3f)) % frames.Length];
         }
 
         private Sprite Swap(Sprite s, Sprite[] idle, Sprite[] run)

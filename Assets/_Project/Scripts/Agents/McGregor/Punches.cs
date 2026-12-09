@@ -46,6 +46,8 @@ namespace Overpowered
         [SerializeField] private float gorillaCooldown = 0.5f;
         [SerializeField] private float gorillaArc = 120f;
         [SerializeField] private float gorillaReach = 1.7f;
+        [Tooltip("How much further out the gorilla's fists sit than McGregor's, so they hang outside his big body and clear of his face.")]
+        [SerializeField] private float gorillaHandOut = 0f;
         [SerializeField] private float gorillaJab = 25f;
         [Tooltip("Every third hit: both fists slam the ground in front of him, hitting everyone around that spot.")]
         [SerializeField] private float gorillaCross = 40f;
@@ -352,8 +354,8 @@ namespace Overpowered
 
             // Two fists apart in front of him, each angled in toward a point ahead of his center
             Vector2 dir = aim.AimDirection;
-            Vector2 across = new Vector2(-dir.y, dir.x) * (HandSpacing * (Form == Tattoos.Gorilla ? 1.4f : 1f));
-            Vector2 guard = (Vector2)aim.Weapon.position - dir * 0.15f;
+            Vector2 across = new Vector2(-dir.y, dir.x) * (HandSpacing * (Form == Tattoos.Gorilla ? 1.1f : 1f));
+            Vector2 guard = (Vector2)aim.Weapon.position - dir * 0.15f + (Form == Tattoos.Gorilla ? dir * gorillaHandOut : Vector2.zero);
             Vector2 target = guard + dir * AimPoint;
             Vector2 right = guard - across, left = guard + across;
 

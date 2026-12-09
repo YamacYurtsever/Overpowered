@@ -32,6 +32,12 @@ namespace Overpowered
         /// </summary>
         public Func<ulong, Vector2, bool> SpareLethal { get; set; }
 
+        /// <summary>
+        /// Server: asked before any hit lands, with the attacker. Returning true means something else took the hit (Ada's
+        /// labrador mount) and this takes no damage at all.
+        /// </summary>
+        public Func<ulong, bool> BlockHit { get; set; }
+
         /// <summary>Server: damage taken is multiplied by this (McGregor's gorilla takes less).</summary>
         public float DamageTaken { get; set; } = 1f;
 
@@ -92,6 +98,7 @@ namespace Overpowered
         public void TakeDamage(float damage, Vector2 hitDirection, ulong attacker = NoAttacker)
         {
             if (!IsServer || !IsSpawned || dead.Value || damage <= 0f || Untargetable || IsImmuneTo(attacker)) return;
+            if (BlockHit != null && BlockHit(attacker)) return;
             if (attacker != NoAttacker) LastAttacker = attacker;
             damage *= DamageTaken;
             if (current.Value - damage <= 0f && SpareLethal != null && SpareLethal(attacker, hitDirection))

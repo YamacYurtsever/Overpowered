@@ -44,9 +44,10 @@ namespace Overpowered.EditorTools
             var golgeAnimator = BuildAnimator(controller, GolgeArt, "Golge", Frames(GolgeArt, "Idle", "Golge-Idle", 2), Frames(GolgeArt, "Running", "Golge-Running", 3)); // made once: both prefabs use it
             var golgeShade = BuildGolgeShade(pixel, golgeAnimator);
             var golge = BuildGolge(pixel, golgeAnimator, golgeShade);
-            BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge);
-            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade);
-            var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
+            var ada = BuildAdaAll(pixel, controller, out var poodle, out var bigLab);
+            BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge, ada);
+            var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade, ada, poodle, bigLab);
+            var dummyKinds = BuildDummies(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -159,13 +160,7 @@ namespace Overpowered.EditorTools
             }
             barSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Vector2[] dummyPos = { new Vector2(12, -2), new Vector2(-12, 2), new Vector2(2, 13), new Vector2(-2, -13) };
-            foreach (var pos in dummyPos)
-            {
-                var d = (GameObject)PrefabUtility.InstantiatePrefab(dummy);
-                d.transform.SetParent(dummies);
-                d.transform.position = pos;
-            }
+            PlaceDummies(dummies, dummyKinds);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -876,8 +871,8 @@ namespace Overpowered.EditorTools
             Set(tattoos, "manRun", run);
             Set(tattoos, "tigerIdle", Frames(McGregorArt, "Idle", "Tiger-Idle", 2));
             Set(tattoos, "tigerRun", Frames(McGregorArt, "Running", "Tiger-Running", 3));
-            Set(tattoos, "gorillaIdle", Frames(McGregorArt, "Idle", "Gorilla-Idle", 2));
-            Set(tattoos, "gorillaRun", Frames(McGregorArt, "Running", "Gorilla-Running", 3));
+            Set(tattoos, "gorillaIdle", Frames(McGregorArt, "Idle", "Gorilla-Idle", 4));
+            Set(tattoos, "gorillaRun", Frames(McGregorArt, "Running", "Gorilla-Running", 6));
             Set(tattoos, "smokeSprite", LoadPixelSprite(McGregorArt + "Smoke.png", 16f));
             Set(tattoos, "circle", LoadFx("Circle.png"));
             Set(tattoos, "ring", LoadFx("Ring.png"));
@@ -1031,7 +1026,7 @@ namespace Overpowered.EditorTools
         }
 
         // The data the character select and the server read: prefabs, art, skill text, stats
-        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge)
+        private static void BuildCatalog(GameObject monopoly, GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject ada)
         {
             const string path = "Assets/_Project/Resources/Agents.asset";
             var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>(path);
@@ -1120,6 +1115,7 @@ namespace Overpowered.EditorTools
                     skillText = new[] { "SETS THEM ON FIRE.\nBURNING? HITS HARDER", "A BLAST AFTER A MOMENT.\nBURNING? STUNNED", "TWO OF YOU. PRESS\nAGAIN TO SWITCH" },
                     health = GolgeHealth, speed = GolgeSpeed, accent = new Color(0.72f, 0.55f, 1f),
                 },
+                AdaEntry(ada),
             };
             // The select screen shows what the prefabs really have (numbers tuned by hand included)
             foreach (var entry in catalog.agents)
@@ -1134,7 +1130,7 @@ namespace Overpowered.EditorTools
         }
 
         // Netcode only spawns prefabs it knows about
-        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject golgeShade)
+        private static Unity.Netcode.NetworkPrefabsList BuildAgentPrefabList(GameObject miley, GameObject memo, GameObject arda, GameObject marx, GameObject mcgregor, GameObject golge, GameObject golgeShade, GameObject ada, GameObject poodle, GameObject bigLab)
         {
             const string path = Prefabs + "Agent Prefabs.asset";
             AssetDatabase.DeleteAsset(path);
@@ -1146,13 +1142,304 @@ namespace Overpowered.EditorTools
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = mcgregor });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = golge });
             list.Add(new Unity.Netcode.NetworkPrefab { Prefab = golgeShade }); // his other half, spawned by the server
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = ada });
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = poodle }); // her dogs, spawned by the server
+            list.Add(new Unity.Netcode.NetworkPrefab { Prefab = bigLab });
             AssetDatabase.CreateAsset(list, path);
             return list;
         }
 
-        private static GameObject BuildDummy(Sprite idle, Sprite pixel)
+        // ---------- Ada (M15): tennis balls, poodles and a big labrador ----------
+
+        private const string AdaArt = "Assets/_Project/Art/Ada/";
+        private const float AdaHealth = 165f;
+        private const float AdaSpeed = 5.5f;
+
+        private static GameObject BuildAdaAll(Sprite pixel, RuntimeAnimatorController baseController, out GameObject poodle, out GameObject bigLab)
         {
-            var root = new GameObject("Training Dummy");
+            // the poodles' frames hold all four looks one after another: M, A, R and S on their collars
+            var looks = new[] { DogFrames("Poodle-M"), DogFrames("Poodle-A"), DogFrames("Poodle-R"), DogFrames("Poodle-S") };
+            var poodleAnims = new Sprite[3][];
+            for (int k = 0; k < 3; k++)
+            {
+                var all = new System.Collections.Generic.List<Sprite>();
+                foreach (var look in looks) all.AddRange(look[k]);
+                poodleAnims[k] = all.ToArray();
+            }
+            var labAnims = DogFrames("Lab");        // the mount
+            var bigAnims = DogFrames("BigLab");     // the Special: drawn with more pixels, shown at full size
+            poodle = BuildAdaDog("Ada Poodle", poodleAnims, pixel, false);
+            bigLab = BuildAdaDog("Ada Big Lab", bigAnims, pixel, true);
+            return BuildAda(pixel, baseController, poodle, bigLab, labAnims, bigAnims);
+        }
+
+        // A dog's idle, walk and bite frames (Art/Ada/Dogs/<dog>-<kind>-<n>.png)
+        private static Sprite[][] DogFrames(string dog) => new[]
+        {
+            Frames(AdaArt, "Dogs", dog + "-Idle", 4),
+            Frames(AdaArt, "Dogs", dog + "-Walk", 4),
+            Frames(AdaArt, "Dogs", dog + "-Bite", 3),
+        };
+
+        private static GameObject BuildAda(Sprite pixel, RuntimeAnimatorController baseController, GameObject poodle, GameObject bigLab, Sprite[][] labAnims, Sprite[][] bigAnims)
+        {
+            var idle = Frames(AdaArt, "Idle", "Ada-Idle", 2);
+            var run = Frames(AdaArt, "Running", "Ada-Running", 3);
+            var ball = LoadPixelSprite(AdaArt + "Ball.png", 16f);
+            var controller = BuildAnimator(baseController, AdaArt, "Ada", idle, run);
+
+            var c = BuildCharacterBase("Ada", idle[0], ball, controller, AdaHealth, AdaSpeed);
+            var root = c.Root;
+
+            // Her labrador mount, drawn under her while she rides it (AdaLab shows and hides it)
+            var mountGo = new GameObject("Mount");
+            mountGo.transform.SetParent(root.transform, false);
+            mountGo.transform.localPosition = new Vector3(0f, -0.2f, 0f);
+            var mountSr = mountGo.AddComponent<SpriteRenderer>();
+            mountSr.sprite = labAnims[0][0];
+            mountSr.sortingOrder = 9;
+            mountSr.enabled = false;
+
+            var balls = root.AddComponent<AdaBalls>();
+            Set(balls, "ballSprite", ball);
+            Set(balls, "redSprite", LoadPixelSprite(AdaArt + "Ball-Red.png", 16f));
+            Set(balls, "circle", LoadFx("Circle.png"));
+            Set(balls, "ring", LoadFx("Ring.png"));
+            root.AddComponent<AdaMount>();
+            var poodles = root.AddComponent<AdaPoodles>();
+            Set(poodles, "poodlePrefab", poodle);
+            Set(poodles, "ring", LoadFx("Ring.png"));
+            SetArray(poodles, "callFrames", Frames(AdaArt, "Call", "Ada-Call", 4));
+            Set(poodles, "note", LoadPixelSprite(AdaArt + "Note.png", 16f));
+            var lab = root.AddComponent<AdaLab>();
+            Set(lab, "labPrefab", bigLab);
+            SetArray(lab, "labIdle", labAnims[0]);
+            SetArray(lab, "labWalk", labAnims[1]);
+            SetArray(lab, "labBite", labAnims[2]);
+            SetArray(lab, "bigIdle", bigAnims[0]);
+            SetArray(lab, "bigWalk", bigAnims[1]);
+            SetArray(lab, "bigBite", bigAnims[2]);
+            Set(lab, "mountRenderer", mountSr);
+            Set(lab, "riderFrame", idle[1]); // her lower idle frame: the dress covers her shoes, as if sitting
+            Set(lab, "circle", LoadFx("Circle.png"));
+            Set(lab, "ring", LoadFx("Ring.png"));
+            Set(lab, "lickIcon", LoadIcon("Ada-Lick"));
+            Set(lab, "leapIcon", LoadIcon("Ada-Leap"));
+            root.AddComponent<AdaStats>();
+
+            return FinishCharacter(c, "ada", pixel,
+                new Behaviour[] { c.Move },
+                new Behaviour[] { c.Move, c.Aim },
+                new MonoBehaviour[] { balls, poodles, lab }, "Ada");
+        }
+
+        // One of her dogs: a poodle, or the big labrador (bigger, tougher, bites harder); both chase her balls
+        private static GameObject BuildAdaDog(string name, Sprite[][] anims, Sprite pixel, bool big)
+        {
+            var root = new GameObject(name);
+            var rb = root.AddComponent<Rigidbody2D>();
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.linearDamping = 8f;
+            rb.mass = big ? 4f : 0.6f;
+            var col = root.AddComponent<CircleCollider2D>();
+            col.radius = big ? 0.5f : 0.26f;
+
+            var body = new GameObject("Body");
+            body.transform.SetParent(root.transform, false);
+            var sr = body.AddComponent<SpriteRenderer>();
+            sr.sprite = anims[0][0];
+            sr.sortingOrder = 9;
+
+            var health = root.AddComponent<Health>();
+            SetFloat(health, "maxHealth", big ? 250f : 25f);
+            var flash = root.AddComponent<HitFlash>();
+            Set(flash, "target", sr);
+            root.AddComponent<Knockback>();
+            var stun = root.AddComponent<StunVisual>();
+            Set(stun, "target", sr);
+            root.AddComponent<ShakeOnHit>();
+            root.AddComponent<Displacement>();
+            var bar = root.AddComponent<HealthBar>();
+            Set(bar, "pixel", pixel);
+            var barSo = new SerializedObject(bar); // a small bar: a pack of poodles should not be a wall of bars
+            barSo.FindProperty("size").vector2Value = big ? new Vector2(1.2f, 0.14f) : new Vector2(0.6f, 0.08f);
+            barSo.FindProperty("height").floatValue = big ? 1f : 0.6f;
+            barSo.ApplyModifiedPropertiesWithoutUndo();
+            var death = root.AddComponent<DeathEffect>();
+            SetArray(death, "disableOnDeath", new Behaviour[0]);
+            SetArray(death, "collidersToDisable", col);
+            SetArray(death, "visuals", sr);
+            Set(death, "visualRoot", body.transform);
+
+            var dog = root.AddComponent<AdaDog>();
+            Set(dog, "body", sr);
+            if (!big)
+            {
+                // the name tag: its own tiny sprite (48 pixels per unit) sitting on the collar, so the letter is small but detailed
+                var tagGo = new GameObject("Name Tag");
+                tagGo.transform.SetParent(root.transform, false);
+                var tagSr = tagGo.AddComponent<SpriteRenderer>();
+                tagSr.sortingOrder = 10;
+                Set(dog, "tag", tagSr);
+                var tags = new Sprite[4];
+                for (int i = 0; i < 4; i++) tags[i] = LoadPixelSprite($"{AdaArt}Tags/Tag-{"MARS"[i]}.png", 48f);
+                SetArray(dog, "tagSprites", tags);
+                tagSr.sprite = tags[0];
+            }
+            SetArray(dog, "idleFrames", anims[0]);
+            SetArray(dog, "walkFrames", anims[1]);
+            SetArray(dog, "biteFrames", anims[2]);
+            if (big)
+            {
+                var bigSo = new SerializedObject(dog);
+                bigSo.FindProperty("big").boolValue = true;
+                bigSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (!big)
+            {
+                var looksSo = new SerializedObject(dog);
+                looksSo.FindProperty("variants").intValue = 4;
+                looksSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (big)
+            {
+                SetFloat(dog, "speed", 4f);
+                SetFloat(dog, "sightRange", 6f);
+                SetFloat(dog, "loseRange", 8f);
+                SetFloat(dog, "biteRange", 1.3f);
+                SetFloat(dog, "biteDamage", 14f);
+                SetFloat(dog, "biteCooldown", 0.8f);
+            }
+
+            // Server-owned, like a training dummy
+            root.AddComponent<Unity.Netcode.NetworkObject>();
+            var nt = root.AddComponent<Unity.Netcode.Components.NetworkTransform>();
+            nt.SyncScaleX = nt.SyncScaleY = nt.SyncScaleZ = false;
+            nt.SyncRotAngleX = nt.SyncRotAngleY = nt.SyncRotAngleZ = false;
+            nt.SyncPositionZ = false;
+            nt.Interpolate = true;
+
+            var prefab = SavePrefab(root, Prefabs + name + ".prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static AgentCatalog.Agent AdaEntry(GameObject ada) => new AgentCatalog.Agent
+        {
+            id = "ada", displayName = "ADA", tagline = "FETCH!",
+            prefab = ada,
+            idle = Frames(AdaArt, "Idle", "Ada-Idle", 2),
+            run = Frames(AdaArt, "Running", "Ada-Running", 3),
+            icons = new[] { LoadIcon("Ada-Primary"), LoadIcon("Ada-Secondary"), LoadIcon("Ada-Special") },
+            skillNames = new[] { "TENNIS BALL", "POODLES", "BIG LAB" },
+            skillText = new[] { "ROLLS AND BOUNCES OFF\nWALLS, THEN BOOM", "HOLD: CALL POODLES.\nTHEY CHASE YOUR BALLS", "A LAB FROM THE SKY.\nSPACE AGAIN: GO INSIDE" },
+            health = AdaHealth, speed = AdaSpeed, accent = new Color(0.91f, 0.28f, 0.29f),
+        };
+
+        /// <summary>
+        /// Builds Ada and her dogs and adds them to the agent list and the picker, without rebuilding the scene or the
+        /// other agents (so scene tuning survives). Hand-tuned prefab numbers are kept, as in the full build.
+        /// </summary>
+        [MenuItem("Overpowered/Build Ada Only")]
+        public static void BuildAdaOnly()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("Leave Play mode first."); return; }
+            AssetDatabase.Refresh();
+            EnsurePixel();
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Art + "Mr_ Monopoly.controller");
+            var ada = BuildAdaAll(Load(PixelPath), controller, out var poodle, out var bigLab);
+
+            var catalog = AssetDatabase.LoadAssetAtPath<AgentCatalog>("Assets/_Project/Resources/Agents.asset");
+            var entries = new System.Collections.Generic.List<AgentCatalog.Agent>(catalog.agents);
+            entries.RemoveAll(e => e.id == "ada");
+            var entry = AdaEntry(ada);
+            entry.health = ada.GetComponent<Health>().Max;
+            entry.speed = ada.GetComponent<PlayerController>().BaseSpeed;
+            entries.Add(entry);
+            catalog.agents = entries.ToArray();
+            EditorUtility.SetDirty(catalog);
+
+            // the same list asset the scene's NetworkManager points at, changed in place
+            var list = AssetDatabase.LoadAssetAtPath<Unity.Netcode.NetworkPrefabsList>(Prefabs + "Agent Prefabs.asset");
+            foreach (var p in new[] { ada, poodle, bigLab })
+            {
+                bool has = false;
+                foreach (var np in list.PrefabList) if (np.Prefab == p) has = true;
+                if (!has) list.Add(new Unity.Netcode.NetworkPrefab { Prefab = p });
+            }
+            EditorUtility.SetDirty(list);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Built Ada.");
+        }
+
+        // ---------- the training dummies (M14: some walk, shoot or charge) ----------
+
+        private enum DummyKind { Still, Strafer, Shooter, Turret, Charger, Brawler }
+
+        private static System.Collections.Generic.Dictionary<DummyKind, GameObject> BuildDummies(Sprite idle, Sprite pixel)
+        {
+            return new System.Collections.Generic.Dictionary<DummyKind, GameObject>
+            {
+                { DummyKind.Still, BuildDummy(DummyKind.Still, "Training Dummy", idle, pixel) },
+                { DummyKind.Strafer, BuildDummy(DummyKind.Strafer, "Strafer Dummy", idle, pixel) },
+                { DummyKind.Shooter, BuildDummy(DummyKind.Shooter, "Shooter Dummy", idle, pixel) },
+                { DummyKind.Turret, BuildDummy(DummyKind.Turret, "Turret Dummy", idle, pixel) },
+                { DummyKind.Charger, BuildDummy(DummyKind.Charger, "Charger Dummy", idle, pixel) },
+                { DummyKind.Brawler, BuildDummy(DummyKind.Brawler, "Brawler Dummy", idle, pixel) },
+            };
+        }
+
+        // Where the dummies stand on the Kaaba map: one of each, spread out. Players spawn 14 from the middle on the four
+        // axes, so the ones that attack stand on the diagonals (about 10 from every spawn, out of their reach); the two
+        // harmless ones stand on the axes near a spawn.
+        private static readonly (DummyKind kind, Vector2 at)[] DummySpots =
+        {
+            (DummyKind.Still, new Vector2(-10.5f, 0f)),   // west, by the first spawn: try combos on something that holds still
+            (DummyKind.Strafer, new Vector2(10.5f, 0f)),  // east
+            (DummyKind.Brawler, new Vector2(6.7f, 6.7f)), // northeast
+            (DummyKind.Charger, new Vector2(-6.7f, 6.7f)), // northwest
+            (DummyKind.Shooter, new Vector2(-6.7f, -6.7f)), // southwest, walking
+            (DummyKind.Turret, new Vector2(6.7f, -6.7f)), // southeast, by the well's crescent wall
+        };
+
+        private static void PlaceDummies(Transform parent, System.Collections.Generic.Dictionary<DummyKind, GameObject> kinds)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--) Object.DestroyImmediate(parent.GetChild(i).gameObject);
+            foreach (var (kind, at) in DummySpots)
+            {
+                var d = (GameObject)PrefabUtility.InstantiatePrefab(kinds[kind]);
+                d.transform.SetParent(parent);
+                d.transform.position = at;
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds only the dummy prefabs and puts them in the open Playground scene, leaving the rest of the scene as
+        /// it is (so scene tuning survives). Hand-tuned prefab numbers are kept, as in the full build.
+        /// </summary>
+        [MenuItem("Overpowered/Rebuild Dummies Only")]
+        public static void RebuildDummiesOnly()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("Leave Play mode first."); return; }
+            AssetDatabase.Refresh();
+            EnsurePixel();
+            var kinds = BuildDummies(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), Load(PixelPath));
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Transform parent = null;
+            foreach (var go in scene.GetRootGameObjects())
+                if (go.name == "Characters") parent = go.transform.Find("Dummies");
+            if (parent == null) { Debug.LogError("No Characters/Dummies in the scene: run the full build."); return; }
+            PlaceDummies(parent, kinds);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); // reopen so Netcode registers the new scene objects cleanly
+            Debug.Log($"Placed {DummySpots.Length} dummies.");
+        }
+
+        private static GameObject BuildDummy(DummyKind kind, string name, Sprite idle, Sprite pixel)
+        {
+            var root = new GameObject(name);
             var rb = root.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0f;
             rb.freezeRotation = true;
@@ -1165,6 +1452,20 @@ namespace Overpowered.EditorTools
             var sr = body.AddComponent<SpriteRenderer>();
             sr.sprite = idle;
             sr.sortingOrder = 9;
+
+            // Each kind wears its own hat (the still one wears none). The hat art sits half a unit above the body's,
+            // on the Body, so it hops and shakes with it
+            var visuals = new System.Collections.Generic.List<Object> { sr };
+            if (kind != DummyKind.Still)
+            {
+                var hat = new GameObject("Hat");
+                hat.transform.SetParent(body.transform, false);
+                hat.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+                var hr = hat.AddComponent<SpriteRenderer>();
+                hr.sprite = LoadPixelSprite($"Assets/_Project/Art/Dummy/Hats/Hat-{kind}.png", 16f);
+                hr.sortingOrder = 10;
+                visuals.Add(hr);
+            }
 
             var dummyHealth = root.AddComponent<Health>();
             SetFloat(dummyHealth, "maxHealth", DummyHealth);
@@ -1179,7 +1480,7 @@ namespace Overpowered.EditorTools
             var death = root.AddComponent<DeathEffect>();
             SetArray(death, "disableOnDeath", new Behaviour[0]);
             SetArray(death, "collidersToDisable", col);
-            SetArray(death, "visuals", sr);
+            SetArray(death, "visuals", visuals.ToArray());
             Set(death, "visualRoot", body.transform);
             root.AddComponent<Respawner>();
             root.AddComponent<Displacement>(); // Marx can pull and push dummies too
@@ -1191,7 +1492,33 @@ namespace Overpowered.EditorTools
             dnt.SyncRotAngleX = dnt.SyncRotAngleY = dnt.SyncRotAngleZ = false;
             dnt.SyncPositionZ = false;
 
-            var prefab = SavePrefab(root, Prefabs + "Training Dummy.prefab");
+            // What it does (the numbers are code defaults: tune them on the prefab)
+            switch (kind)
+            {
+                case DummyKind.Strafer:
+                    root.AddComponent<DummyMover>();
+                    break;
+                case DummyKind.Shooter:
+                    var walker = root.AddComponent<DummyMover>();
+                    SetFloat(walker, "speed", 1.8f);
+                    SetFloat(walker, "patchRadius", 2f);
+                    root.AddComponent<DummyShooter>();
+                    break;
+                case DummyKind.Turret: // a shooter that does not walk and shoots more often
+                    var turret = root.AddComponent<DummyShooter>();
+                    SetFloat(turret, "interval", 1.1f);
+                    SetFloat(turret, "range", 7f);
+                    break;
+                case DummyKind.Brawler:
+                    root.AddComponent<DummyBrawler>();
+                    break;
+                case DummyKind.Charger:
+                    root.AddComponent<DummyCharger>();
+                    rb.mass = 3f; // hard to shove aside mid-charge
+                    break;
+            }
+
+            var prefab = SavePrefab(root, Prefabs + name + ".prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }

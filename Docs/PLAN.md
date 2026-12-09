@@ -53,6 +53,8 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M11 Marx (fifth agent, builds the map) | Done (not playtested by hand) |
 | M12 Browser play and lobbies | Built; playtest left |
 | M13 Gölge (seventh agent, splits in two) | Built on branch `m13-golge` (first version; tested in the Editor as host, not with a client or by hand) |
+| M14 Living dummies (moving and shooting dummies for solo practice) | Built (tested in the Editor as host, not with a client or by hand) |
+| M15 Ada (eighth agent, dogs and tennis balls) | First version built on branch `m15-ada`; every skill tested in the Editor as solo host; not yet tested with a client |
 
 ---
 
@@ -74,7 +76,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 **Rules**
 - A match needs 2 or more players. The last player alive wins. There is no shrinking zone.
-- In the lobby you can move, fight dummies and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
+- In the lobby you can move, fight dummies (some walk, shoot or charge: M14) and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
 - Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140, Marx 160). Dummies have 100. A new match also clears Marx's tiles.
@@ -370,6 +372,95 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
   - With both halves' cooldowns, a skilled player has double the fire zones and stuns, so a stun lock across the two halves is possible.
   - How long he spends as one mage: before the first split and after a half dies he is in his weak form, so the Special's cooldown decides how much of a match he spends weak.
 
+**M14: Living dummies** (built, first version). Playing alone was dull because the training dummies only stood there. Now some of them have a small brain on the server, so solo practice has something to aim at, dodge and run from. They stay lobby-only and vanish when a match starts, as before, and stay on the Kaaba map (no practice map: you practice where you fight, and M8's maps get them for free).
+- **Done when:** the lobby has dummies that move and shoot, each kind tests a different skill, every agent's abilities still work on them (kill rewards, believers, burns, pulls and pushes), and a client sees them move and shoot as smoothly as the host.
+- **The kinds** (each its own prefab and hat, drawn in `Art/Dummy/Hats`; all have 200 health, respawn after 1.5 s where they were placed, and stop while stunned, pulled or pushed):
+  - **Training Dummy** (no hat): stands still, for trying combos and reading damage numbers.
+  - **Strafer** (beanie with a pompom, `DummyMover`): walks to random spots inside its patch, pauses, and sometimes turns early so it cannot be read. Staggers for a moment when hit, so knockback shows. Tests aim and skillshots.
+  - **Shooter** (cowboy hat, `DummyMover` + `DummyShooter`): walks its patch; when a player it can see is in range it stops, shows a red lane toward them that fills up, then fires one slow shot along it. Step out of the lane and it misses. Teaches dodging, and gives Miley's dash, Arda's dive and his deflection something to do.
+  - **Turret** (army helmet, `DummyShooter` only): the same shooter without legs, shooting more often. Not its own kind in code: just a prefab with different numbers.
+  - **Brawler** (red headband, `DummyBrawler`): walks after the nearest player it can see at 3.2 (slower than every agent, so it can be kited), never farther than its leash from home. Within reach it punches straight away, with no wind-up: damage and knockback to every player in front of it, not through walls (it first had a wind-up wedge, which made it feel like a second charger). Hitting it staggers it. Practice for spacing and close-range trades.
+  - **Charger** (horned helmet, `DummyCharger`): when a player it can see comes near, it plants its feet, shows an orange lane, then rushes along it and stops on the first player it hits. A charge that ends in a wall dazes it (stunned 1.5 s): bait it into one. Only a stun, pull or push stops it mid-charge. Between charges it walks back home and never starts a charge farther than its leash.
+- **Sounds:** kept quiet on purpose, and no beeps: the lanes are the warning. The brawler sounds like a quieter McGregor jab (a whoosh, and a thump only when it lands); the charger has a soft dash and a thump when it hits a wall; the shooter a quiet whoosh.
+- **Shots** (`DummyShooter`, built like Gölge's fireballs; a quiet whoosh when fired): one launch message, every machine draws the flight, the server decides hits. They bounce off the center mirror, stop at walls and mountains, pass through other dummies and hurt players (and Gölge's other half) only. Arda's driver knocks them back; then they hurt anyone but him. Damage from a dummy has no attacker, so a death shows as "DIED" in the kill feed.
+- **Sight:** shooters and the charger only pick a living player with no wall in between who is not hidden in a bush.
+- **Placement** (`PlaygroundBuilder.DummySpots`): one of each, spread out. The four that attack stand on the diagonals, 6.7 out on each axis (about 10 from every spawn, out of their reach): brawler northeast, charger northwest, walking shooter southwest, turret southeast. The two harmless ones stand on the axes, 10.5 out: the still dummy west (by the first spawn), the strafer east.
+- First tried with tints per kind; replaced by hats, which read better and keep the dummies' own colors.
+- **Rebuilding:** `Overpowered > Rebuild Dummies Only` remakes the six dummy prefabs and re-places them in the scene without rebuilding the rest of it. The full build does the same. Hand-tuned prefab numbers are kept either way.
+- **Numbers** (code defaults; tune them on the prefabs):
+
+| | Value |
+|---|---|
+| Strafer | speed 2.6, patch radius 3, pauses 0.15 to 0.7 s, turns early 0.6 times a second, staggers 0.25 s when hit |
+| Shooter | walks at 1.8 in a patch of radius 2; range 6.5, a shot every 1.8 s, lane shows 0.55 s, 10 damage, shot speed 7, flies 9, radius 0.2 |
+| Turret | as the shooter but does not walk, range 7, a shot every 1.1 s |
+| Brawler | sight 6, leash 6, speed 3.2, reach 1.4, arc 110, 8 damage, 0.8 s between punches, staggers 0.3 s when hit |
+| Charger | sight 6, leash 4, lane shows 0.7 s, speed 13 for up to 5.5, 18 damage, rests 1 s after, dazed 1.5 s by a wall, 1.5 s before the next, walks home at 2.2, mass 3 |
+
+- **Verified in the Editor as host (McGregor):** the strafers and the walking shooter moved around their patches; the turret hit a player standing still for 10 at about every 1.1 s, and the lane and the shot drew as intended; the charger hit for 18 and stopped on the player; baited into the west border wall, it stopped there stunned and then walked home; the crescent wall in front of a fountain blocked the charger's sight; the brawler punched a player standing next to it for 8 about every 0.8 s. No errors.
+- Ranges were shortened after the first look (shooter 9 to 6.5, turret 10 to 7, shots fly 9 instead of 12): they reached too far. The charger's run went from 9 to 5.5 (sight 7 to 6) for the same reason.
+- **Not tested:** a client (smoothness over `-lag`), real mouse and keyboard, Arda knocking a dummy shot back, a match start removing the new dummies (same code path as before), and how the numbers feel.
+- **Decided:** dummies shoot players only (their shots pass through other dummies), and a dead dummy comes back as the same kind in the same place.
+- **Watch in playtests:** whether 10 per shot is too much when you are trying to practice on something else, whether the turret inside the pillars makes the middle annoying, and whether the charger's lane is long enough to read.
+- **Later, not planned:** a wave mode (more dummies each wave, best time saved), small challenges ("kill 5 strafers in 30 s"), and real bots that play agents (see Future goals).
+
+**M15: Ada, the eighth agent** (first version built on branch `m15-ada`). A girl with black hair, black eyes and a red dress who throws tennis balls and fights with her dogs. Ranged, health 165, speed 5.5 (like the other ranged agents). Build it on its own branch, `m15-ada`, as with Gölge.
+- **Done when:** Ada can be picked, all her skills work in a networked match (host and a client over `-lag` and `-loss`), her dogs fight on their own and follow her balls, riding into the big labrador feels instant to the player doing it, and she has art, sounds, a stats panel and a picker entry.
+- **Steps:**
+  - 15.1 Spec: confirm the numbers below (all first guesses).
+  - 15.2 Art and sounds: Ada (idle and running), the tennis ball (and its red look before exploding), the brown toy poodle, the white and yellow labrador (small as a mount, big for the Special), the skill icons, and her sounds. First versions drawn in code like Gölge's; the user may replace them with Aseprite or PixelLab art.
+  - 15.3 Primary: the tennis ball (the roll, wall bounces, the explosion).
+  - 15.4 Passive: the mount.
+  - 15.5 Secondary: the poodles, their brain (stay, chase, follow the ball) and her channel.
+  - 15.6 Special: the big labrador (the drop, its brain, riding into it and coming back out).
+  - 15.7 Stats panel (Tab), HUD panel and the agent picker entry.
+  - 15.8 Playtest with real players, then tune.
+- **Primary: tennis ball** (left click). Rolled toward the cursor along the floor, slowing down, and stops at the cursor. No hops (they were dropped: in top-down play a ball that hops over some players and not others is hard to read). It bounces off walls and the center mirror, and **every bounce adds to its range**, so a bank shot rolls past where it would have stopped. When it stops it turns red, then explodes for area damage. If it touches anyone before that, it explodes at once. Several balls can be out at the same time.
+- **Passive: the mount.** Standing still for 3 s (not moving; throwing is fine) brings her labrador, a white and yellow lab, and she rides it: faster movement, and she can still use all her skills. The first hit of any kind (any damage, a burn tick or splash included) is taken by the dog instead of her, and the dog leaves. After that, standing still for 3 s brings it back.
+- **Secondary: poodles** (hold right click). She stands still and calls brown toy poodles, one at a time on a loop, until she lets go or the hold runs out. While holding she takes less damage but cannot move or do anything else. Letting go early cancels it. The cooldown starts when the hold ends. Holding it does not take her off her mount.
+  - **The poodles** are bodies the server runs, like the training dummies, so every ability can hit them. They stay until killed. Each one stays where it is, until an enemy comes in range: then it runs at them and keeps following and biting as long as they stay close. If the enemy gets away, the poodle stays where it lost them.
+  - **Following the ball:** when she throws a ball, every poodle that is not fighting runs after it and stays where it exploded. With several balls out, they follow the latest one. An enemy in range always comes first. This is her tool for getting poodles that are already out near an enemy.
+  - Her own explosions do not hurt her poodles.
+- **Special: the big labrador** (Space). The labrador drops from the sky onto the cursor: area damage where it lands, and everyone in range is thrown up (stunned for a moment), like the gorilla's leap. Then it stays as a big, tanky dog that follows enemies and bites them until it dies or its time runs out. Left alone it only follows and bites; it never leaps. With no enemy near, it runs after her latest ball like the poodles. If she is riding her mount when she presses Special, the mount goes away.
+  - **Riding into it:** while it is alive and she is close to it, pressing Special again puts her inside it: she disappears from the map and cannot be hit, and the player controls the labrador. Left click bites: the dog holds a short crouch, then lunges forward with its jaws wide and snaps shut, hurting everyone in the wedge in front of it (no slow). Right click leaps, like the tiger's pounce. When it dies or its time runs out she comes back out where it was, with the health she had before going in.
+  - The cooldown starts when the labrador is gone. Coming out also restarts the 3 s wait for her mount.
+- **Numbers** (first guesses, to be tuned in play):
+
+| | Value |
+|---|---|
+| Ada | health 165, speed 5.5 |
+| Tennis ball | rolls to the cursor up to 8, slowing to a stop; each wall bounce adds 2 more (at most 4 bounces); red for 0.5 s after it stops, then explodes for 15 in radius 1.5; a throw every 0.8 s |
+| Mount | she starts every match and every life on it; after that it comes back after standing still 3 s; x1.4 speed, takes one hit of anything then leaves |
+| Poodles | the first 0.6 s into the hold, then one every 0.6 s; a full hold (2.4 s) calls 4 and ends on the last; at most 4 at once, named M, A, R and S on their collars (the oldest goes when a fifth comes, and the new one takes its letter); 25 health, bite 5, range to start a chase about 4; she takes 50% less damage while holding |
+| Poodle call cooldown | 8 s, from when the call ends; none if she let go before the first poodle came |
+| Big labrador | drops on the cursor up to 7 away (0.6 s fall), landing damage 25 and a throw-up (0.8 s) in radius 2, 1.8x size, 250 health, 12 s, bites for 14 while she is not inside; she rides in from up to 2.5 away; cooldown 30 s from when it is gone |
+| Bite (inside it) | wedge 80 degrees in front, reach 2, 22 damage to everyone in it, no slow, 0.18 s crouch first, lunges 1.1 forward, every 0.7 s |
+| Leap (inside it) | up to 6 away over 0.7 s (a high hop), 22 damage in radius 1.8, every 4 s |
+
+- **How it was built** (scripts in `Scripts/Agents/Ada/`; `Overpowered > Build Ada Only` builds her, her dogs, her picker entry and adds them to the agent list without rebuilding the scene):
+  - A ball that has bounced off the center mirror keeps its shooter like every other shot the mirror sends back, so from then on it can hurt Ada too (touching her, or her standing in the blast). Her dogs are never hurt, and a ball that only bounced off walls still never hurts her.
+  - `AdaBalls` (Primary): the whole route is worked out at launch (straight legs, reflected off every wall and the mirror, +2 range per bounce), so every machine draws it from one message; the ball slows evenly to a stop, blinks red, then explodes. The server checks touches along the route and decides hits.
+  - `AdaMount` (passive): her own machine counts the 3 s standing still; a new `Health.BlockHit` hook lets the server hand the first hit to the dog. `AdaLab` draws the dog under her.
+  - `AdaDog`: one server-run brain for the poodles and the big labrador (wait, chase and bite, follow the latest ball and settle where it went off; both follow balls). Damage it does counts as hers; her attacks pass her dogs by; dummies can hit them.
+  - `AdaPoodles` (Secondary): the hold, the channel (frozen, half damage) and the spawning.
+  - `AdaLab` (Special): the drop, the big dog, and riding in like McGregor's forms: she takes the dog's look, size, health and remaining time, left click licks and right click leaps; `SpareLethal` brings her out with her saved health. The skill icons switch to the lick and the leap while she is inside.
+  - The mount does not come while the big labrador is out (it is the same dog).
+  - Art (`Docs/Tools/ada_dogs.py`, drawn in code): Ada redrawn (a black bob with bangs and a shine, a red bow, a red dress with a white collar and frills), her calling frames (a whistle and a wave), and both dogs with idle (tail wag, breathing, the lab panting), walk and bite frames; the poodle has a big curly head lighter than its body. The ridden lab licks with the bite frames.
+  - The big labrador is drawn at 48x30 pixels (not the small mount scaled up) and shown at full size: a trot walk (the diagonal leg pairs alternate and lift), a collar with a gold tag, a floppy ear, shading. Its lick is a crouch, the mouth open for as long as the tongue is out, then a settle.
+  - The poodles' collar letters are their own sprites (`Art/Ada/Tags`, drawn at 40 pixels per unit with a 5x7 letter, a ring, a shine) hung on a child object from the collar of whichever frame is showing; a generated table (`AdaDogAnchors.cs`, written by `ada_dogs.py`) says where each frame's collar is, so the tag follows the gallop and the bite, and the letter never mirrors.
+  - The bite coils first: the dog holds its crouch pose for 0.18 s (`lickWindup`, no squash), and only then does the hit land, so it can't be spammed instantly; the lunge is a real 1.1 unit slide forward (`lickLunge`) and she stays there.
+  - The lick is a bite (no tongue): the dog crouches, lunges at the aim with its jaws wide open (teeth showing), then snaps shut; a chomp burst and dust where it lands, a chomp and a woof. The hit is an 80 degree wedge.
+  - The leap (inside the big labrador) is animated like McGregor's gorilla leap: legs stretched out in the air, a high hop that rises for most of the flight, hangs, then slams down; the body stretches going up and squashes into a crouch on landing; a shadow grows where it will land; dust kicks up at take-off and flies out on landing; a woof, a thud and a screen shake.
+  - Riding the mount she holds her lower idle frame (the dress covers her shoes) and bobs with the dog's stride; the dog does the running.
+  - The dogs run with a gallop (stretched, landing, gathered). Movement for the animations is "moved in the last 0.12 s", since physics moves bodies less often than frames are drawn.
+  - The poodle call shows her calling animation, music notes beside her and a charge bar over her head (a tick where each poodle comes); her ball is hidden meanwhile.
+  - Sounds (`Docs/Tools/ada_sounds.py`, synthesized): her whistle, a poodle yip, a lab woof, a bite chomp, a lick slurp, the big lab's falling whistle and landing thud, and a poof when she comes out. The mount woofs when it comes and yelps when it takes the hit.
+- **Decide:**
+  - Do the poodles and the big labrador count for kill rewards (Arda's dive, McGregor's gorilla) when they are killed? (Kills by her dogs already count as hers.)
+  - Is the ball exploding on touch right, or should it only explode when it stops? (Built: on touch.)
+- **Tested** (Editor, solo host, driven by script): a ball bounces off the outer wall with the extra range and blows up early on touching a dummy; standing still brings the mount and it takes a 20 damage hit whole; while calling she takes half damage, five poodles come, wait, then chase and bite a dummy in range; the big lab lands, bites, and she rides in (250/250 health), bites (since changed to 22 damage, no slow), leaps 5, and on a killing blow comes out with her 155/165. **Not tested:** a client, real mouse play, sounds.
+- **Watch in playtests:** five poodles plus the big labrador could crowd the screen and the server; a mount that comes back every time she stands still 3 s might make her too hard to poke; the poodle channel locks her in place, so she should feel exposed while calling them.
+
 **Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
 - **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
 - **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles, verses and fireballs bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
@@ -400,14 +491,16 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
 - Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
 
-**More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below). Gölge, agent 7, is milestone M13 (under Planned, built on its branch).
+**Bots that play agents.** After M14: bots that pick an agent and use its real kit, so one player can play a whole match. Every skill reads the mouse and keyboard directly today (28 scripts), so this first needs an input layer: one source of move, aim and skill presses that skills read, backed by the devices for a player and by a bot brain for a bot. Then the brain (pick a target, keep the right range for the agent, dodge shots, use the Special) and letting `MatchManager` count bots as players.
+
+**More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below). Gölge, agent 7, is milestone M13; Ada, agent 8, is M15 (under Planned, built on its branch).
 
 **McGregor (built, first version; a real person: rename before any public release).** A brawler who throws a dolly and swaps places with the wreckage, and whose tattoos come alive (tiger, then gorilla). Health 185, speed 5.5.
 - **Primary: punches.** Hold to punch every 0.28 s: jab, jab, cross. Jabs do 8, the cross does 14 and knocks back 1.5; a pause over 0.9 s starts the combo again. Reach 1.3, arc 80, no wall check (short on purpose).
 - **Passive: the gloves.** After 5 punches that hit he puts on red MMA gloves: x1.5 punch damage (jab 12, cross 21). 4 s without a punch that hits and they come off; the count toward them resets after the same pause.
 - **Secondary: the dolly.** Right click lobs it to the cursor, over walls, up to 8 away (0.6 s in the air, with a shadow). Where it lands: 20 damage in radius 1.6 and knockback 1.5, then wreckage for 5 s, placed where he can stand. Right click while the wreckage is there: he and the wreckage change places in smoke (a true swap, so he can swap back), every 2 s. Cooldown 15 s from the throw (tuned by hand from 6 s, 0.8 s, 10 s).
 - **Verified on a host with dummies:** the combo (8, 8, 14, 8, 8, then a gloved 21), the gloves after the 5th hit, the throw (20 damage, wreckage), and the swap both ways. **Not tested:** a second player, a client over lag, real input, the swap smoke seen in motion.
-- **Special: the tattoos (Space).** He becomes the **tiger** for 8 s: x1.35 speed, claw swipes 11, 11, 15 (reach 1.4, arc 120, every 0.22 s). Right click pounces up to 6 (0.35 s): 22 damage all around where it lands (radius 1.8), cooldown 4 s. A **kill** as the tiger (players and training dummies) unlocks the **gorilla**: press Special again before the tiger runs out to become it. If the tiger ends first the chance is gone and the cooldown starts. The gorilla, 8 s: 1.3x size, x0.85 speed, takes 30% less damage, punches 25, 25 (knockback 1.5, reach 1.7, arc 120, every 0.5 s), then a two-fist ground slam: 40 to everyone within 1.6 of where it lands, pushed away and thrown up 0.5 s. Heavy effects on every hit (thump, dust, shockwave, shake for everyone near; the slam cracks the floor). Each kill as the gorilla starts his 8 s over. Right click leaps up to 6 (0.55 s): 15 damage and everyone in radius 2.2 is thrown up (stunned 0.8 s), cooldown 6 s. Both leaps fly over walls and land on the nearest spot he fits. The dolly is off while he is an animal (any wreckage stays). Cooldown 30 s from when he is McGregor again.
+- **Special: the tattoos (Space).** He becomes the **tiger** for 8 s: x1.35 speed, claw swipes 11, 11, 15 (reach 1.4, arc 120, every 0.22 s). Right click pounces up to 6 (0.35 s): 22 damage all around where it lands (radius 1.8), cooldown 4 s. A **kill** as the tiger (players and training dummies) unlocks the **gorilla**: press Special again before the tiger runs out to become it. If the tiger ends first the chance is gone and the cooldown starts. The gorilla, 8 s: 1.3x size, x0.85 speed, takes 30% less damage, punches 25, 25 (knockback 1.5, reach 1.7, arc 120, every 0.5 s), then a two-fist ground slam: 40 to everyone within 1.6 of where it lands, pushed away and thrown up 0.5 s. Heavy effects on every hit (thump, dust, shockwave, shake for everyone near; the slam cracks the floor). Each kill as the gorilla starts his 8 s over. Right click leaps up to 6 (0.55 s): 15 damage and everyone in radius 2.2 is thrown up (stunned 0.8 s), cooldown 6 s. Both leaps fly over walls and land on the nearest spot he fits. Becoming the tiger or the gorilla starts the new form with its primary and its leap ready, even if they were on cooldown. The dolly is off while he is an animal (any wreckage stays). Cooldown 30 s from when he is McGregor again.
 - **The 5-hit passive in each form:** gloves (McGregor), silver claws (tiger), gold fists (gorilla). Changing form starts it over.
 - **Verified on a host with dummies:** tiger form, the pounce (22), banking (forced), the gorilla (x0.7 damage taken), the leap (15 and a launch with the hop). **Not tested:** a real kill banking the gorilla in play, a client over lag, real input.
 
