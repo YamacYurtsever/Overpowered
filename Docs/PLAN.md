@@ -53,6 +53,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 | M11 Marx (fifth agent, builds the map) | Done (not playtested by hand) |
 | M12 Browser play and lobbies | Built; playtest left |
 | M13 Gölge (seventh agent, splits in two) | Built on branch `m13-golge` (first version; tested in the Editor as host, not with a client or by hand) |
+| M14 Living dummies (moving and shooting dummies for solo practice) | Built (tested in the Editor as host, not with a client or by hand) |
 
 ---
 
@@ -74,7 +75,7 @@ A top-down multiplayer battle royale. Players pick an agent, get dropped onto a 
 
 **Rules**
 - A match needs 2 or more players. The last player alive wins. There is no shrinking zone.
-- In the lobby you can move, fight dummies and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
+- In the lobby you can move, fight dummies (some walk, shoot or charge: M14) and respawn. Hosting alone and not pressing Enter is solo practice. Dummies vanish when a match starts.
 - Someone who joins mid-round watches and plays the next round. Players who die stay dead and can watch others (click to switch).
 - Names are unique (a number is added to a duplicate). Esc leaves to the menu.
 - Players have their agent's health (Mr. Monopoly 150, Miley 120, Memo 130, Arda 140, Marx 160). Dummies have 100. A new match also clears Marx's tiles.
@@ -370,6 +371,38 @@ M5 and 7.6 were closed after playtesting: the kit and Miley feel good with real 
   - With both halves' cooldowns, a skilled player has double the fire zones and stuns, so a stun lock across the two halves is possible.
   - How long he spends as one mage: before the first split and after a half dies he is in his weak form, so the Special's cooldown decides how much of a match he spends weak.
 
+**M14: Living dummies** (built, first version). Playing alone was dull because the training dummies only stood there. Now some of them have a small brain on the server, so solo practice has something to aim at, dodge and run from. They stay lobby-only and vanish when a match starts, as before, and stay on the Kaaba map (no practice map: you practice where you fight, and M8's maps get them for free).
+- **Done when:** the lobby has dummies that move and shoot, each kind tests a different skill, every agent's abilities still work on them (kill rewards, believers, burns, pulls and pushes), and a client sees them move and shoot as smoothly as the host.
+- **The kinds** (each its own prefab and hat, drawn in `Art/Dummy/Hats`; all have 200 health, respawn after 1.5 s where they were placed, and stop while stunned, pulled or pushed):
+  - **Training Dummy** (no hat): stands still, for trying combos and reading damage numbers.
+  - **Strafer** (beanie with a pompom, `DummyMover`): walks to random spots inside its patch, pauses, and sometimes turns early so it cannot be read. Staggers for a moment when hit, so knockback shows. Tests aim and skillshots.
+  - **Shooter** (cowboy hat, `DummyMover` + `DummyShooter`): walks its patch; when a player it can see is in range it stops, shows a red lane toward them that fills up, then fires one slow shot along it. Step out of the lane and it misses. Teaches dodging, and gives Miley's dash, Arda's dive and his deflection something to do.
+  - **Turret** (army helmet, `DummyShooter` only): the same shooter without legs, shooting more often. Not its own kind in code: just a prefab with different numbers.
+  - **Brawler** (red headband, `DummyBrawler`): walks after the nearest player it can see at 3.2 (slower than every agent, so it can be kited), never farther than its leash from home. Within reach it punches straight away, with no wind-up: damage and knockback to every player in front of it, not through walls (it first had a wind-up wedge, which made it feel like a second charger). Hitting it staggers it. Practice for spacing and close-range trades.
+  - **Charger** (horned helmet, `DummyCharger`): when a player it can see comes near, it plants its feet, shows an orange lane, then rushes along it and stops on the first player it hits. A charge that ends in a wall dazes it (stunned 1.5 s): bait it into one. Only a stun, pull or push stops it mid-charge. Between charges it walks back home and never starts a charge farther than its leash.
+- **Sounds:** kept quiet on purpose, and no beeps: the lanes are the warning. The brawler sounds like a quieter McGregor jab (a whoosh, and a thump only when it lands); the charger has a soft dash and a thump when it hits a wall; the shooter a quiet whoosh.
+- **Shots** (`DummyShooter`, built like Gölge's fireballs; a quiet whoosh when fired): one launch message, every machine draws the flight, the server decides hits. They bounce off the center mirror, stop at walls and mountains, pass through other dummies and hurt players (and Gölge's other half) only. Arda's driver knocks them back; then they hurt anyone but him. Damage from a dummy has no attacker, so a death shows as "DIED" in the kill feed.
+- **Sight:** shooters and the charger only pick a living player with no wall in between who is not hidden in a bush.
+- **Placement** (`PlaygroundBuilder.DummySpots`): one of each, spread out. The four that attack stand on the diagonals, 6.7 out on each axis (about 10 from every spawn, out of their reach): brawler northeast, charger northwest, walking shooter southwest, turret southeast. The two harmless ones stand on the axes, 10.5 out: the still dummy west (by the first spawn), the strafer east.
+- First tried with tints per kind; replaced by hats, which read better and keep the dummies' own colors.
+- **Rebuilding:** `Overpowered > Rebuild Dummies Only` remakes the six dummy prefabs and re-places them in the scene without rebuilding the rest of it. The full build does the same. Hand-tuned prefab numbers are kept either way.
+- **Numbers** (code defaults; tune them on the prefabs):
+
+| | Value |
+|---|---|
+| Strafer | speed 2.6, patch radius 3, pauses 0.15 to 0.7 s, turns early 0.6 times a second, staggers 0.25 s when hit |
+| Shooter | walks at 1.8 in a patch of radius 2; range 6.5, a shot every 1.8 s, lane shows 0.55 s, 10 damage, shot speed 7, flies 9, radius 0.2 |
+| Turret | as the shooter but does not walk, range 7, a shot every 1.1 s |
+| Brawler | sight 6, leash 6, speed 3.2, reach 1.4, arc 110, 8 damage, 0.8 s between punches, staggers 0.3 s when hit |
+| Charger | sight 6, leash 4, lane shows 0.7 s, speed 13 for up to 5.5, 18 damage, rests 1 s after, dazed 1.5 s by a wall, 1.5 s before the next, walks home at 2.2, mass 3 |
+
+- **Verified in the Editor as host (McGregor):** the strafers and the walking shooter moved around their patches; the turret hit a player standing still for 10 at about every 1.1 s, and the lane and the shot drew as intended; the charger hit for 18 and stopped on the player; baited into the west border wall, it stopped there stunned and then walked home; the crescent wall in front of a fountain blocked the charger's sight; the brawler punched a player standing next to it for 8 about every 0.8 s. No errors.
+- Ranges were shortened after the first look (shooter 9 to 6.5, turret 10 to 7, shots fly 9 instead of 12): they reached too far. The charger's run went from 9 to 5.5 (sight 7 to 6) for the same reason.
+- **Not tested:** a client (smoothness over `-lag`), real mouse and keyboard, Arda knocking a dummy shot back, a match start removing the new dummies (same code path as before), and how the numbers feel.
+- **Decided:** dummies shoot players only (their shots pass through other dummies), and a dead dummy comes back as the same kind in the same place.
+- **Watch in playtests:** whether 10 per shot is too much when you are trying to practice on something else, whether the turret inside the pillars makes the middle annoying, and whether the charger's lane is long enough to read.
+- **Later, not planned:** a wave mode (more dummies each wave, best time saved), small challenges ("kill 5 strafers in 30 s"), and real bots that play agents (see Future goals).
+
 **Map 1: the Kaaba (built, the only map).** Themed on a place tied to Memo. A round courtyard.
 - **Shape and look.** A circle of radius 19 (`Arena`, with a radius), walled by a ring of 64 border pieces that never break. Warm sandstone: pale marble slab floor (`KaabaFloor.png`) cut to a circle, umber stone block walls (`KaabaWall.png`). Marx's tile grid, Memo's mountain, Mr. Monopoly's bag landing and Arda's dive follow the circle. Spawn points are on the four compass points, 14 from the middle.
 - **The center** (`CenterMirror`): a black 4 by 4 block with a gold edge. It is not a wall block, so nothing breaks it. It is a mirror: **cards, bubbles, verses and fireballs bounce off it** and keep their shooter, so a bounced shot can hurt whoever fired it (unlike Arda's deflection, which changes sides). Melee (Marx, Arda) does not bounce. Verses and bubbles work out their whole route when launched (`ProjectilePath`: straight legs, a reflection at the block, up to 4 bounces, the rest of the range kept), so every machine draws the same bounce and nothing extra is sent; cards bounce in physics on each machine, as they already flew. A card that comes back to its thrower hurts them but does not triple. A small flash and a ping show each bounce.
@@ -399,6 +432,8 @@ Things we know we want but are not scheduled. None of them block playing with fr
 - Teams need a team field on every player, and everything that targets "enemies" must respect it: Marx's explosion, burn, pull and push, Mr. Monopoly's cards and bomb, Miley's bubbles, Arda's swing and deflection, Memo's believers and mountain. One change across all five agents.
 - Marx fits team play best: allies could use his tracks to rotate and escape, share his bushes as ambush spots, and use the walls and mountains his hammer breaks. In free-for-all those same tools also help his enemies.
 - Decide: whether the Special spares allies, friendly fire, team size, and how a round is won in each mode.
+
+**Bots that play agents.** After M14: bots that pick an agent and use its real kit, so one player can play a whole match. Every skill reads the mouse and keyboard directly today (28 scripts), so this first needs an input layer: one source of move, aim and skill presses that skills read, backed by the devices for a player and by a bot brain for a bot. Then the brain (pick a target, keep the right range for the agent, dodge shots, use the Special) and letting `MatchManager` count bots as players.
 
 **More agents.** Memo was M9, Arda was M10, Marx was M11. McGregor is agent 6 (below). Gölge, agent 7, is milestone M13 (under Planned, built on its branch).
 

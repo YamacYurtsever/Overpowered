@@ -169,6 +169,7 @@ namespace Overpowered
             foreach (var kit in BubbleKit.All) n += kit.DeflectWhere(InArc, Out, me);
             foreach (var kit in VerseKit.All) n += kit.DeflectWhere(InArc, Out, me);
             foreach (var kit in Fireballs.All) n += kit.DeflectWhere(InArc, Out, me);
+            foreach (var kit in DummyShooter.All) n += kit.DeflectWhere(InArc, Out, me); // the training dummies' shots
             foreach (var card in ThrownCard.Flying())
             {
                 if (card.HitterId == me || !InArc(card.Position, 0.2f)) continue;

@@ -46,7 +46,7 @@ namespace Overpowered.EditorTools
             var golge = BuildGolge(pixel, golgeAnimator, golgeShade);
             BuildCatalog(player, miley, memo, arda, marx, mcgregor, golge);
             var agentList = BuildAgentPrefabList(miley, memo, arda, marx, mcgregor, golge, golgeShade);
-            var dummy = BuildDummy(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
+            var dummyKinds = BuildDummies(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), pixel);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -159,13 +159,7 @@ namespace Overpowered.EditorTools
             }
             barSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Vector2[] dummyPos = { new Vector2(12, -2), new Vector2(-12, 2), new Vector2(2, 13), new Vector2(-2, -13) };
-            foreach (var pos in dummyPos)
-            {
-                var d = (GameObject)PrefabUtility.InstantiatePrefab(dummy);
-                d.transform.SetParent(dummies);
-                d.transform.position = pos;
-            }
+            PlaceDummies(dummies, dummyKinds);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
 
@@ -1150,9 +1144,73 @@ namespace Overpowered.EditorTools
             return list;
         }
 
-        private static GameObject BuildDummy(Sprite idle, Sprite pixel)
+        // ---------- the training dummies (M14: some walk, shoot or charge) ----------
+
+        private enum DummyKind { Still, Strafer, Shooter, Turret, Charger, Brawler }
+
+        private static System.Collections.Generic.Dictionary<DummyKind, GameObject> BuildDummies(Sprite idle, Sprite pixel)
         {
-            var root = new GameObject("Training Dummy");
+            return new System.Collections.Generic.Dictionary<DummyKind, GameObject>
+            {
+                { DummyKind.Still, BuildDummy(DummyKind.Still, "Training Dummy", idle, pixel) },
+                { DummyKind.Strafer, BuildDummy(DummyKind.Strafer, "Strafer Dummy", idle, pixel) },
+                { DummyKind.Shooter, BuildDummy(DummyKind.Shooter, "Shooter Dummy", idle, pixel) },
+                { DummyKind.Turret, BuildDummy(DummyKind.Turret, "Turret Dummy", idle, pixel) },
+                { DummyKind.Charger, BuildDummy(DummyKind.Charger, "Charger Dummy", idle, pixel) },
+                { DummyKind.Brawler, BuildDummy(DummyKind.Brawler, "Brawler Dummy", idle, pixel) },
+            };
+        }
+
+        // Where the dummies stand on the Kaaba map: one of each, spread out. Players spawn 14 from the middle on the four
+        // axes, so the ones that attack stand on the diagonals (about 10 from every spawn, out of their reach); the two
+        // harmless ones stand on the axes near a spawn.
+        private static readonly (DummyKind kind, Vector2 at)[] DummySpots =
+        {
+            (DummyKind.Still, new Vector2(-10.5f, 0f)),   // west, by the first spawn: try combos on something that holds still
+            (DummyKind.Strafer, new Vector2(10.5f, 0f)),  // east
+            (DummyKind.Brawler, new Vector2(6.7f, 6.7f)), // northeast
+            (DummyKind.Charger, new Vector2(-6.7f, 6.7f)), // northwest
+            (DummyKind.Shooter, new Vector2(-6.7f, -6.7f)), // southwest, walking
+            (DummyKind.Turret, new Vector2(6.7f, -6.7f)), // southeast, by the well's crescent wall
+        };
+
+        private static void PlaceDummies(Transform parent, System.Collections.Generic.Dictionary<DummyKind, GameObject> kinds)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--) Object.DestroyImmediate(parent.GetChild(i).gameObject);
+            foreach (var (kind, at) in DummySpots)
+            {
+                var d = (GameObject)PrefabUtility.InstantiatePrefab(kinds[kind]);
+                d.transform.SetParent(parent);
+                d.transform.position = at;
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds only the dummy prefabs and puts them in the open Playground scene, leaving the rest of the scene as
+        /// it is (so scene tuning survives). Hand-tuned prefab numbers are kept, as in the full build.
+        /// </summary>
+        [MenuItem("Overpowered/Rebuild Dummies Only")]
+        public static void RebuildDummiesOnly()
+        {
+            if (EditorApplication.isPlaying) { Debug.LogError("Leave Play mode first."); return; }
+            AssetDatabase.Refresh();
+            EnsurePixel();
+            var kinds = BuildDummies(LoadPixelSprite("Assets/_Project/Art/Dummy/Training Dummy.png", 16f), Load(PixelPath));
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Transform parent = null;
+            foreach (var go in scene.GetRootGameObjects())
+                if (go.name == "Characters") parent = go.transform.Find("Dummies");
+            if (parent == null) { Debug.LogError("No Characters/Dummies in the scene: run the full build."); return; }
+            PlaceDummies(parent, kinds);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); // reopen so Netcode registers the new scene objects cleanly
+            Debug.Log($"Placed {DummySpots.Length} dummies.");
+        }
+
+        private static GameObject BuildDummy(DummyKind kind, string name, Sprite idle, Sprite pixel)
+        {
+            var root = new GameObject(name);
             var rb = root.AddComponent<Rigidbody2D>();
             rb.gravityScale = 0f;
             rb.freezeRotation = true;
@@ -1165,6 +1223,20 @@ namespace Overpowered.EditorTools
             var sr = body.AddComponent<SpriteRenderer>();
             sr.sprite = idle;
             sr.sortingOrder = 9;
+
+            // Each kind wears its own hat (the still one wears none). The hat art sits half a unit above the body's,
+            // on the Body, so it hops and shakes with it
+            var visuals = new System.Collections.Generic.List<Object> { sr };
+            if (kind != DummyKind.Still)
+            {
+                var hat = new GameObject("Hat");
+                hat.transform.SetParent(body.transform, false);
+                hat.transform.localPosition = new Vector3(0f, 0.5f, 0f);
+                var hr = hat.AddComponent<SpriteRenderer>();
+                hr.sprite = LoadPixelSprite($"Assets/_Project/Art/Dummy/Hats/Hat-{kind}.png", 16f);
+                hr.sortingOrder = 10;
+                visuals.Add(hr);
+            }
 
             var dummyHealth = root.AddComponent<Health>();
             SetFloat(dummyHealth, "maxHealth", DummyHealth);
@@ -1179,7 +1251,7 @@ namespace Overpowered.EditorTools
             var death = root.AddComponent<DeathEffect>();
             SetArray(death, "disableOnDeath", new Behaviour[0]);
             SetArray(death, "collidersToDisable", col);
-            SetArray(death, "visuals", sr);
+            SetArray(death, "visuals", visuals.ToArray());
             Set(death, "visualRoot", body.transform);
             root.AddComponent<Respawner>();
             root.AddComponent<Displacement>(); // Marx can pull and push dummies too
@@ -1191,7 +1263,33 @@ namespace Overpowered.EditorTools
             dnt.SyncRotAngleX = dnt.SyncRotAngleY = dnt.SyncRotAngleZ = false;
             dnt.SyncPositionZ = false;
 
-            var prefab = SavePrefab(root, Prefabs + "Training Dummy.prefab");
+            // What it does (the numbers are code defaults: tune them on the prefab)
+            switch (kind)
+            {
+                case DummyKind.Strafer:
+                    root.AddComponent<DummyMover>();
+                    break;
+                case DummyKind.Shooter:
+                    var walker = root.AddComponent<DummyMover>();
+                    SetFloat(walker, "speed", 1.8f);
+                    SetFloat(walker, "patchRadius", 2f);
+                    root.AddComponent<DummyShooter>();
+                    break;
+                case DummyKind.Turret: // a shooter that does not walk and shoots more often
+                    var turret = root.AddComponent<DummyShooter>();
+                    SetFloat(turret, "interval", 1.1f);
+                    SetFloat(turret, "range", 7f);
+                    break;
+                case DummyKind.Brawler:
+                    root.AddComponent<DummyBrawler>();
+                    break;
+                case DummyKind.Charger:
+                    root.AddComponent<DummyCharger>();
+                    rb.mass = 3f; // hard to shove aside mid-charge
+                    break;
+            }
+
+            var prefab = SavePrefab(root, Prefabs + name + ".prefab");
             Object.DestroyImmediate(root);
             return prefab;
         }
