@@ -42,6 +42,10 @@ namespace Overpowered
 
         public static readonly List<DummyShooter> All = new List<DummyShooter>();
 
+        // Play mode starts without a domain reload here: clear what the last session left behind
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearStatics() => All.Clear();
+
         private readonly Dictionary<int, Shot> shots = new Dictionary<int, Shot>();
         private readonly List<Shot> snapshot = new List<Shot>();
         private readonly List<int> ids = new List<int>();

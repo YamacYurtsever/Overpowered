@@ -237,3 +237,35 @@ MonoBehaviour:
     health: 170
     speed: 5.5
     accent: {r: 0.72, g: 0.55, b: 1, a: 1}
+  - id: ada
+    displayName: ADA
+    tagline: FETCH!
+    prefab: {fileID: 7139737143166258587, guid: 12f7d7a55b21945dfb4e1d9d880c8238, type: 3}
+    idle:
+    - {fileID: 21300000, guid: 12a1c2363f13f429e807b0f7b1da5d68, type: 3}
+    - {fileID: 21300000, guid: eb90620dba0a94507ae4b441f9632a97, type: 3}
+    run:
+    - {fileID: 21300000, guid: c4d8c0dda4d9441b4aa1402defd71420, type: 3}
+    - {fileID: 21300000, guid: d24df35bce8b946a5b166178a1d74c19, type: 3}
+    - {fileID: 21300000, guid: cabbf9baa7e934b06bf7c8fb67586b69, type: 3}
+    icons:
+    - {fileID: 21300000, guid: 8c3dbea7273704542b7f3b762f59f1ea, type: 3}
+    - {fileID: 21300000, guid: df50e54400de5486c9cfdf58586f5146, type: 3}
+    - {fileID: 21300000, guid: 01f31b597a06a443b8c38e60ac9aa6f2, type: 3}
+    skillNames:
+    - TENNIS BALL
+    - POODLES
+    - BIG LAB
+    skillText:
+    - 'ROLLS AND BOUNCES OFF
+
+      WALLS, THEN BOOM'
+    - 'HOLD: CALL POODLES.
+
+      THEY CHASE YOUR BALLS'
+    - 'A LAB FROM THE SKY.
+
+      SPACE AGAIN: GO INSIDE'
+    health: 165
+    speed: 5.5
+    accent: {r: 0.91, g: 0.28, b: 0.29, a: 1}

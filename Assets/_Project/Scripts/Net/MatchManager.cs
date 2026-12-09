@@ -101,7 +101,7 @@ namespace Overpowered
         {
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
             {
-                if (h.GetComponent<NetPlayer>() != null || h.GetComponent<GolgeShade>() != null) continue; // Gölge's other half goes with his own reset
+                if (h.GetComponent<NetPlayer>() != null || h.GetComponent<GolgeShade>() != null || h.GetComponent<AdaDog>() != null) continue; // Gölge's other half and Ada's dogs go with their own resets
                 var no = h.GetComponent<NetworkObject>();
                 if (no != null && no.IsSpawned) no.Despawn(false);
             }
@@ -113,7 +113,7 @@ namespace Overpowered
         private void HideDummiesRpc()
         {
             foreach (var h in FindObjectsByType<Health>(FindObjectsSortMode.None))
-                if (h.GetComponent<NetPlayer>() == null && h.GetComponent<GolgeShade>() == null) h.gameObject.SetActive(false);
+                if (h.GetComponent<NetPlayer>() == null && h.GetComponent<GolgeShade>() == null && h.GetComponent<AdaDog>() == null) h.gameObject.SetActive(false);
         }
 
         /// <summary>Server: a player died (called by NetPlayer).</summary>

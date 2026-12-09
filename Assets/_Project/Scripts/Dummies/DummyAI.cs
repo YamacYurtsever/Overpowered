@@ -48,8 +48,8 @@ namespace Overpowered
             return true;
         }
 
-        /// <summary>What a dummy's own attacks may hurt: players and Gölge's other half (never other dummies).</summary>
-        public static bool IsPlayerBody(Health h) => h != null && (h.GetComponent<NetPlayer>() != null || h.GetComponent<GolgeShade>() != null);
+        /// <summary>What a dummy's own attacks may hurt: players, Gölge's other half and Ada's dogs (never other dummies).</summary>
+        public static bool IsPlayerBody(Health h) => h != null && (h.GetComponent<NetPlayer>() != null || h.GetComponent<GolgeShade>() != null || h.GetComponent<AdaDog>() != null);
 
         // ---------- the warning line (every machine) ----------
 
@@ -80,7 +80,7 @@ namespace Overpowered
 
         private static Sprite square;
 
-        private static Sprite Square
+        public static Sprite Square
         {
             get
             {
@@ -149,7 +149,7 @@ namespace Overpowered
         }
 
         /// <summary>Every machine: a quick bright wedge where a swing lands.</summary>
-        public static void SwingFlash(Vector2 from, Vector2 dir, float reach, float arc)
+        public static void SwingFlash(Vector2 from, Vector2 dir, float reach, float arc, Color? color = null)
         {
             var go = new GameObject("Dummy Swing", typeof(SpriteRenderer));
             go.transform.SetParent(SceneContainers.Fx, false);
@@ -157,7 +157,7 @@ namespace Overpowered
             go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             var sr = go.GetComponent<SpriteRenderer>();
             sr.sprite = Wedge(arc);
-            sr.color = new Color(1f, 1f, 1f, 0.8f);
+            sr.color = color ?? new Color(1f, 1f, 1f, 0.8f);
             sr.sortingOrder = 7;
             go.AddComponent<FadeAway>().Begin(reach, reach * 1.15f, 0.14f);
         }
